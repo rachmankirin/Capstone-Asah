@@ -172,17 +172,17 @@ Butir di bawah **sudah diterapkan strukturnya** di dokumen, tetapi isinya butuh 
 
 ## 5b. Keputusan terbuka kontrak API (H-01, 25 Nov)
 
-Rincian lengkap ada di `docs/system-design.md` § Kontrak API, tabel "Butir kontrak yang masih terbuka" (K1–K7).
+Rincian lengkap ada di `docs/system-design.md` § Kontrak API, tabel "Butir kontrak yang masih terbuka" (C1–C7).
 
 | # | Keputusan | Pilihan | Pemilik | Tenggat |
 | --- | --- | --- | --- | --- |
-| K1 | Timeout vs target < 5 detik | Pisah timeout jalur database (≤ 5 dtk) vs generation (≤ 15 dtk) | Ulya + Fawwaz | sebelum AI-05 |
-| K2 | Guardrail di `/predict-intent` | Tampilkan hasil OOS di endpoint ini vs hanya di `/chat` | Ulya | sebelum AI-05 |
-| K3 | `confidence` jawaban non-model | Simpan confidence intent untuk semua respons vs `null` untuk OOS/keluhan | Ulya + Fawwaz | sebelum FS-10 |
-| K4 | Respons `/chat` saat data backend gagal | Error terstruktur; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |
-| K5 | Sinkron/asinkron sentimen | Simpan review dulu lalu panggil AI; cara update `sentiment` | Ulya + Fawwaz | sebelum AI-10 |
-| K6 | Bentuk `/health` | `{status, gemini, slm, model, version}` dengan HTTP 200 | Ulya | sebelum AI-08 |
-| K7 | Review DS untuk `chat_logs` dan `reviews` | Libatkan DS sejak H-01 vs cukup FS + AI | Ketua + DS | sebelum DS-04 |
+| C1 | Timeout dan budget generation | **Usulan FS:** jalur database < 5 dtk (internal 2 dtk, tanpa retry timeout); generation Gemini 8 + Ollama 8 + retrieval/overhead 4 = budget 20 dtk; backend 25 dtk. Perlu konfirmasi AI | Ulya + Fawwaz | sebelum AI-05 |
+| C2 | Guardrail di `/predict-intent` | Tampilkan hasil OOS di endpoint ini vs hanya di `/chat` | Ulya | sebelum AI-05 |
+| C3 | `confidence` jawaban non-model | Simpan confidence intent untuk semua respons vs `null` untuk OOS/keluhan | Ulya + Fawwaz | sebelum FS-10 |
+| C4 | Respons `/chat` saat data backend gagal | Error terstruktur; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |
+| C5 | Sinkron/asinkron sentimen | Simpan review dulu lalu panggil AI; cara update `sentiment` | Ulya + Fawwaz | sebelum AI-10 |
+| C6 | Bentuk `/health` | `{status, gemini, slm, model, version}` dengan HTTP 200 | Ulya | sebelum AI-08 |
+| C7 | Review DS untuk `chat_logs` dan `reviews` | Libatkan DS sejak H-01 vs cukup FS + AI | Ketua + DS | sebelum DS-04 |
 
 ---
 

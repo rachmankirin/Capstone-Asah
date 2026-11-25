@@ -139,9 +139,9 @@ Empat belas tabel cukup untuk seluruh alur; FS memfinalkan tipe kolom dan constr
 
 ## Kontrak API
 
-Status: **arah disepakati FS (Fawwaz) dan AI (Ulya), 25 Nov 2026**; butir yang belum final dicatat di akhir bagian ini. Model Pydantic di `ai-service/` adalah sumber kebenaran request/response AI Service; OpenAPI yang dihasilkan FastAPI diekspor ke `docs/` (checklist Gen AI D27). Backend tetap Express + Joi dan tidak menulis ulang skema AI.
+Status: **diusulkan FS (Fawwaz), 25 Nov 2026; menunggu persetujuan AI (Ulya)**; butir yang belum final dicatat di akhir bagian ini. Model Pydantic di `ai-service/` adalah sumber kebenaran request/response AI Service; OpenAPI yang dihasilkan FastAPI diekspor ke `docs/` (checklist Gen AI D27). Backend tetap Express + Joi dan tidak menulis ulang skema AI.
 
-**Konvensi umum yang disepakati:**
+**Konvensi umum:**
 
 - JSON `snake_case`, `Content-Type: application/json`, body request maksimum **1 MB** (usulan awal; diukur ulang saat pengujian).
 - Timestamp sistem ISO-8601 UTC; tanggal operasional memakai `business_date` WIB.
@@ -211,7 +211,7 @@ Keduanya memakai token internal dan envelope `{success, data}`. Penanganan 401/4
 
 `GET /internal/stock-summary`
 
-Query opsional: `product_id`, `location`. Tanpa filter, respons memuat seluruh produk aktif × lokasi yang berlaku. Sumber: `v_stock_current` untuk saldo dan `v_paket_availability` untuk ketersediaan paket (menutup pertanyaan I3).
+Query opsional: `product_id`, `location`. Tanpa filter, respons memuat seluruh produk aktif × lokasi yang berlaku. Sumber: `v_stock_current` (saldo; `product_name` adalah alias kolom `nama`) di-join `products` untuk `kategori` dan `unit`, ditambah `v_paket_availability` untuk ketersediaan paket (menutup pertanyaan I3).
 
 ```json
 {
@@ -236,7 +236,7 @@ Query opsional: `product_id`, `location`. Tanpa filter, respons memuat seluruh p
         "paket_product_id": "<uuid>",
         "paket_nama": "Paket Ayam Besar",
         "available": 3,
-        "komponen_penghambat": ["<uuid komponen>"]
+        "komponen_penghambat": "Es Teh"
       }
     ]
   }
@@ -244,7 +244,8 @@ Query opsional: `product_id`, `location`. Tanpa filter, respons memuat seluruh p
 ```
 
 - Lokasi mengikuti kategori: `potongan_ayam` → `freezer` + `etalase`; kategori lain → `gudang`; paket dihitung dari komponennya. Lokasi produk yang belum dipastikan (mis. nugget) **tidak ditetapkan** sampai dikonfirmasi (open-questions O4).
-- `is_below_min` dihitung dari `stock_thresholds`; `null` bila ambang belum ditetapkan.
+- `is_below_min` selalu boolean. Nilainya `false` bila ambang belum ditetapkan; `min_stock: null` adalah penanda bahwa ambang belum ada.
+- `komponen_penghambat` adalah **satu nama produk** (teks) dari `v_paket_availability`, bukan array UUID. Contoh: `"Es Teh"`.
 
 `GET /internal/sales-summary?date=YYYY-MM-DD`
 
@@ -300,7 +301,7 @@ Query opsional: `product_id`, `location`. Tanpa filter, respons memuat seluruh p
 }
 ```
 
-`gemini` dan `slm` bernilai `up` | `down` | `unknown`; keduanya diperlukan karena Gemini adalah engine utama dan Ollama cadangan. Usul: HTTP `200` selama service hidup, status engine ada di body (K6).
+`gemini` dan `slm` bernilai `up` | `down` | `unknown`; keduanya diperlukan karena Gemini adalah engine utama dan Ollama cadangan. Usul: HTTP `200` selama service hidup, status engine ada di body (C6).
 
 `POST /predict-intent`
 
@@ -310,9 +311,9 @@ Respons `200`: `{ "intent": "cek_stok_potongan", "confidence": 0.92 }`
 
 - `text` wajib, di-trim, 1–2000 karakter setelah trim; kosong atau hanya spasi → `422`.
 - `intent`: salah satu dari empat kelas final AI-01 (`cek_stok_potongan`, `cek_omzet`, `tanya_sop`, `keluhan`). `out_of_scope` **bukan** kelas kelima; guardrail berjalan di `/chat`.
-- `confidence`: skala 0–1, dua angka desimal (kolom `chat_logs.confidence` bertipe `numeric(5,4)`).
+- `confidence`: skala 0–1, maksimal empat angka desimal (kolom `chat_logs.confidence` bertipe `numeric(5,4)`).
 - Endpoint ini untuk pengujian klasifikasi dan demo AI-05; alur FS-10 hanya memanggil `/chat`.
-- Apakah hasil guardrail juga ditampilkan di sini masih terbuka (K2).
+- Apakah hasil guardrail juga ditampilkan di sini masih terbuka (C2).
 
 `POST /chat`
 
@@ -326,7 +327,7 @@ Respons `200`: `{ "intent": "cek_stok_potongan", "confidence": 0.92, "answer": "
 - **Siapa menyusun jawaban:** backend mengirim data terstruktur dari endpoint internal; AI Service menyusun kalimatnya. Angka, satuan, lokasi, dan periode wajib sama dengan data backend — model tidak boleh mengubah atau mengarang. Ini syarat AI-06.
 - **`fallback`:** `false` selama jawaban masih berasal dari dokumen, termasuk saat Gemini gagal dan Ollama mengambil alih. `true` hanya bila Gemini dan Ollama sama-sama gagal sehingga dipakai jawaban cadangan.
 - **`latency_ms`:** backend mengukur total waktu request `/chat` dan menyimpannya ke `chat_logs`. AI Service boleh mencatat latency internal untuk debugging.
-- **`confidence`:** selalu confidence klasifikasi intent, bukan keyakinan atas angka database, dan tidak boleh diisi `1.0` hanya karena jawaban berasal dari database. Apakah nilainya `null` untuk `out_of_scope`/`keluhan` masih terbuka (K3).
+- **`confidence`:** selalu confidence klasifikasi intent, bukan keyakinan atas angka database, dan tidak boleh diisi `1.0` hanya karena jawaban berasal dari database. Apakah nilainya `null` untuk `out_of_scope`/`keluhan` masih terbuka (C3).
 
 `POST /analyze-sentiment`
 
@@ -337,7 +338,7 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 - `text` wajib, di-trim, 1–2000 karakter setelah trim; kosong → `422`.
 - `label`: `positif` | `negatif`; label `netral` belum ada karena enum database baru dua nilai.
 - Alur: backend menyimpan `reviews` lebih dulu, lalu memanggil endpoint ini. Bila AI gagal, review tetap tersimpan dengan `sentiment = null` dan dapat dicoba ulang.
-- Sinkron/asinkron dan cara update `sentiment` masih terbuka (K5).
+- Sinkron/asinkron dan cara update `sentiment` masih terbuka (C5).
 
 **Format respons backend**
 
@@ -396,28 +397,31 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 
 **Timeout dan retry (usulan awal, diuji ulang):**
 
-| Arah | Nilai awal | Catatan |
+| Arah / batas | Nilai awal | Catatan |
 | --- | --- | --- |
-| Backend → AI Service | `AI_REQUEST_TIMEOUT_MS = 15000` | Lebih besar dari target < 5 detik; usul dipisah per jalur (K1) |
-| AI Service → Backend internal | 3000 ms | Satu kali retry hanya untuk timeout/5xx; jangan retry 401/403/404 |
-| Gemini API | `GEMINI_TIMEOUT_SECONDS = 10` | Engine utama generation (D4) |
-| Ollama cadangan | `SLM_TIMEOUT_SECONDS = 10` | Dipakai hanya setelah Gemini gagal (D4) |
+| Backend → AI Service `/chat` | `AI_REQUEST_TIMEOUT_MS = 25000` | Safety net; harus lebih besar dari total budget generation di AI service |
+| AI Service → Backend internal | `INTERNAL_REQUEST_TIMEOUT_MS = 2000` | Jalur database harus < 5 detik; retry 1x hanya untuk 5xx, **tidak** untuk timeout |
+| Gemini API | `GEMINI_TIMEOUT_SECONDS = 8` | Engine utama generation (D4) |
+| Ollama cadangan | `SLM_TIMEOUT_SECONDS = 8` | Mulai hanya setelah Gemini gagal (D4) |
+| Total budget generation di AI Service | 20 detik | Gemini 8 + Ollama 8 + retrieval/overhead 4; saat budget habis → `200` `fallback: true` |
 
+- **Jalur database** (`cek_stok_potongan`, `cek_omzet`, guardrail, `keluhan`) tidak memakai generation: batas AI→backend 2 detik, tanpa retry timeout, sehingga total tetap < 5 detik.
+- **Jalur generation** (`tanya_sop`): backend timeout 25 detik > budget AI 20 detik, sehingga jawaban fallback masih sampai ke user sebelum backend memutus. Backend hanya membalas `503 AI_UNAVAILABLE` bila AI service tidak terjangkau atau melewati 25 detik.
 - Backend **tidak** melakukan retry otomatis pada `/chat` agar `chat_logs` tidak tercatat ganda. Bila nanti ditambahkan, wajib memakai idempotency key (`client_ref`).
-- Kegagalan generation tidak menjadi error. Gemini gagal (error, timeout, kuota habis) → AI service mencoba Ollama, dan `fallback` tetap `false` karena jawaban masih berasal dari dokumen. Ollama juga gagal → `200` dengan `fallback: true` dan jawaban cadangan (Project Plan revisi bagian F). Target waktu: `/predict-intent` < 2 detik (Project Plan F), jawaban stok/omzet lewat chatbot < 5 detik (indikator interview).
-- Untuk `cek_stok_potongan` dan `cek_omzet`, kegagalan endpoint internal **bukan** fallback generation: AI tidak boleh mengarang angka dan harus mengembalikan error yang jelas ke backend (bentuk responsnya K4).
+- Kegagalan generation tidak menjadi error. Gemini gagal (error, timeout, kuota habis) → AI service mencoba Ollama, dan `fallback` tetap `false` karena jawaban masih berasal dari dokumen. Ollama juga gagal atau budget 20 detik habis → `200` dengan `fallback: true` dan jawaban cadangan (Project Plan revisi bagian F). Target waktu: `/predict-intent` < 2 detik (Project Plan F), jawaban stok/omzet lewat chatbot < 5 detik (indikator interview).
+- Untuk `cek_stok_potongan` dan `cek_omzet`, kegagalan endpoint internal **bukan** fallback generation: AI tidak boleh mengarang angka dan harus mengembalikan error yang jelas ke backend (bentuk responsnya C4).
 
 **Butir kontrak yang masih terbuka:**
 
 | # | Butir | Kondisi sekarang | Pemilik | Target |
 | --- | --- | --- | --- | --- |
-| K1 | Timeout vs target < 5 detik | Usulan 15 detik untuk backend→AI lebih besar dari indikator interview; perlu dipisah jalur database (cepat) dan generation | Ulya + Fawwaz | sebelum AI-05 |
-| K2 | Guardrail di `/predict-intent` | Belum diputuskan apakah endpoint ini juga menampilkan hasil `out_of_scope` | Ulya | sebelum AI-05 |
-| K3 | `confidence` untuk jawaban non-model | Apakah disimpan untuk semua respons atau `null` untuk `out_of_scope`/`keluhan` | Ulya + Fawwaz | sebelum FS-10 |
-| K4 | Respons `/chat` saat endpoint internal gagal | Bentuk respons dan kode error belum ditetapkan; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |
-| K5 | Sinkron/asinkron sentimen | Usulan backend simpan review lalu panggil `/analyze-sentiment`; mekanisme update `sentiment` belum final | Ulya + Fawwaz | sebelum AI-10 |
-| K6 | Bentuk `/health` dan status HTTP | Usulan `{status, gemini, slm, model, version}` dengan `200` | Ulya | sebelum AI-08 |
-| K7 | Review DS untuk `chat_logs` dan `reviews` | Disepakati DS dilibatkan; jadwal dan daftar field yang wajib belum ditetapkan | Ketua + DS | sebelum DS-04 |
+| C1 | Timeout dan budget generation | **Usulan FS:** jalur database < 5 detik (internal 2 detik, tanpa retry timeout); generation Gemini 8 + Ollama 8 + retrieval/overhead 4 = budget 20 detik; backend 25 detik. Perlu konfirmasi AI | Ulya + Fawwaz | sebelum AI-05 |
+| C2 | Guardrail di `/predict-intent` | Belum diputuskan apakah endpoint ini juga menampilkan hasil `out_of_scope` | Ulya | sebelum AI-05 |
+| C3 | `confidence` untuk jawaban non-model | Apakah disimpan untuk semua respons atau `null` untuk `out_of_scope`/`keluhan` | Ulya + Fawwaz | sebelum FS-10 |
+| C4 | Respons `/chat` saat endpoint internal gagal | Bentuk respons dan kode error belum ditetapkan; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |
+| C5 | Sinkron/asinkron sentimen | Usulan backend simpan review lalu panggil `/analyze-sentiment`; mekanisme update `sentiment` belum final | Ulya + Fawwaz | sebelum AI-10 |
+| C6 | Bentuk `/health` dan status HTTP | Usulan `{status, gemini, slm, model, version}` dengan `200` | Ulya | sebelum AI-08 |
+| C7 | Review DS untuk `chat_logs` dan `reviews` | Disepakati DS dilibatkan; jadwal dan daftar field yang wajib belum ditetapkan | Ketua + DS | sebelum DS-04 |
 
 ## Alur data Data Science
 
@@ -460,7 +464,7 @@ Semua komponen kecuali Ollama cadangan harus online di layanan gratis paling lam
 | --- | --- |
 | Frontend | VITE_API_BASE_URL |
 | Backend | SUPABASE_URL, SUPABASE_SERVICE_KEY, AI_SERVICE_URL, AI_SERVICE_TOKEN, AI_REQUEST_TIMEOUT_MS, INTERNAL_SERVICE_TOKEN, CORS_ORIGIN |
-| AI service | BACKEND_URL, AI_SERVICE_TOKEN, INTERNAL_SERVICE_TOKEN, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_SECONDS, OLLAMA_URL, OLLAMA_MODEL, SLM_TIMEOUT_SECONDS, CHROMA_PATH |
+| AI service | BACKEND_URL, AI_SERVICE_TOKEN, INTERNAL_SERVICE_TOKEN, INTERNAL_REQUEST_TIMEOUT_MS, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_SECONDS, OLLAMA_URL, OLLAMA_MODEL, SLM_TIMEOUT_SECONDS, CHROMA_PATH |
 | Data science | DS_DATABASE_URL (connection string Postgres, role `ds_reader`/`ds_writer` — `SUPABASE_READONLY_KEY` tidak ada di Supabase) |
 
 **Keamanan:**
