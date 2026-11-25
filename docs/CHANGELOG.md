@@ -6,6 +6,7 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Persiapan (sebelum 20 Nov 2026)
 
+- 2026-11-25 · [H-01] Kontrak REST API FS–AI disepakati arahnya: skema 4 endpoint AI + 2 endpoint internal, auth service token, pemetaan intent→source mengikuti AI-01, konvensi JSON, `AI_ERROR` 502, timeout/retry; I3 (`stock-summary`) diputuskan, sisa butir K1–K7 dicatat · system-design, open-questions
 - 2026-11-24 · [AI-01] Dokumentasi final definisi empat intent, routing, parameter, format dataset intent dan sentimen, guardrail OOS, serta metrik evaluasi · docs/intent-definition.md
 - 2026-11-24 · [AI-03] Selaraskan dengan Project Plan revisi 19 Nov: Gemini API engine utama generation, Ollama cadangan; urutan failover Gemini → Ollama → fallback response; env `GEMINI_*`; skenario uji failover diperbarui · system-design (D4), PRD, README, ai-service/AGENTS.md, ai-service/.env.example, open-questions
 - 2026-11-24 · [AI-01] Label intent final: `cek_stok_potongan` dipertahankan (skenario uji Project Plan) dengan cakupan semua produk; tabel jawaban untuk OOS, produk tidak terdaftar, lokasi tidak sah, dan periode omzet yang belum didukung; keluhan dicatat (bukan diteruskan); kontrak `/internal/stock-summary` jadi pertanyaan terbuka I3 · system-design, PRD, ai-service/AGENTS.md, README, open-questions
