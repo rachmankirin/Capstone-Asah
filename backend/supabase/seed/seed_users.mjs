@@ -38,7 +38,7 @@ for (const user of users) {
     email: user.email,
     password,
     email_confirm: true,
-    user_metadata: { nama: user.nama, role: user.role },
+    user_metadata: { nama: user.nama },
   });
 
   if (error) {

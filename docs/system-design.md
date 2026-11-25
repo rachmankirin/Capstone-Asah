@@ -248,6 +248,7 @@ Query opsional: `product_id`, `location`. Tanpa filter, respons memuat seluruh p
 - Lauk `lainnya` (nugget, French fries, sosis) memakai satu tahap `gudang`; usulan FS menunggu konfirmasi Mas Fawad (open-questions O4).
 - `is_below_min` selalu boolean. Nilainya `false` bila ambang belum ditetapkan; `min_stock: null` adalah penanda bahwa ambang belum ada.
 - `komponen_penghambat` adalah **satu nama produk** (teks) dari `v_paket_availability`, bukan array UUID. Contoh: `"Dada Atas"`.
+- `paket_availability[].available` boleh bernilai `null` bila semua komponen paket `track_stock = false`; artinya ketersediaan tidak dibatasi stok, jadi tampilkan sebagai tersedia — jangan diperlakukan sebagai 0.
 
 `GET /internal/sales-summary?date=YYYY-MM-DD`
 

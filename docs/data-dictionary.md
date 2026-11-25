@@ -94,7 +94,7 @@ Semua paket: `kategori = paket`, `unit = paket`, tanpa saldo sendiri. Paket yang
 | `kms-ftpack` | FT Pack | `minuman` | `buah` | 4.000 | true |
 | `kms-ftkaca` | FT Kaca | `minuman` | `botol` | 4.000 | true |
 
-\* **`track_stock` sudah masuk draf skema H-02 (25 Nov) dan menunggu review DS.** Produk dengan `track_stock = false` (minuman racikan dan saus) dibuat saat dipesan, sehingga tidak punya saldo stok fisik: tidak dibuatkan baris `stock_balances`/`stock_thresholds` dan tidak menulis baris `jual` di ledger. Nilai per produk di tabel-tabel di atas mengikuti `docs/database-schema.md` §5.2.
+\* **`track_stock` sudah masuk draf skema H-02 (25 Nov) dan menunggu review DS.** Produk dengan `track_stock = false` (minuman racikan dan saus) dibuat saat dipesan, sehingga tidak punya saldo stok fisik: tidak dibuatkan baris `stock_balances`/`stock_thresholds` dan tidak menulis baris `jual` di ledger. Definisi kolomnya ada di `docs/database-schema.md` §5.2; daftar nilai per produk tetap di tabel-tabel bagian ini.
 
 ### 2E. Ambang minimum stok (`stock_thresholds`) (F1)
 

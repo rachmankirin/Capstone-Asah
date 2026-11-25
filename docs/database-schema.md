@@ -161,7 +161,7 @@ Index: `products(kategori) where is_active`; unique parsial `products(lower(nama
 
 **Nugget, French fries, dan sosis: usulan alur satu tahap `gudang` (usulan FS, menunggu konfirmasi Mas Fawad di `open-questions` O4).** Ketiganya tetap `kategori = 'lainnya'` dengan `track_stock = true`, jadi hanya punya lokasi `gudang`: barang masuk dicatat `masuk`, penjualan memotong `gudang`. Penggorengan **tidak** dicatat sebagai movement, sama seperti memasak nasi, karena tipe `goreng` khusus alur ayam `freezer → etalase` yang dipakai analisis jam sibuk goreng (`v_hourly_frying`). Konsekuensinya, kalau toko menyimpan lauk **sudah digoreng di etalase**, saldo `gudang` akan lebih besar dari fisik; itu butuh tahap kedua dan dibahas pasca-MVP sebagai kategori baru — jangan dipindah ke `potongan_ayam`, karena akan merusak arti lokasi dan mencampur EDA jam sibuk ayam dengan lauk.
 
-**Perubahan kategori produk ditolak bila produk sudah punya jejak.** Trigger `after update of kategori` membuat baris saldo baru tanpa memindahkan saldo lama, sehingga saldo hilang dari pandangan. Karena itu kategori hanya boleh diubah selama produk belum punya baris `stock_movements`/`transaction_items`; selain itu `PRODUCT_HAS_HISTORY`.
+**Perubahan kategori atau `track_stock` ditolak bila produk sudah punya jejak.** Trigger saldo (§9.3) berjalan pada `after update of kategori, track_stock`. Kalau produk sudah punya baris `stock_movements`/`transaction_items`, perubahan itu ditolak `PRODUCT_HAS_HISTORY` — mengubah kategori memindahkan lokasi saldo, dan mengubah `track_stock` mengharuskan baris saldo ditambah/dihapus, keduanya membingungkan opname dan riwayat kalau produk sudah bergerak. Untuk produk yang belum punya jejak: `false → true` membuat baris `stock_balances`/`stock_thresholds`, dan `true → false` menghapus baris saldo serta ambang produk itu.
 
 **Tidak ada `min_stock` di sini.** Ambang peringatan disimpan per lokasi di §5.3.1, karena "menipis" di freezer (perlu goreng lagi) dan di etalase (perlu goreng batch baru) adalah dua hal berbeda.
 
@@ -1073,13 +1073,13 @@ select b.paket_product_id,
                     filter (where pp.track_stock))::int
             else 0
        end as available,
-       -- komponen penghambat: nonaktif diurutkan paling awal; hanya komponen ber-stok
+       -- komponen penghambat: nonaktif diurutkan paling awal; komponen untracked ikut bila nonaktif
        (array_agg(pp.nama
                   order by case when pp.is_active
                                 then floor(coalesce(sb.qty, 0)::numeric / b.qty)
                                 else -1 end,
                            pp.nama)
-        filter (where pp.track_stock))[1] as komponen_penghambat
+        filter (where pp.track_stock or not pp.is_active))[1] as komponen_penghambat
 from paket_items b
 join products p  on p.id = b.paket_product_id
 join products pp on pp.id = b.component_product_id
@@ -1184,7 +1184,14 @@ where p.kategori <> 'paket' and p.track_stock
 on conflict (product_id, location) do nothing;
 ```
 
-Dijalankan sebagai trigger `after insert on products` (dan `after update of kategori`) plus sekali di migrasi, untuk **kedua** tabel (`stock_balances` dan `stock_thresholds` dengan `min_stock = null`). Paket dan produk `track_stock = false` dikecualikan karena memang tidak punya saldo sendiri. Dengan ini, opname selalu melihat setiap produk yang seharusnya punya saldo, termasuk yang masih nol.
+Dijalankan sebagai trigger `after insert on products` dan `after update of kategori, track_stock`, plus sekali di migrasi, untuk **kedua** tabel (`stock_balances` dan `stock_thresholds` dengan `min_stock = null`). Paket dan produk `track_stock = false` dikecualikan karena memang tidak punya saldo sendiri. Saat `track_stock` berubah `true → false`, baris saldo dan ambang produk itu **dihapus**:
+
+```sql
+delete from stock_balances   where product_id = new.id and not new.track_stock;
+delete from stock_thresholds where product_id = new.id and not new.track_stock;
+```
+
+Perubahan `kategori` atau `track_stock` pada produk yang sudah punya `stock_movements`/`transaction_items` ditolak `PRODUCT_HAS_HISTORY` (§5.2), sehingga baris saldo tidak pernah hilang diam-diam setelah produk bergerak. Dengan ini, opname selalu melihat setiap produk yang seharusnya punya saldo, termasuk yang masih nol.
 
 ### 9.4 Menghapus produk
 
@@ -1213,9 +1220,9 @@ Impor seed DS-03 butuh akun yang sudah ada di Supabase Auth + `profiles` sebelum
 | --- | --- | --- |
 | `kasir-seed@madani.local` | `kasir` | `transactions.kasir_id`, `created_by` jual & sisa ke perkedel, `closing_sessions.opened_by`/`closed_by` |
 | `staf_dapur-seed@madani.local` | `staf_dapur` | `created_by` masuk, goreng, alokasi/produksi perkedel |
-| `owner-seed@madani.local` | `owner` | Login demo fitur owner: opname, tutup toko, dashboard, chatbot |
+| `owner-seed@madani.local` | `owner` | Uji internal fitur owner (opname, tutup toko, dashboard, chatbot); bukan untuk demo ke mitra |
 
-Pembuatan: lewat Supabase Admin API (`auth.admin.createUser`) agar password memakai aturan Supabase, lalu `upsert` baris `profiles` dengan `id = auth.users.id`. Script: `backend/supabase/seed/seed_users.mjs` (lihat README di folder itu). Password diambil dari environment (`SEED_PASSWORD`) dan **tidak boleh** di-commit; akun seed wajib nonaktif atau dihapus sebelum demo ke mitra.
+Pembuatan: lewat Supabase Admin API (`auth.admin.createUser`) agar password memakai aturan Supabase, lalu `upsert` baris `profiles` dengan `id = auth.users.id`. Script: `backend/supabase/seed/seed_users.mjs` (lihat README di folder itu). Password diambil dari environment (`SEED_PASSWORD`) dan **tidak boleh** di-commit. Akun seed hanya untuk pengujian internal tim; wajib dinonaktifkan atau dihapus sebelum demo ke mitra, jadi jangan pakai akun seed sebagai akun demo mitra.
 
 ---
 
@@ -1225,6 +1232,7 @@ Pembuatan: lewat Supabase Admin API (`auth.admin.createUser`) agar password mema
 | --- | --- |
 | Stok tidak boleh negatif | `stock_balances.qty check (qty >= 0)` + `fn_move_stock` |
 | Minuman racikan dan saus tetap bisa dijual walau tanpa saldo | `products.track_stock = false` dilewati `fn_create_transaction` (§7.2) dan ditolak `fn_move_stock` (§7.1) |
+| Perubahan kategori/`track_stock` produk berjejak tidak boleh diam-diam | trigger §9.3 + `PRODUCT_HAS_HISTORY` (§5.2) |
 | Setiap perubahan stok tercatat dengan waktu dan user | `stock_movements.created_at`, `created_by` wajib |
 | Kasir hanya memotong stok etalase | `fn_move_stock` langkah 3 (lokasi jual per kategori) + `stock_movements_shape` |
 | Paket berkomposisi tetap dari daftar produk yang ditentukan owner | `paket_items` + item anak otomatis di `fn_create_transaction` |
