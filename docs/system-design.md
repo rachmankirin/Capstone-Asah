@@ -214,6 +214,15 @@ Keduanya memakai token internal dan envelope `{success, data}`. Penanganan 401/4
 
 Query opsional: `product_id`, `location`. Tanpa filter, respons memuat **semua produk aktif**, termasuk yang `track_stock = false`. Sumber: `products` (daftar produk aktif + `kategori`/`unit`) LEFT JOIN `v_stock_current` (saldo; `product_name` adalah alias kolom `nama`) dan `v_paket_availability` untuk ketersediaan paket (menutup pertanyaan I3). Produk tanpa saldo tetap dikirim dengan `qty: null`.
 
+**Ketentuan pemanggilan oleh AI Service:**
+
+- AI Service memanggil endpoint `GET /internal/stock-summary` tanpa parameter `product_id`, karena AI Service tidak menyimpan UUID produk.
+- AI Service mengirimkan parameter `location` apabila lokasi disebutkan dalam pertanyaan pengguna dan hasil ekstraksi lokasi valid.
+- Jika `location` tidak diberikan, AI Service menerima data seluruh produk aktif dan lokasi yang berlaku.
+- AI Service mencocokkan `product_name` dari respons backend dengan nama standar produk hasil normalisasi di sisi AI Service, sesuai Data Dictionary.
+- Properti `product_id` dalam respons tetap dipertahankan sebagai bagian dari kontrak backend, tetapi tidak digunakan sebagai parameter pencarian oleh AI Service.
+- Jika produk tidak ditemukan dalam respons backend, AI Service tidak boleh membuat atau memperkirakan angka stok.
+
 ```json
 {
   "success": true,
