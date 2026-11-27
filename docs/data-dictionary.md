@@ -209,10 +209,11 @@ Script impor membuat baris `closing_sessions` untuk setiap tanggal seed **sebelu
 
 ## 5. Validasi, rekonsiliasi & privasi
 
-1. **Rekonsiliasi 22 Nov (847 item = 796 potong ayam + 51 minuman).** Angka dari rekap Mas Fawad 22 Nov. Dihitung dari baris daun (item satuan + anak paket), bukan baris induk paket.
+1. **Rekonsiliasi 22 Nov (796 potong ayam + 51 minuman).** Angka total penjualan disamakan dengan rekap Mas Fawad 22 Nov. Dihitung dari baris daun (item satuan + anak paket), bukan baris induk paket:
    - Ayam 796 potong: Dada Atas 125, Paha Atas 133, Sayap 94, Paha Bawah 226, Dada Bawah 218.
-   - Minuman 51: Es Teh 20, Es Rasa 10, Thai Tea 6, Lemon Tea 5, Prima Cup 5, TBL Pet 5 (diputuskan Anggun pada dataset seed 22 Nov). Minuman racikan (`track_stock = false`) tidak tercatat di ledger, jadi dicocokkan lewat `transaction_items`, bukan `stock_movements`.
-   - Nasi, lauk, dan saus dikonfirmasi tidak termasuk dalam angka 847.
+   - Minuman 51: Es Teh 20, Es Rasa 10, Thai Tea 6, Lemon Tea 5, Prima Cup 5, TBL Pet 5 (simulasi varian minuman). Minuman racikan (`track_stock = false`) tidak tercatat di ledger, jadi dicocokkan lewat `transaction_items`, bukan `stock_movements`.
+   - Nasi, lauk, dan saus dikonfirmasi tidak termasuk dalam angka rekap penjualan ayam.
+   - **Catatan simulasi:** Sesuai review Ketua (27 Nov), yang disamakan dengan rekap primer hanya angka total terjual (796 ayam + 51 minuman); alokasi stok masuk supplier, rincian varian minuman, dan sampel paket adalah simulasi dummy yang disetujui.
    - Syarat tambahan: `v_stock_reconciliation` = 0 untuk data seed (N1).
 2. **Saldo non-negatif.** Saldo di `freezer`, `etalase`, dan `gudang` tidak boleh minus pada waktu mana pun (`CHECK qty >= 0`). Seed harus diawali mutasi `masuk` yang cukup sebelum `goreng` dan `jual`.
 3. **Kronologis.** Mutasi `goreng` untuk suatu potongan selalu terjadi sebelum `jual` yang memakai saldo etalase hasil goreng itu.

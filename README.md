@@ -159,8 +159,8 @@ Salin `.env.example` menjadi `.env` di tiap folder lalu isi nilainya.
 | Dataset | Sumber | Primer / dummy | Cara dibuat |
 | --- | --- | --- | --- |
 | Harga jual dan estimasi pengeluaran stok | Pengelola Madani Fried Chicken | Primer (estimasi) | Catatan rekap 22 Nov 2026 dari Mas Fawad |
-| Transaksi harian (`transactions_20261122.csv`) | Dibuat tim DS (`scripts/generate_seed_20261122.py`) | **Dummy** | Simulasi deterministik 370 transaksi (1.899 item) merekonsiliasi 796 potong ayam + 51 minuman sesuai kurva jam sibuk |
-| Mutasi stok (`stock_movements_20261122.csv`) | Dibuat tim DS (`scripts/generate_seed_20261122.py`) | **Dummy** | 1.410 mutasi stok kronologis (masuk supplier, 5 kloter goreng, jual, alokasi/sisa/produksi perkedel); saldo non-negatif & `v_stock_reconciliation = 0` |
+| Transaksi harian (`transactions_20261122.csv`) | Dibuat tim DS (`scripts/generate_seed_20261122.py`) | **Dummy** | 823 baris item transaksi merekonsiliasi 796 potong ayam + 51 minuman sesuai rekap 22 Nov, dilengkapi 20 transaksi paket untuk pengujian FS-07 |
+| Mutasi stok (`stock_movements_20261122.csv`) | Dibuat tim DS (`scripts/generate_seed_20261122.py`) | **Dummy** | 812 mutasi stok kronologis (masuk supplier, 5 kloter goreng mulai 07:30, jual, alokasi/produksi/sisa perkedel, stok awal produk lain aman); saldo non-negatif & `v_stock_reconciliation = 0` |
 | Dataset intent | [TODO] | [TODO] | [TODO] |
 | Dataset sentimen ulasan | [TODO] | [TODO] | [TODO] |
 
