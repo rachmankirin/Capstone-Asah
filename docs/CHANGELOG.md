@@ -4,8 +4,13 @@ Satu baris per PR yang di-merge, terbaru di atas, dikelompokkan per minggu Proje
 
 Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
+## Minggu 2 · 27 Nov–3 Des 2026
+
+- 2026-11-27 · [FS-02] `/internal/stock-summary`: `items` tidak memuat produk `kategori = 'paket'` (tidak punya saldo sendiri, menghindari `qty: null` + `track_stock: true`); paket hanya lewat `paket_availability` · system-design, database-schema
+
 ## Minggu 1 · 20–26 Nov 2026
 
+- 2026-11-26 · [H-01] Ketentuan pemanggilan AI Service untuk /internal/stock-summary: tanpa parameter product_id dan location; penyaringan lokasi di sisi AI; pencocokan nama produk dan paket; penanganan track_stock = false dan available: null · system-design
 - 2026-11-26 · [FS-02] Keputusan FS opsi (a): `/internal/stock-summary` mengirim semua produk aktif (products LEFT JOIN `v_stock_current`); produk `track_stock = false` dikirim dengan `qty`/`location`/`min_stock` null dan `track_stock: false`, agar chatbot menjawab "stok produk ini tidak dicatat di sistem", bukan "belum terdaftar"; baris kasus baru di tabel jawaban intent · system-design, database-schema
 - 2026-11-25 · [H-02] `products.track_stock` untuk minuman racikan/saus (F2): tanpa saldo, tidak dipotong stok, tidak menulis ledger `jual`; `v_paket_availability`, `fn_create_transaction`, `fn_move_stock`, dan trigger saldo diselaraskan; alur lauk `lainnya` satu tahap `gudang` (usulan O4); akun seed DS-03 didokumentasikan (§9.6) + script `backend/supabase/seed/seed_users.mjs`; perbaikan review: trigger juga pada perubahan `track_stock` (+`PRODUCT_HAS_HISTORY`), filter `komponen_penghambat` mencakup komponen untracked nonaktif, `available: null` didokumentasikan di kontrak, metadata seed tidak lagi memuat role, rujukan data dictionary tidak muter, klarifikasi owner-seed · database-schema, data-dictionary, system-design
 - 2026-11-25 · [docs] Git workflow aturan 6: PR ketua boleh di-merge tanpa approval anggota (termasuk kontrak API, skema DB, PRD), diganti pengumuman di grup dan konfirmasi baca dari path yang terdampak; PR anggota tetap butuh approval ketua + pemilik path; rujukan di "Khusus ketua", judul PR, dan CODEOWNERS disesuaikan · git-workflow

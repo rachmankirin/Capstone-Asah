@@ -212,7 +212,17 @@ Keduanya memakai token internal dan envelope `{success, data}`. Penanganan 401/4
 
 `GET /internal/stock-summary`
 
-Query opsional: `product_id`, `location`. Tanpa filter, respons memuat **semua produk aktif**, termasuk yang `track_stock = false`. Sumber: `products` (daftar produk aktif + `kategori`/`unit`) LEFT JOIN `v_stock_current` (saldo; `product_name` adalah alias kolom `nama`) dan `v_paket_availability` untuk ketersediaan paket (menutup pertanyaan I3). Produk tanpa saldo tetap dikirim dengan `qty: null`.
+Query opsional: `product_id`, `location`. Tanpa filter, `items` memuat **semua produk aktif selain paket** (`kategori <> 'paket'`), termasuk yang `track_stock = false`. Paket hanya muncul di `paket_availability`. Sumber: `products` (daftar produk aktif + `kategori`/`unit`) LEFT JOIN `v_stock_current` (saldo; `product_name` adalah alias kolom `nama`) dan `v_paket_availability` untuk ketersediaan paket (menutup pertanyaan I3). Produk tanpa saldo tetap dikirim dengan `qty: null`.
+
+**Ketentuan pemanggilan oleh AI Service:**
+
+- AI Service memanggil endpoint `GET /internal/stock-summary` tanpa parameter `product_id` dan `location`. AI Service tidak menyimpan UUID produk dan membutuhkan seluruh data produk aktif beserta lokasi yang berlaku.
+- AI Service melakukan penyaringan lokasi di sisi AI Service berdasarkan lokasi yang disebutkan pengguna dan data lokasi yang dikembalikan backend. Hal ini diperlukan agar kombinasi produk dan lokasi yang tidak mungkin tetap dapat dijawab dengan menyebutkan lokasi yang benar beserta stoknya.
+- AI Service mencocokkan nama produk berdasarkan `product_name` dari respons backend. Pencocokan dilakukan setelah proses trim dan secara case-insensitive, dengan mengacu pada penamaan standar di Data Dictionary.
+- Daftar kandidat produk diambil dari respons backend, bukan daftar nama tetap (hardcode) di AI Service, sehingga produk baru yang ditambahkan owner tetap dapat dikenali.
+- Pencocokan nama paket juga dilakukan terhadap `paket_availability[].paket_nama`. Jika `paket_availability[].available` bernilai `null`, artinya ketersediaan paket tidak dibatasi stok dan harus ditampilkan sebagai tersedia, bukan 0.
+- Jika produk tidak ditemukan dalam `items` maupun `paket_availability`, AI Service menjawab "Produk itu belum terdaftar di sistem".
+- Jika produk ditemukan dalam `items` dengan `track_stock: false`, AI Service menjawab "Stok produk ini tidak dicatat di sistem". AI Service tidak boleh mengarang atau memperkirakan angka stok.
 
 ```json
 {
@@ -257,6 +267,7 @@ Query opsional: `product_id`, `location`. Tanpa filter, respons memuat **semua p
 ```
 
 - Lokasi mengikuti kategori: `potongan_ayam` → `freezer` + `etalase`; kategori lain → `gudang`; paket dihitung dari komponennya.
+- Produk `kategori = 'paket'` **tidak dikirim di `items`**. Paket tidak punya saldo sendiri (stoknya dari komponen, `database-schema.md` §5.2), jadi kalau ikut ia akan muncul dengan `qty: null` tetapi `track_stock: true`, kombinasi yang tidak didefinisikan. Ketersediaan paket hanya ada di `paket_availability`.
 - Produk `track_stock = false` (minuman racikan, saus) dikirim di `items` dengan `qty: null`, `location: null`, `min_stock: null`, `is_below_min: false`, dan `track_stock: false`. AI memakai `track_stock` untuk membedakan **"terdaftar tapi stok tidak dicatat"** dari **"belum terdaftar"** — keputusan FS (26 Nov), opsi (a).
 - Lauk `lainnya` (nugget, French fries, sosis) memakai satu tahap `gudang`; usulan FS menunggu konfirmasi Mas Fawad (open-questions O4).
 - `is_below_min` selalu boolean. Nilainya `false` bila ambang belum ditetapkan; `min_stock: null` adalah penanda bahwa ambang belum ada.
