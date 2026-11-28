@@ -607,7 +607,7 @@ def main():
         'status', 'is_dummy', 'parent_item_kode'
     ]
     with open(tx_file, 'w', newline='', encoding='utf-8') as f:
-        writer = csv.DictWriter(f, fieldnames=tx_fields)
+        writer = csv.DictWriter(f, fieldnames=tx_fields, lineterminator='\n')
         writer.writeheader()
         writer.writerows(tx_rows)
     print(f"\nBerhasil menulis {len(tx_rows)} baris ke {tx_file}")
@@ -618,7 +618,7 @@ def main():
         'closing_session_date', 'closing_session_no', 'note', 'is_dummy'
     ]
     with open(mov_file, 'w', newline='', encoding='utf-8') as f:
-        writer = csv.DictWriter(f, fieldnames=mov_fields)
+        writer = csv.DictWriter(f, fieldnames=mov_fields, lineterminator='\n')
         writer.writeheader()
         writer.writerows(mov_rows)
     print(f"Berhasil menulis {len(mov_rows)} baris ke {mov_file}")

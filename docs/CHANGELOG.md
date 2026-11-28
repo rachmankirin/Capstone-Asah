@@ -6,12 +6,11 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 2 · 27 Nov–3 Des 2026
 
-- 2026-11-27 · [DS-03] Penyempurnaan seed 22 Nov sesuai review Ketua: sisa etalase tutup toko ke perkedel, alur perkedel lengkap (alokasi/produksi/jual), stok awal produk ber-stok, 20 sampel transaksi paket, kloter goreng 07:30 · data-dictionary, data-science/README, README, CHANGELOG
+- 2026-11-28 · [DS-03] Generator dan dataset seed 22 Nov: 823 baris transaksi (796 ayam + 51 minuman, 20 paket), 812 mutasi stok; alur perkedel lengkap, stok awal semua produk, sisa etalase bersih 0 saat tutup · data-dictionary, data-science/README, README, CHANGELOG
 - 2026-11-27 · [FS-02] `/internal/stock-summary`: `items` tidak memuat produk `kategori = 'paket'` (tidak punya saldo sendiri, menghindari `qty: null` + `track_stock: true`); paket hanya lewat `paket_availability` · system-design, database-schema
 
 ## Minggu 1 · 20–26 Nov 2026
 
-- 2026-11-26 · [DS-03] Dataset seed transaksi (777 baris, total kuantitas tepat 847 produk) dan mutasi stok (770 baris); script generator deterministik `generate_seed_20261122.py`; rekonsiliasi murni 796 ayam + 51 minuman; rincian 51 minuman diputuskan; saldo non-negatif & `v_stock_reconciliation = 0` · data-dictionary, data-science/README, README, CHANGELOG
 - 2026-11-26 · [H-01] Ketentuan pemanggilan AI Service untuk /internal/stock-summary: tanpa parameter product_id dan location; penyaringan lokasi di sisi AI; pencocokan nama produk dan paket; penanganan track_stock = false dan available: null · system-design
 - 2026-11-26 · [FS-02] Keputusan FS opsi (a): `/internal/stock-summary` mengirim semua produk aktif (products LEFT JOIN `v_stock_current`); produk `track_stock = false` dikirim dengan `qty`/`location`/`min_stock` null dan `track_stock: false`, agar chatbot menjawab "stok produk ini tidak dicatat di sistem", bukan "belum terdaftar"; baris kasus baru di tabel jawaban intent · system-design, database-schema
 - 2026-11-25 · [H-02] `products.track_stock` untuk minuman racikan/saus (F2): tanpa saldo, tidak dipotong stok, tidak menulis ledger `jual`; `v_paket_availability`, `fn_create_transaction`, `fn_move_stock`, dan trigger saldo diselaraskan; alur lauk `lainnya` satu tahap `gudang` (usulan O4); akun seed DS-03 didokumentasikan (§9.6) + script `backend/supabase/seed/seed_users.mjs`; perbaikan review: trigger juga pada perubahan `track_stock` (+`PRODUCT_HAS_HISTORY`), filter `komponen_penghambat` mencakup komponen untracked nonaktif, `available: null` didokumentasikan di kontrak, metadata seed tidak lagi memuat role, rujukan data dictionary tidak muter, klarifikasi owner-seed · database-schema, data-dictionary, system-design
