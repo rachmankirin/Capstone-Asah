@@ -278,7 +278,7 @@ Query opsional: `product_id`, `location`. Tanpa filter, `items` memuat **semua p
 
 - `date` adalah `business_date` WIB; default hari ini.
 - Sumber `v_daily_sales`; hanya `status = 'confirmed'`. `draft` dan `cancelled` tidak pernah dihitung.
-- Baris `is_dummy = true` mengikuti `INCLUDE_DUMMY_DATA` di backend, sama dengan `/reports/*`: `false` (default, project produksi) tidak menghitungnya; `true` (project demo berisi seed DS, open-questions Q2) menghitungnya, sehingga `cek_omzet` bisa diuji dengan seed (H-05). Saldo stok tidak punya penanda dummy, jadi data dummy hanya diimpor ke project demo.
+- Baris `is_dummy = true` mengikuti `INCLUDE_DUMMY_DATA` di backend, sama dengan `/reports/*`: `false` (default, project produksi) tidak menghitungnya; `true` (project demo berisi seed DS, open-questions Q2) menghitungnya, sehingga `cek_omzet` bisa diuji dengan seed (H-05). Endpoint ini tidak menerima parameter `include_dummy`; parameter itu hanya ada di `/reports/*` untuk owner dan menimpa env per request (`database-schema.md` §8). Saldo stok tidak punya penanda dummy, jadi data dummy hanya diimpor ke project demo.
 - Periode yang didukung: hari ini, kemarin, atau satu tanggal tertentu. Mingguan/bulanan belum didukung; pertanyaan seperti itu tetap intent `cek_omzet` dan dijawab bahwa omzet dicek per tanggal.
 - Hari tanpa transaksi → `200` dengan `total_omzet: 0` dan `jumlah_transaksi: 0`.
 
