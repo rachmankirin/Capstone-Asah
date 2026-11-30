@@ -1,0 +1,126 @@
+id,group_id,text,intent,source
+VAL0001,GRP031,Prima Cup di gudang ada berapa dus atau cup?,cek_stok_potongan,manual
+VAL0002,GRP031,Cek stok air mineral Prima Cup di gudang,cek_stok_potongan,manual
+VAL0003,GRP031,prima cup gdg sisa brp,cek_stok_potongan,manual
+VAL0004,GRP031,Prima Cup dina gudang aya sabaraha?,cek_stok_potongan,manual
+VAL0005,GRP032,Teh Botol Sosro PET di gudang ada berapa botol?,cek_stok_potongan,manual
+VAL0006,GRP032,TBL Pet di gudang sisa berapa botol?,cek_stok_potongan,manual
+VAL0007,GRP032,stok tbl pet gdg brp,cek_stok_potongan,manual
+VAL0008,GRP032,TBL Pet di gudang kantun sabaraha botol?,cek_stok_potongan,manual
+VAL0009,GRP033,Coba lihat stok minuman di gudang.,cek_stok_potongan,manual
+VAL0010,GRP033,Berapa total stok minuman kemasan di gudang?,cek_stok_potongan,manual
+VAL0011,GRP033,stok semua minuman di gudang brp,cek_stok_potongan,manual
+VAL0012,GRP033,Tingali stok inuman di gudang sadayana aya sabaraha?,cek_stok_potongan,manual
+VAL0013,GRP033,Deleng stok wedang ning gudang kabeh ana pira?,cek_stok_potongan,manual
+VAL0014,GRP034,Saus Hot Lava di gudang masih ada berapa?,cek_stok_potongan,manual
+VAL0015,GRP034,Cek stok saus hot lava sekarang dong,cek_stok_potongan,manual
+VAL0016,GRP034,saus hot lava gdg sisa brp,cek_stok_potongan,manual
+VAL0017,GRP034,Saus hot lava dina gudang aya sabaraha deui?,cek_stok_potongan,manual
+VAL0018,GRP035,Berapa stok saus cheese keju di gudang?,cek_stok_potongan,manual
+VAL0019,GRP035,Saus keju cheese masih tersedia berapa banyak?,cek_stok_potongan,manual
+VAL0020,GRP035,saus cheese sisa brp d gudang,cek_stok_potongan,manual
+VAL0021,GRP035,Saus cheese di gudang kantun sabaraha?,cek_stok_potongan,manual
+VAL0022,GRP036,Stok minyak goreng di gudang ada berapa liter?,cek_stok_potongan,manual
+VAL0023,GRP036,Cek stok minyak goreng sekarang dong,cek_stok_potongan,manual
+VAL0024,GRP036,minyak goreng sisa brp liter,cek_stok_potongan,manual
+VAL0025,GRP036,Minyak kalapa di gudang aya sabaraha liter deui?,cek_stok_potongan,manual
+VAL0026,GRP036,Lenga klentik ning gudang isih ana pira?,cek_stok_potongan,manual
+VAL0027,GRP037,Berapa karung stok tepung bumbu di gudang?,cek_stok_potongan,manual
+VAL0028,GRP037,Tepung bumbu crispy masih ada berapa kilo?,cek_stok_potongan,manual
+VAL0029,GRP037,tepung bumbu sisa brp,cek_stok_potongan,manual
+VAL0030,GRP037,Tipung bumbu di gudang kantun sabaraha karung?,cek_stok_potongan,manual
+VAL0031,GRP080,Berapa omzet penjualan dari ojek online kemarin?,cek_omzet,manual
+VAL0032,GRP080,Penjualan ojol kemarin dapat berapa rupiah?,cek_omzet,manual
+VAL0033,GRP080,omzet ojol kmrn brp,cek_omzet,manual
+VAL0034,GRP080,Payuan ojol kamari sabaraha?,cek_omzet,manual
+VAL0035,GRP081,Berapa omzet penjualan langsung di toko hari ini?,cek_omzet,manual
+VAL0036,GRP081,Total penjualan dine in dan take away kasir hari ini berapa?,cek_omzet,manual
+VAL0037,GRP081,omset offline hr ini brp,cek_omzet,manual
+VAL0038,GRP081,Payuan langsung di toko dinten ieu sabaraha?,cek_omzet,manual
+VAL0039,GRP082,Berapa total omzet dari pesanan WhatsApp hari ini?,cek_omzet,llm
+VAL0040,GRP082,Penjualan via WA hari ini mencapai berapa rupiah?,cek_omzet,llm
+VAL0041,GRP082,omset wa hr ini brp,cek_omzet,llm
+VAL0042,GRP082,Payuan lewat WA dinten ieu kenging sabaraha?,cek_omzet,llm
+VAL0043,GRP083,Berapa omzet penjualan shift makan siang hari ini?,cek_omzet,llm
+VAL0044,GRP083,Total pendapatan shift siang sampai jam 2 berapa?,cek_omzet,llm
+VAL0045,GRP083,omset shift siang hr ini brp,cek_omzet,llm
+VAL0046,GRP083,Payuan shift siang dinten ieu kenging sabaraha?,cek_omzet,llm
+VAL0047,GRP084,Berapa omzet kasir shift malam kemarin?,cek_omzet,llm
+VAL0048,GRP084,Total penjualan shift malam jam 5 sampai tutup berapa?,cek_omzet,llm
+VAL0049,GRP084,omset shift malem kmrn brp,cek_omzet,llm
+VAL0050,GRP084,Payuan shift wengi kamari sabaraha?,cek_omzet,llm
+VAL0051,GRP085,Berapa total closing omzet kasir hari ini?,cek_omzet,llm
+VAL0052,GRP085,Hasil akhir closing kasir malam ini tembus berapa?,cek_omzet,llm
+VAL0053,GRP085,closing omset hr ini dpt brp,cek_omzet,llm
+VAL0054,GRP085,Closing kasir dinten ieu kenging sabaraha?,cek_omzet,llm
+VAL0055,GRP086,Berapa rata-rata omzet harian toko saat ini?,cek_omzet,llm
+VAL0056,GRP086,Omzet harian rata-rata minggu ini berapa?,cek_omzet,llm
+VAL0057,GRP086,rata2 omset harian brp,cek_omzet,llm
+VAL0058,GRP086,Rata-rata payuan saban dinten sabaraha?,cek_omzet,llm
+VAL0059,GRP087,Apakah target omzet penjualan hari ini sudah tercapai?,cek_omzet,llm
+VAL0060,GRP087,Berapa kekurangan dari target omzet hari ini?,cek_omzet,llm
+VAL0061,GRP087,omset hr ini udh capai target blm,cek_omzet,llm
+VAL0062,GRP129,Bagaimana prosedur serah terima tugas saat pergantian shift kasir?,tanya_sop,llm
+VAL0063,GRP129,Apa saja checklist serah terima operasional antar shift?,tanya_sop,llm
+VAL0064,GRP129,sop serah terima shift kasir gmn,tanya_sop,llm
+VAL0065,GRP129,Kumaha prosedur gantos shift karyawan di toko?,tanya_sop,llm
+VAL0066,GRP130,Bagaimana cara pemanasan minyak di deep fryer sebelum goreng ayam?,tanya_sop,llm
+VAL0067,GRP130,Berapa menit waktu preheating minyak fryer sebelum kloter pertama?,tanya_sop,llm
+VAL0068,GRP130,sop panasin minyak fryer gmn,tanya_sop,llm
+VAL0069,GRP130,Kumaha aturan manaskeun minyak dina deep fryer?,tanya_sop,llm
+VAL0070,GRP131,Bagaimana prosedur penyaringan remah tepung dari minyak goreng?,tanya_sop,llm
+VAL0071,GRP131,Kapan minyak goreng harus disaring dari endapan kotoran?,tanya_sop,llm
+VAL0072,GRP131,sop saring minyak goreng gmn,tanya_sop,llm
+VAL0073,GRP131,Kumaha carana nyaring kokotor dina minyak goreng?,tanya_sop,llm
+VAL0074,GRP132,Bagaimana prosedur thawing atau pencairan ayam beku dari freezer?,tanya_sop,llm
+VAL0075,GRP132,Berapa jam ayam beku harus di-thaw sebelum dimarinasi?,tanya_sop,llm
+VAL0076,GRP132,sop thawing ayam beku gmn,tanya_sop,llm
+VAL0077,GRP132,Kumaha aturan ngalemburkeun hayam beku ti freezer?,tanya_sop,llm
+VAL0078,GRP133,Bagaimana langkah-langkah marinasi ayam potong dengan bumbu basah?,tanya_sop,llm
+VAL0079,GRP133,Berapa lama ayam harus didiamkan saat proses marinasi?,tanya_sop,llm
+VAL0080,GRP133,sop marinasi ayam bumbu basah gmn,tanya_sop,llm
+VAL0081,GRP133,Kumaha tata cara ngabumbuan hayam supados nyerep?,tanya_sop,llm
+VAL0082,GRP134,Bagaimana cara meniriskan ayam goreng crispy agar tidak berminyak?,tanya_sop,llm
+VAL0083,GRP134,Berapa menit ayam harus ditiriskan di rak sebelum masuk etalase?,tanya_sop,llm
+VAL0084,GRP134,sop tiriskan ayam goreng gmn,tanya_sop,llm
+VAL0085,GRP134,Kumaha aturan nantiskeun hayam saatos digoreng?,tanya_sop,llm
+VAL0086,GRP135,Bagaimana standar pengemasan pesanan take away di kardus boks?,tanya_sop,llm
+VAL0087,GRP135,Apa SOP membungkus ayam dan nasi agar tidak tumpah di perjalanan?,tanya_sop,llm
+VAL0088,GRP135,sop bungkus pesanan takeaway gmn,tanya_sop,llm
+VAL0089,GRP135,Kumaha aturan ngabungkus pesenan kanggo dibantun uih?,tanya_sop,llm
+VAL0090,GRP136,Bagaimana cara kasir memeriksa keaslian uang kertas tunai?,tanya_sop,llm
+VAL0091,GRP136,Apa SOP penanganan saat pembeli memberikan uang palsu di kasir?,tanya_sop,llm
+VAL0092,GRP136,sop cek uang palsu kasir gmn,tanya_sop,llm
+VAL0093,GRP136,Kumaha carana mariksa artos palsu di kasir?,tanya_sop,llm
+VAL0094,GRP174,Nasi di rice cooker gosong bagian dasarnya dan berkerak tebal.,keluhan,llm
+VAL0095,GRP174,Nasi putih bau hangus karena suhu penghangat terlalu panas.,keluhan,llm
+VAL0096,GRP174,nasi gosong bwhnya nempel keras bgt,keluhan,llm
+VAL0097,GRP174,Sangu dina magic com tutung handapna henteu tiasa disendok.,keluhan,llm
+VAL0098,GRP175,Saus cheese keju menggumpal dan mengental tidak bisa dituang.,keluhan,llm
+VAL0099,GRP175,Tekstur saus keju hari ini aneh menggumpal seperti basi.,keluhan,llm
+VAL0100,GRP175,saus cheese beku ngegumpal aneh,keluhan,llm
+VAL0101,GRP175,Saus keju ngabagel teuas henteu tiasa dicicikeun.,keluhan,llm
+VAL0102,GRP176,Es teh manis di dispenser rasanya asam kecut basi.,keluhan,llm
+VAL0103,GRP176,Teh manis hari ini sudah berbusa dan berbau asam tidak segar.,keluhan,llm
+VAL0104,GRP176,es teh basi asem bgt jgn dijual,keluhan,llm
+VAL0105,GRP176,Es teh dina dispenser haseum parantos buruk.,keluhan,llm
+VAL0106,GRP177,Thai tea hari ini sangat encer dan tidak berasa susu.,keluhan,llm
+VAL0107,GRP177,Racikan Thai Tea hambar seperti kebanyakan air es mencair.,keluhan,llm
+VAL0108,GRP177,thai tea encer bgt ga berasa apa2,keluhan,llm
+VAL0109,GRP177,Thai Tea encer pisan henteu raos susuna.,keluhan,llm
+VAL0110,GRP178,Kardus take away basah terkena uap ayam dan mudah sobek.,keluhan,llm
+VAL0111,GRP178,Boks kemasan ayam penyok saat dimasukkan ke kantong plastik.,keluhan,llm
+VAL0112,GRP178,kardus takeaway gampang jebol tipis bgt,keluhan,llm
+VAL0113,GRP178,Wadah kardus bungkusan ipis teuing gampil soek.,keluhan,llm
+VAL0114,GRP179,Minyak ayam menetes keluar dari sela-sela kardus takeaway.,keluhan,llm
+VAL0115,GRP179,Pelanggan komplain celananya kena tetesan minyak dari boks ayam.,keluhan,llm
+VAL0116,GRP179,minyak netes bocor dr dus takeaway,keluhan,llm
+VAL0117,GRP179,Minyak hayam ngalir tina sela-sela bungkusan kardus.,keluhan,llm
+VAL0118,GRP180,Meja makan pengunjung sangat kotor penuh tulang dan banyak lalat.,keluhan,llm
+VAL0119,GRP180,Area dine in berantakan staf tidak sempat membersihkan meja.,keluhan,llm
+VAL0120,GRP180,meja makan kotor bgt jorok ga d lap,keluhan,llm
+VAL0121,GRP180,Meja tuang kotor pisan seueur laleur teu acan dilap.,keluhan,llm
+VAL0122,GRP181,Lantai dapur sangat licin staf hampir terpeleset bawa ayam goreng.,keluhan,llm
+VAL0123,GRP181,Tumpahan minyak di lantai dapur belum dipel berbahaya sekali.,keluhan,llm
+VAL0124,GRP181,lantai dapur licin bgt bahaya bwt staf,keluhan,llm
+VAL0125,GRP181,Ubin dapur leueur pisan aya tumpahan minyak bahaya.,keluhan,llm

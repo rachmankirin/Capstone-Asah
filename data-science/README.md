@@ -36,3 +36,27 @@ Dataset seed disimulasikan untuk tanggal **22 November 2026 (Minggu)** sesuai ca
 - **Keterbatasan & Catatan Simulasi:** Sesuai catatan review, yang disamakan dengan rekap primer Mas Fawad adalah **angka total penjualan (796 ayam + 51 minuman)**. Stok masuk awal supplier (160/170/120/280/280), rincian pembagian varian 51 minuman, dan 20 sampel menu paket adalah simulasi dummy yang disepakati untuk keperluan demo dan integrasi sistem.
 - **Data satu hari:** Seed ini hanya mencakup 1 hari (22 Nov 2026). DS-08 (prediksi stok) membutuhkan data beberapa hari untuk pembagian latih/uji berbasis waktu — dataset multi-hari akan dibuat terpisah.
 - **Rasio perkedel (simulasi):** 15 potong mentah → 25 buah perkedel (pagi); 19 potong matang sisa etalase → 30 buah perkedel (malam). Angka ini adalah simulasi yang akan dipakai untuk menjawab pertanyaan bisnis Q3 (EDA DS-07).
+
+---
+
+## Dataset Intent Chatbot & Out-of-Scope (DS-05 / H-06)
+
+Dataset teks intent disusun untuk melatih dan mengevaluasi model klasifikasi pesan owner chatbot (`AI-04`, Meiza) serta tuning guardrail out-of-scope (`AI-09`), sesuai ketentuan `docs/intent-definition.md` §5–§7 dan Brief Ketua (28 Nov 2026).
+
+### 1. File Dataset
+- `datasets/intent_train.csv` (564 baris): Data latih 4 intent (`cek_stok_potongan`: 144, `cek_omzet`: 147, `tanya_sop`: 139, `keluhan`: 134).
+- `datasets/intent_val.csv` (125 baris): Data validasi tuning hyperparameter & threshold guardrail (~31 baris per intent).
+- `datasets/intent_test.csv` (127 baris): Data uji evaluasi performa model classifier (~32 baris per intent).
+- `datasets/oos_val.csv` (25 baris): Kalimat out-of-scope untuk tuning threshold penolakan guardrail.
+- `datasets/oos_test.csv` (35 baris): Kalimat out-of-scope untuk evaluasi akhir guardrail (mencakup skenario uji PRD "Siapa presiden Indonesia saat ini?").
+
+### 2. Karakteristik & Kepatuhan Validasi (100% Lolos)
+- **Split Per Group ID:** Pembagian train/val/test (70/15/15) dilakukan strictly berbasis `group_id` (0 data leakage). Kalimat parafrase dari satu kelompok tidak pernah tersebar ke set lain.
+- **Deduplikasi Teks:** 0 duplikat teks lintas seluruh set (setelah normalisasi huruf kecil, tanpa tanda baca, dan spasi tunggal).
+- **Keseimbangan Kelas:** Rasio kelas terbesar terhadap terkecil di data training adalah **1.10x** (memenuhi batas maksimal $\le 1.5\times$).
+- **Variasi Bahasa:** Mencakup gaya formal, informal/gaul, singkatan operasional (`brp stk`, `omzt`, `sop`), salah ketik / typo (`frezer`, `etalasee`), tanpa tanda baca, huruf kapital acak, serta variasi bahasa daerah **Sunda** (*"Stok paha luhur di freezer masih aya sabaraha?"*) dan **Jawa Serang** (*"Stok paha atas nang freezer isih pira?"*).
+- **Pengecualian Kalimat Skenario Uji PRD:** Kalimat skenario uji PRD (*"Paha atas di freezer sisa berapa?"*, *"Bagaimana prosedur mencatat transaksi penjualan di toko?"*, dan *"Siapa presiden Indonesia saat ini?"*) **tidak ada di data train** dan dialokasikan khusus ke data test untuk menjaga integritas pengujian model.
+
+### 3. Keterbatasan
+- Data teks disusun secara semi-sintetis dan kurasi manual berbasis skenario operasional Madani Fried Chicken karena chatbot belum dirilis ke produksi (belum tersedia data riil `chat_log`).
+- Pertanyaan out-of-scope tidak dilatihkan sebagai kelas kelima pada classifier, melainkan ditangani melalui guardrail threshold terpisah.

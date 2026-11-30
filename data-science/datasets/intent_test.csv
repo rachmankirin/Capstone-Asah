@@ -1,0 +1,128 @@
+id,group_id,text,intent,source
+TST0001,GRP002,Paha atas di freezer sisa berapa?,cek_stok_potongan,manual
+TST0002,GRP002,sisa paha atas frezer brp,cek_stok_potongan,manual
+TST0003,GRP002,paha atas nang freezer kari pira,cek_stok_potongan,manual
+TST0004,GRP038,Stok nasi di freezer ada berapa ya?,cek_stok_potongan,manual
+TST0005,GRP038,Cek ada berapa porsi nasi di dalam freezer?,cek_stok_potongan,manual
+TST0006,GRP038,nasi frezer ada brp,cek_stok_potongan,manual
+TST0007,GRP038,Sangu di freezer aya sabaraha porsi?,cek_stok_potongan,manual
+TST0008,GRP040,Dada bwh etalase msh brp ya?,cek_stok_potongan,llm
+TST0009,GRP040,Tolong pantau stok dada bawah di display etalase,cek_stok_potongan,llm
+TST0010,GRP040,dada bwh etalase msh bnyk ga,cek_stok_potongan,llm
+TST0011,GRP040,Dada handap dina display aya sabaraha?,cek_stok_potongan,llm
+TST0012,GRP041,Malam ini paha atas di etalase sisa berapa potong?,cek_stok_potongan,llm
+TST0013,GRP041,Paha atas goreng di etalase malam ini ada berapa?,cek_stok_potongan,llm
+TST0014,GRP041,mlm ini paha atas etalase brp,cek_stok_potongan,llm
+TST0015,GRP041,Wengi ieu paha atas di etalase kantun sabaraha?,cek_stok_potongan,llm
+TST0016,GRP041,Bengi kien paha atas ning etalase kari pira?,cek_stok_potongan,llm
+TST0017,GRP042,Siang ini stok sayap di etalase tinggal berapa?,cek_stok_potongan,llm
+TST0018,GRP042,Sayap matang untuk makan siang sisa berapa?,cek_stok_potongan,llm
+TST0019,GRP042,sayap etalase siang ini ada brp,cek_stok_potongan,llm
+TST0020,GRP042,Siang ieu sayap di etalase aya sabaraha?,cek_stok_potongan,llm
+TST0021,GRP043,TBL Kaca di gudang sisa berapa botol?,cek_stok_potongan,llm
+TST0022,GRP043,Berapa krat Teh Botol kemasan kaca di gudang?,cek_stok_potongan,llm
+TST0023,GRP043,tbl kaca gdg brp btl,cek_stok_potongan,llm
+TST0024,GRP044,Fruit Tea botol kaca di gudang ada berapa?,cek_stok_potongan,llm
+TST0025,GRP044,Cek stok FT Kaca di gudang sekarang,cek_stok_potongan,llm
+TST0026,GRP044,ft kaca gdg ready brp,cek_stok_potongan,llm
+TST0027,GRP045,Prima Pet botol di gudang masih ada berapa dus?,cek_stok_potongan,llm
+TST0028,GRP045,Air mineral Prima Pet di gudang sisa berapa botol?,cek_stok_potongan,llm
+TST0029,GRP045,prima pet gdg sisa brp,cek_stok_potongan,llm
+TST0030,GRP046,Perkedel di etalase ada berapa biji?,cek_stok_potongan,llm
+TST0031,GRP046,Cek stok perkedel yang dipajang di etalase,cek_stok_potongan,llm
+TST0032,GRP046,perkedel etalase ready brp,cek_stok_potongan,llm
+TST0033,GRP088,Berapa omzet dari penjualan perkedel hari ini?,cek_omzet,llm
+TST0034,GRP088,Penjualan perkedel hari ini dapat berapa rupiah?,cek_omzet,llm
+TST0035,GRP088,omset perkedel hr ini brp,cek_omzet,llm
+TST0036,GRP088,Payuan perkedel dinten ieu sabaraha?,cek_omzet,llm
+TST0037,GRP089,Berapa omzet penjualan Paket Hemat hari ini?,cek_omzet,llm
+TST0038,GRP089,Paket Hemat hari ini menyumbang omzet berapa banyak?,cek_omzet,llm
+TST0039,GRP089,omset paket hemat hr ini brp,cek_omzet,llm
+TST0040,GRP089,Paket Hemat dinten ieu payu sabaraha rupiah?,cek_omzet,llm
+TST0041,GRP090,Berapa omzet dari Paket Sayap kemarin?,cek_omzet,llm
+TST0042,GRP090,Penjualan Paket Sayap kemarin mencapai berapa?,cek_omzet,llm
+TST0043,GRP090,omset paket sayap kmrn brp,cek_omzet,llm
+TST0044,GRP090,Payuan Paket Sayap kamari sabaraha?,cek_omzet,llm
+TST0045,GRP091,Berapa omzet penjualan ShopeeFood kemarin?,cek_omzet,llm
+TST0046,GRP091,Hasil transaksi ShopeeFood kemarin berapa rupiah?,cek_omzet,llm
+TST0047,GRP091,omset shopeefood kmrn dpt brp,cek_omzet,llm
+TST0048,GRP091,Payuan ti ShopeeFood kamari sabaraha?,cek_omzet,llm
+TST0049,GRP092,Berapa total omzet GrabFood hari ini?,cek_omzet,llm
+TST0050,GRP092,Pesanan GrabFood hari ini menghasilkan omzet berapa?,cek_omzet,llm
+TST0051,GRP092,omset grabfood hr ini brp,cek_omzet,llm
+TST0052,GRP092,Payuan Grab dinten ieu kenging sabaraha?,cek_omzet,llm
+TST0053,GRP093,Berapa omzet GoFood yang masuk hari ini?,cek_omzet,llm
+TST0054,GRP093,Penjualan lewat GoFood hari ini tercatat berapa?,cek_omzet,llm
+TST0055,GRP093,omset gofood hr ini dpt brp,cek_omzet,llm
+TST0056,GRP093,Pemasukan GoFood dinten ieu sabaraha?,cek_omzet,llm
+TST0057,GRP094,Berapa omzet tanggal 3 November kemarin?,cek_omzet,llm
+TST0058,GRP094,Cek hasil penjualan tanggal 3 November 2026,cek_omzet,llm
+TST0059,GRP094,omset tgl 3 nov brp,cek_omzet,llm
+TST0060,GRP094,Kaping tilu Nopember kenging omzet sabaraha?,cek_omzet,llm
+TST0061,GRP095,Berapa pendapatan toko tanggal 7 November?,cek_omzet,llm
+TST0062,GRP095,Penjualan tanggal 7 November mencapai berapa?,cek_omzet,llm
+TST0063,GRP095,omset 7 nov brp,cek_omzet,llm
+TST0064,GRP095,Tanggal tujuh Nopember olih pira?,cek_omzet,llm
+TST0065,GRP096,Bagaimana prosedur mencatat transaksi penjualan di toko?,tanya_sop,manual
+TST0066,GRP096,gimana prosedur mencatat transaksi penjualan di toko,tanya_sop,manual
+TST0067,GRP096,kumaha prosedur nyatet transaksi penjualan di toko,tanya_sop,manual
+TST0068,GRP137,Apakah kasir wajib memberikan nota struk belanja kepada setiap pembeli?,tanya_sop,llm
+TST0069,GRP137,Bagaimana SOP penyerahan struk bukti pembayaran di kasir?,tanya_sop,llm
+TST0070,GRP137,sop kasih struk belanja kasir gmn,tanya_sop,llm
+TST0071,GRP137,Kumaha aturan masihkeun struk balanja ka palanggan?,tanya_sop,llm
+TST0072,GRP138,Bagaimana prosedur pembuangan sampah basah dan sisa makanan dapur?,tanya_sop,llm
+TST0073,GRP138,Kapan tempat sampah dapur harus dikosongkan dan dibersihkan?,tanya_sop,llm
+TST0074,GRP138,sop buang sampah dapur gmn,tanya_sop,llm
+TST0075,GRP138,Kumaha aturan miceun runtah dapur supados henteu bau?,tanya_sop,llm
+TST0076,GRP139,Bagaimana prosedur penguncian pintu dan folding gate saat tutup toko?,tanya_sop,llm
+TST0077,GRP139,Apa checklist keamanan toko sebelum staf pulang malam?,tanya_sop,llm
+TST0078,GRP139,sop kunci pintu toko malam gmn,tanya_sop,llm
+TST0079,GRP139,Kumaha aturan ngonci panto toko dina wengi?,tanya_sop,llm
+TST0080,GRP140,Bagaimana takaran adonan tepung basah dan tepung kering?,tanya_sop,llm
+TST0081,GRP140,Apa teknik mengaduk ayam dalam tepung agar keriting sempurna?,tanya_sop,llm
+TST0082,GRP140,sop tepung crispy keriting gmn,tanya_sop,llm
+TST0083,GRP140,Kumaha carana ngadamel tipung hayam supados kriting?,tanya_sop,llm
+TST0084,GRP141,Bagaimana prosedur penggunaan alat pemadam api ringan APAR saat kebakaran?,tanya_sop,llm
+TST0085,GRP141,Apa langkah tanggap darurat jika minyak di fryer terbakar api?,tanya_sop,llm
+TST0086,GRP141,sop pake apar pas kebakaran dapur gmn,tanya_sop,llm
+TST0087,GRP141,Kumaha cara ngagunakeun APAR upami aya seuneu di dapur?,tanya_sop,llm
+TST0088,GRP142,Bagaimana resep dan standar takaran seduhan teh manis di dispenser?,tanya_sop,llm
+TST0089,GRP142,Berapa takaran gula pasir per liter air teh untuk es teh manis?,tanya_sop,llm
+TST0090,GRP142,sop takaran gula es teh gmn,tanya_sop,llm
+TST0091,GRP142,Kumaha takaran gula kanggo ngadamel es teh amis?,tanya_sop,llm
+TST0092,GRP143,Kapan staf dapur harus melapor ke owner untuk restock ayam?,tanya_sop,llm
+TST0093,GRP143,Apa ambang batas minimum stok freezer sebelum order supplier?,tanya_sop,llm
+TST0094,GRP143,sop lapor stok menipis gmn,tanya_sop,llm
+TST0095,GRP143,Kumaha aturan ngawartosan pami stok parantos ipis?,tanya_sop,llm
+TST0096,GRP182,Wastafel cuci tangan mampet air kotor meluap ke lantai toko.,keluhan,llm
+TST0097,GRP182,Saluran pembuangan tempat cuci piring tersumbat lemak membeku.,keluhan,llm
+TST0098,GRP182,wastafel mampet air banjir kemana2,keluhan,llm
+TST0099,GRP182,Tempat ngumbah panangan mampet caina mudal ka ubin.,keluhan,llm
+TST0100,GRP183,Kran air di toilet mati pelanggan tidak bisa membersihkan tangan.,keluhan,llm
+TST0101,GRP183,Toilet toko berbau pesing dan tidak ada air mengalir.,keluhan,llm
+TST0102,GRP183,toilet kotor air mati pembeli komplain,keluhan,llm
+TST0103,GRP183,Cai di jamban pareum teu ngocor pisan bau.,keluhan,llm
+TST0104,GRP184,Stop kontak colokan dekat meja kasir berasap bau kabel gosong.,keluhan,llm
+TST0105,GRP184,Kabel charger tablet kasir mengeluarkan percikan api berbahaya.,keluhan,llm
+TST0106,GRP184,colokan kasir kebakar asep bau sangit,keluhan,llm
+TST0107,GRP184,Colokan listrik kasir aya haseup bau kabel kabeuleum.,keluhan,llm
+TST0108,GRP185,Koneksi internet wifi toko terputus aplikasi POS tidak bisa sinkron.,keluhan,llm
+TST0109,GRP185,Wifi mati total transaksi kasir harus dicatat manual di kertas.,keluhan,llm
+TST0110,GRP185,wifi toko mati kasir offline gabisa qris,keluhan,llm
+TST0111,GRP185,Jaringan internet pareum aplikasi kasir henteu jalan.,keluhan,llm
+TST0112,GRP186,"Kasir salah memberikan potongan ayam, minta dada dikasih paha.",keluhan,llm
+TST0113,GRP186,Pembeli marah-marah karena pesanannya tertukar dengan orang lain.,keluhan,llm
+TST0114,GRP186,kasir salah kasih potongan ayam pembeli ngamuk,keluhan,llm
+TST0115,GRP186,Kasir lepat masihkeun potongan hayam palanggan bendu.,keluhan,llm
+TST0116,GRP187,Pembeli kembali ke toko komplain pesanan takeaway nasi tidak ada.,keluhan,llm
+TST0117,GRP187,Paket takeaway kurang satu cup minuman pembeli telepon minta ganti.,keluhan,llm
+TST0118,GRP187,pesanan dibungkus kurang nasi pelanggan balik komplen,keluhan,llm
+TST0119,GRP187,Pesenan bungkus kirang sangu palanggan dongkap deui protés.,keluhan,llm
+TST0120,GRP188,Karung tepung bumbu yang baru dibuka berbau apek dan menggumpal.,keluhan,llm
+TST0121,GRP188,Tepung crispy di gudang basah terkena tetesan bocor atap.,keluhan,llm
+TST0122,GRP188,tepung bumbu apek basah ga layak pake,keluhan,llm
+TST0123,GRP188,Tipung bumbu dina gudang bau apak henteu tiasa dianggo.,keluhan,llm
+TST0124,GRP173,Minyak di deep fryer cepat berbusa dan mengeluarkan asap hitam pekat.,keluhan,llm
+TST0125,GRP173,Minyak goreng gosong dan berbau tengik merusak rasa ayam.,keluhan,llm
+TST0126,GRP173,minyak fryer bau gosong asep ngebul bgt,keluhan,llm
+TST0127,GRP173,Minyak ngagoreng bau hangit kedah digentos geura.,keluhan,llm
