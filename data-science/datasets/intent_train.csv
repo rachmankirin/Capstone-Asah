@@ -1,565 +1,527 @@
 id,group_id,text,intent,source
-TRN0001,GRP001,Berapa stok paha atas di freezer?,cek_stok_potongan,manual
-TRN0002,GRP001,Stok paha atas freezer ada berapa?,cek_stok_potongan,manual
-TRN0003,GRP001,brp stk paha ats di frezer,cek_stok_potongan,manual
-TRN0004,GRP001,Stok paha luhur di freezer masih aya sabaraha?,cek_stok_potongan,manual
-TRN0005,GRP001,Stok paha atas nang freezer isih pira?,cek_stok_potongan,manual
-TRN0006,GRP003,Stok paha bawah di etalase ada berapa?,cek_stok_potongan,manual
-TRN0007,GRP003,Berapa sisa paha bawah di etalase sekarang?,cek_stok_potongan,manual
-TRN0008,GRP003,cek paha bwh etalase dong,cek_stok_potongan,manual
-TRN0009,GRP003,Paha handap dina etalase aya sabaraha deui?,cek_stok_potongan,manual
-TRN0010,GRP003,Paha ngisor ning etalase ana pira?,cek_stok_potongan,manual
-TRN0011,GRP004,Berapa jumlah dada atas yang ada di etalase?,cek_stok_potongan,manual
-TRN0012,GRP004,Dada atas di etalase masih ada berapa potong?,cek_stok_potongan,manual
-TRN0013,GRP004,dada atas etalase sisa brp,cek_stok_potongan,manual
-TRN0014,GRP004,Dada luhur di etalase kantun sabaraha?,cek_stok_potongan,manual
-TRN0015,GRP004,Dada atas ning etalase kari pira kang?,cek_stok_potongan,manual
-TRN0016,GRP005,Stok dada bawah di freezer tinggal berapa?,cek_stok_potongan,manual
-TRN0017,GRP005,Cek stok dada bawah freezer dong,cek_stok_potongan,manual
-TRN0018,GRP005,brp sisa dada bwh d frezer,cek_stok_potongan,manual
-TRN0019,GRP005,Dada handap dina freezer aya sabaraha?,cek_stok_potongan,manual
-TRN0020,GRP005,Dada ngisor nang freezer ana pira?,cek_stok_potongan,manual
-TRN0021,GRP006,Sayap ayam di etalase masih tersedia berapa?,cek_stok_potongan,manual
-TRN0022,GRP006,Berapa potong sayap di etalase sekarang?,cek_stok_potongan,manual
-TRN0023,GRP006,sayap d etalase ada brp,cek_stok_potongan,manual
-TRN0024,GRP006,Janjang hayam dina etalase aya sabaraha?,cek_stok_potongan,manual
-TRN0025,GRP006,Sayap ayam ning etalase isih ana pira?,cek_stok_potongan,manual
-TRN0026,GRP007,Apakah stok sayap di freezer masih aman?,cek_stok_potongan,manual
-TRN0027,GRP007,Berapa sisa stok sayap di dalam freezer?,cek_stok_potongan,manual
-TRN0028,GRP007,stok sayap frezer brp,cek_stok_potongan,manual
-TRN0029,GRP007,Sora sayap dina freezer aya keneh teu?,cek_stok_potongan,manual
-TRN0030,GRP007,Sayap nang freezer isih akeh beli?,cek_stok_potongan,manual
-TRN0031,GRP008,Paha atas udah habis?,cek_stok_potongan,manual
-TRN0032,GRP008,Apakah paha atas masih ada stoknya?,cek_stok_potongan,manual
-TRN0033,GRP008,paha atas msh ready ga,cek_stok_potongan,manual
-TRN0034,GRP008,Paha atas seep keneh teu?,cek_stok_potongan,manual
-TRN0035,GRP008,Paha atas wis entok durung?,cek_stok_potongan,manual
-TRN0036,GRP009,Dada atas masih ada nggak?,cek_stok_potongan,manual
-TRN0037,GRP009,Apakah stok dada atas sudah menipis?,cek_stok_potongan,manual
-TRN0038,GRP009,dada ats ready brp,cek_stok_potongan,manual
-TRN0039,GRP009,Aya keneh dada atas?,cek_stok_potongan,manual
-TRN0040,GRP009,Isih ana dada atas beli?,cek_stok_potongan,manual
-TRN0041,GRP010,Paha bawah ready berapa potong?,cek_stok_potongan,manual
-TRN0042,GRP010,Cek ketersediaan paha bawah saat ini,cek_stok_potongan,manual
-TRN0043,GRP010,paha bwh msh ada brp,cek_stok_potongan,manual
-TRN0044,GRP010,Paha bawah aya sabaraha potong deui?,cek_stok_potongan,manual
-TRN0045,GRP010,Paha bawah isih ana pira?,cek_stok_potongan,manual
-TRN0046,GRP011,Di etalase dada bawah tinggal berapa potong?,cek_stok_potongan,manual
-TRN0047,GRP011,Dada bawah yang matang di etalase ada berapa?,cek_stok_potongan,manual
-TRN0048,GRP011,dada bwh etalase brp,cek_stok_potongan,manual
-TRN0049,GRP011,Dada handap dina etalase kantun sabaraha?,cek_stok_potongan,manual
-TRN0050,GRP012,Berapa total stok ayam potong di freezer?,cek_stok_potongan,manual
-TRN0051,GRP012,Ayam mentah di freezer sisa berapa ekor potong?,cek_stok_potongan,manual
-TRN0052,GRP012,ttl ayam d frezer ada brp,cek_stok_potongan,manual
-TRN0053,GRP012,Total hayam di freezer aya sabaraha potong?,cek_stok_potongan,manual
-TRN0054,GRP012,Kabeh ayam ning freezer ana pira?,cek_stok_potongan,manual
-TRN0055,GRP013,Berapa total ayam goreng yang siap saji di etalase?,cek_stok_potongan,manual
-TRN0056,GRP013,Jumlah ayam matang di etalase saat ini berapa?,cek_stok_potongan,manual
-TRN0057,GRP013,ttl ayam mateng etalase brp,cek_stok_potongan,manual
-TRN0058,GRP013,Hayam asak dina etalase sadayana aya sabaraha?,cek_stok_potongan,manual
-TRN0059,GRP013,Ayam mateng ning etalase kabehane ana pira?,cek_stok_potongan,manual
-TRN0060,GRP014,Stok nasi sekarang berapa di gudang?,cek_stok_potongan,manual
-TRN0061,GRP014,Berapa porsi nasi yang tersedia di gudang?,cek_stok_potongan,manual
-TRN0062,GRP014,stok nasi gdg brp porsi,cek_stok_potongan,manual
-TRN0063,GRP014,Sangu di gudang aya sabaraha porsi deui?,cek_stok_potongan,manual
-TRN0064,GRP014,Beras atawa sega ning gudang isih pira?,cek_stok_potongan,manual
-TRN0065,GRP015,Apakah nasi masih cukup untuk hari ini?,cek_stok_potongan,manual
-TRN0066,GRP015,Nasi putih sisa berapa bungkus?,cek_stok_potongan,manual
-TRN0067,GRP015,nasi msh aman ga,cek_stok_potongan,manual
-TRN0068,GRP015,Sangu masih cekap teu kanggo dinten ieu?,cek_stok_potongan,manual
-TRN0069,GRP015,Sega isih cukup beli kien?,cek_stok_potongan,manual
-TRN0070,GRP016,Perkedel masih ada berapa di gudang?,cek_stok_potongan,manual
-TRN0071,GRP016,Berapa butir perkedel yang siap dijual?,cek_stok_potongan,manual
-TRN0072,GRP016,stok perkedel gdg sisa brp,cek_stok_potongan,manual
-TRN0073,GRP016,Perkedel dina gudang aya sabaraha hiji deui?,cek_stok_potongan,manual
-TRN0074,GRP016,Perkedel ning gudang ana pira iji?,cek_stok_potongan,manual
-TRN0075,GRP017,Perkedel udah habis belum ya?,cek_stok_potongan,manual
-TRN0076,GRP017,Cek stok perkedel sekarang dong,cek_stok_potongan,manual
-TRN0077,GRP017,perkedel ready brp,cek_stok_potongan,manual
-TRN0078,GRP017,Aya keneh perkedelna?,cek_stok_potongan,manual
-TRN0079,GRP017,Perkedel isih ana beli?,cek_stok_potongan,manual
-TRN0080,GRP018,Sisa nugget berapa di gudang?,cek_stok_potongan,manual
-TRN0081,GRP018,Cek stok nugget berapa di gudang?,cek_stok_potongan,manual
-TRN0082,GRP018,stok nugget gdg brp porsi,cek_stok_potongan,manual
-TRN0083,GRP018,Nugget di gudang aya sabaraha bungkus?,cek_stok_potongan,manual
-TRN0084,GRP018,Nugget ning gudang kari pira bungkus?,cek_stok_potongan,manual
-TRN0085,GRP019,Cek stok nugget berapa?,cek_stok_potongan,manual
-TRN0086,GRP019,Nugget masih ada stoknya?,cek_stok_potongan,manual
-TRN0087,GRP019,nugget ready brp pcs,cek_stok_potongan,manual
-TRN0088,GRP019,Nugget aya keneh teu?,cek_stok_potongan,manual
-TRN0089,GRP019,Nugget isih ana pira?,cek_stok_potongan,manual
-TRN0090,GRP020,French fries di gudang sisa berapa porsi?,cek_stok_potongan,manual
-TRN0091,GRP020,Berapa stok kentang goreng atau french fries di gudang?,cek_stok_potongan,manual
-TRN0092,GRP020,french fries gdg sisa brp,cek_stok_potongan,manual
-TRN0093,GRP020,Kentang goreng dina gudang kantun sabaraha?,cek_stok_potongan,manual
-TRN0094,GRP020,French fries ning gudang ana pira?,cek_stok_potongan,manual
-TRN0095,GRP021,Berapa stok sosis di gudang saat ini?,cek_stok_potongan,manual
-TRN0096,GRP021,Sosis masih tersedia berapa banyak di gudang?,cek_stok_potongan,manual
-TRN0097,GRP021,sosis d gudang sisa brp,cek_stok_potongan,manual
-TRN0098,GRP021,Sosis di gudang aya sabaraha deui?,cek_stok_potongan,manual
-TRN0099,GRP021,Sosis ning gudang isih ana pira?,cek_stok_potongan,manual
-TRN0100,GRP022,Ada berapa Paket Besar yang masih bisa dijual?,cek_stok_potongan,manual
-TRN0101,GRP022,Berapa porsi Paket Besar yang tersedia hari ini?,cek_stok_potongan,manual
-TRN0102,GRP022,paket besar ready brp,cek_stok_potongan,manual
-TRN0103,GRP022,Paket Besar tiasa dijual sabaraha porsi deui?,cek_stok_potongan,manual
-TRN0104,GRP022,Paket Besar olih didol pira maning?,cek_stok_potongan,manual
-TRN0105,GRP023,Paket Hemat masih bisa dipesan berapa porsi?,cek_stok_potongan,manual
-TRN0106,GRP023,Berapa ketersediaan Paket Hemat saat ini?,cek_stok_potongan,manual
-TRN0107,GRP023,paket hemat ready brp porsi,cek_stok_potongan,manual
-TRN0108,GRP023,Paket Hemat aya sabaraha porsi keneh?,cek_stok_potongan,manual
-TRN0109,GRP023,Paket Hemat isih ana pira porsi?,cek_stok_potongan,manual
-TRN0110,GRP024,Paket Sayap masih ada berapa porsi?,cek_stok_potongan,manual
-TRN0111,GRP024,Bisa jualan Paket Sayap berapa banyak lagi?,cek_stok_potongan,manual
-TRN0112,GRP024,stok paket sayap brp,cek_stok_potongan,manual
-TRN0113,GRP024,Paket Sayap tiasa sabaraha porsi deui?,cek_stok_potongan,manual
-TRN0114,GRP024,Paket Sayap isih ana pira?,cek_stok_potongan,manual
-TRN0115,GRP025,Ketersediaan Mix Platter ada berapa porsi?,cek_stok_potongan,manual
-TRN0116,GRP025,Mix Platter masih bisa dibuat berapa porsi?,cek_stok_potongan,manual
-TRN0117,GRP025,mix platter ready brp,cek_stok_potongan,manual
-TRN0118,GRP025,Mix Platter aya sabaraha porsi deui?,cek_stok_potongan,manual
-TRN0119,GRP025,Mix Platter isih kuat pira porsi?,cek_stok_potongan,manual
-TRN0120,GRP026,Tolong cek stok es teh di gudang.,cek_stok_potongan,manual
-TRN0121,GRP026,Berapa cup es teh yang siap jual di gudang?,cek_stok_potongan,manual
-TRN0122,GRP026,cek stok es teh gdg,cek_stok_potongan,manual
-TRN0123,GRP026,Pangcekkun stok es teh di gudang aya sabaraha?,cek_stok_potongan,manual
-TRN0124,GRP026,Es teh ning gudang ana pira cup?,cek_stok_potongan,manual
-TRN0125,GRP027,Berapa stok es rasa di gudang sekarang?,cek_stok_potongan,manual
-TRN0126,GRP027,Es rasa masih ada berapa porsi di gudang?,cek_stok_potongan,manual
-TRN0127,GRP027,es rasa d gudang brp,cek_stok_potongan,manual
-TRN0128,GRP027,Es rasa dina gudang aya sabaraha porsi?,cek_stok_potongan,manual
-TRN0129,GRP028,Thai Tea masih ada berapa cup di gudang?,cek_stok_potongan,manual
-TRN0130,GRP028,Cek ketersediaan Thai Tea di gudang,cek_stok_potongan,manual
-TRN0131,GRP028,thai tea gdg sisa brp,cek_stok_potongan,manual
-TRN0132,GRP028,Thai Tea di gudang aya sabaraha cup deui?,cek_stok_potongan,manual
-TRN0133,GRP029,Lemon Tea di gudang sisa berapa cup?,cek_stok_potongan,manual
-TRN0134,GRP029,Berapa stok Lemon Tea sekarang?,cek_stok_potongan,manual
-TRN0135,GRP029,lemon tea ready brp,cek_stok_potongan,manual
-TRN0136,GRP029,Lemon Tea dina gudang kantun sabaraha?,cek_stok_potongan,manual
-TRN0137,GRP030,Stok Ice Cream di gudang ada berapa cup?,cek_stok_potongan,manual
-TRN0138,GRP030,Ice Cream cup sisa berapa di gudang?,cek_stok_potongan,manual
-TRN0139,GRP030,ice cream d gdg ada brp cup,cek_stok_potongan,manual
-TRN0140,GRP030,Es krim di gudang aya sabaraha cup deui?,cek_stok_potongan,manual
-TRN0141,GRP030,Ice cream ning gudang isih ana pira?,cek_stok_potongan,manual
-TRN0142,GRP039,Apakah ada ayam dada atas di gudang?,cek_stok_potongan,manual
-TRN0143,GRP039,Cek stok paha atas di gudang berapa banyak,cek_stok_potongan,manual
-TRN0144,GRP039,ayam dada atas d gudang ada brp,cek_stok_potongan,manual
-TRN0145,GRP047,Berapa omzet penjualan hari ini?,cek_omzet,manual
-TRN0146,GRP047,Berapa total omzet toko untuk hari ini?,cek_omzet,manual
-TRN0147,GRP047,Berapa hasil penjualan toko hari ini?,cek_omzet,manual
-TRN0148,GRP047,Penjualan hari ini mencapai berapa rupiah?,cek_omzet,manual
-TRN0149,GRP047,Berapa penerimaan kotor toko hari ini?,cek_omzet,manual
-TRN0150,GRP048,Omzet hari ini dapet berapa ya?,cek_omzet,manual
-TRN0151,GRP048,Brp omset hari ini?,cek_omzet,manual
-TRN0152,GRP048,omset hr ini brp,cek_omzet,manual
-TRN0153,GRP048,cek omzet hari ini dong,cek_omzet,manual
-TRN0154,GRP048,total omset hr ini nyampe brp,cek_omzet,manual
-TRN0155,GRP049,Omzet dinten ieu kenging sabaraha mang?,cek_omzet,manual
-TRN0156,GRP049,Hasil penjualan dinten ieu parantos sabaraha?,cek_omzet,manual
-TRN0157,GRP049,Omzet dina kien olih pira kang?,cek_omzet,manual
-TRN0158,GRP049,Payuan dina kien wis entuk pira?,cek_omzet,manual
-TRN0159,GRP049,Dina kien omzete nyampe pira rupiah?,cek_omzet,manual
-TRN0160,GRP050,Total transaksi penjualan hari ini berapa?,cek_omzet,manual
-TRN0161,GRP050,Berapa jumlah nota transaksi yang masuk hari ini?,cek_omzet,manual
-TRN0162,GRP050,ttl trx hari ini brp,cek_omzet,manual
-TRN0163,GRP050,Sadayana transaksi dinten ieu aya sabaraha?,cek_omzet,manual
-TRN0164,GRP050,Jumlah transaksi dina kien ana pira?,cek_omzet,manual
-TRN0165,GRP051,Omzet kemarin berapa?,cek_omzet,manual
-TRN0166,GRP051,Berapa omzet penjualan kemarin?,cek_omzet,manual
-TRN0167,GRP051,Cek pendapatan penjualan kemarin dong.,cek_omzet,manual
-TRN0168,GRP051,Berapa total pemasukan kemarin penuh?,cek_omzet,manual
-TRN0169,GRP051,Hasil penjualan toko kemarin tercatat berapa?,cek_omzet,manual
-TRN0170,GRP052,omset kmrn dpt brp ya,cek_omzet,manual
-TRN0171,GRP052,brp omzet kmrn,cek_omzet,manual
-TRN0172,GRP052,kemarin omsetnya tembus berapa,cek_omzet,manual
-TRN0173,GRP052,cek pendapatan kmrn dong kasir,cek_omzet,manual
-TRN0174,GRP052,omzt kmren brp rp,cek_omzet,manual
-TRN0175,GRP053,Omzet kamari kenging sabaraha sadayana?,cek_omzet,manual
-TRN0176,GRP053,Kamari payuan toko sabaraha rupiah?,cek_omzet,manual
-TRN0177,GRP053,Omzet wingi olih pira kang?,cek_omzet,manual
-TRN0178,GRP053,Penjualan wingi bengen olih pira kabehane?,cek_omzet,manual
-TRN0179,GRP053,Wingi hasile pira rupiah kabeh?,cek_omzet,manual
-TRN0180,GRP054,Aku mau lihat omzet tanggal 22 November.,cek_omzet,manual
-TRN0181,GRP054,Tolong cek total penjualan tanggal 22 November.,cek_omzet,manual
-TRN0182,GRP054,omzet tgl 22 nov brp,cek_omzet,manual
-TRN0183,GRP054,Omzet kaping 22 November sabaraha?,cek_omzet,manual
-TRN0184,GRP054,Omzet tanggal 22 November olih pira?,cek_omzet,manual
-TRN0185,GRP055,Tolong cek total penjualan tanggal 20 November.,cek_omzet,manual
-TRN0186,GRP055,Berapa omzet yang masuk pada tanggal 20 November 2026?,cek_omzet,manual
-TRN0187,GRP055,omset tgl 20 nov 2026 brp,cek_omzet,manual
-TRN0188,GRP055,Kaping 20 November kenging omzet sabaraha?,cek_omzet,manual
-TRN0189,GRP055,Tanggal 20 November wingi olih pira omzete?,cek_omzet,manual
-TRN0190,GRP056,Berapa omzet toko tanggal 15 November kemarin?,cek_omzet,manual
-TRN0191,GRP056,Cek pendapatan penjualan tanggal 15 November,cek_omzet,manual
-TRN0192,GRP056,omzet tgl 15 nov brp,cek_omzet,manual
-TRN0193,GRP056,Penjualan kaping 15 November sabaraha?,cek_omzet,manual
-TRN0194,GRP056,Tanggal 15 November hasile pira?,cek_omzet,manual
-TRN0195,GRP057,Berapa hasil penjualan pada 1 November 2026?,cek_omzet,manual
-TRN0196,GRP057,Cek omzet tanggal 1 November dong,cek_omzet,manual
-TRN0197,GRP057,omzet tgl 1 nov brp,cek_omzet,manual
-TRN0198,GRP057,Omzet kaping hiji November kenging sabaraha?,cek_omzet,manual
-TRN0199,GRP057,Tanggal siji November wingi olih pira?,cek_omzet,manual
-TRN0200,GRP058,Tolong tampilkan omzet tanggal 25 November,cek_omzet,manual
-TRN0201,GRP058,Penjualan tanggal 25 Nov kemarin mencapai berapa?,cek_omzet,manual
-TRN0202,GRP058,cek omzt tgl 25 nov,cek_omzet,manual
-TRN0203,GRP058,Kaping 25 November kenging sabaraha omzetna?,cek_omzet,manual
-TRN0204,GRP058,Tanggal selawi November olih pira payuane?,cek_omzet,manual
-TRN0205,GRP059,Berapa total omzet tanggal 10 November?,cek_omzet,manual
-TRN0206,GRP059,Cek rekap penjualan tanggal 10 November,cek_omzet,manual
-TRN0207,GRP059,omset 10 nov brp,cek_omzet,manual
-TRN0208,GRP059,Tanggal 10 November olih pira payuane?,cek_omzet,manual
-TRN0209,GRP060,Berapa omzet tanggal 2 November?,cek_omzet,llm
-TRN0210,GRP060,Cek penjualan tanggal 2 November 2026,cek_omzet,llm
-TRN0211,GRP060,omset tgl 2 nov brp,cek_omzet,llm
-TRN0212,GRP060,Kaping dua Nopember kenging sabaraha?,cek_omzet,llm
-TRN0213,GRP061,Berapa pendapatan tanggal 5 November?,cek_omzet,llm
-TRN0214,GRP061,Lihat omzet tanggal 5 November dong,cek_omzet,llm
-TRN0215,GRP061,omset tgl 5 nov brp,cek_omzet,llm
-TRN0216,GRP061,Tanggal lima Nopember hasile pira?,cek_omzet,llm
-TRN0217,GRP062,Berapa total penjualan tanggal 8 November?,cek_omzet,llm
-TRN0218,GRP062,Cek omzet toko 8 November kemarin,cek_omzet,llm
-TRN0219,GRP062,omzet tgl 8 nov dpt brp,cek_omzet,llm
-TRN0220,GRP062,Kaping dalapan November kenging omzet sabaraha?,cek_omzet,llm
-TRN0221,GRP063,Berapa omzet pada tanggal 12 November?,cek_omzet,llm
-TRN0222,GRP063,Tolong cek hasil kasir tanggal 12 November,cek_omzet,llm
-TRN0223,GRP063,omset 12 nov brp,cek_omzet,llm
-TRN0224,GRP063,Tanggal rolas November olih pira omzete?,cek_omzet,llm
-TRN0225,GRP064,Berapa hasil penjualan tanggal 17 November?,cek_omzet,llm
-TRN0226,GRP064,Cek omzet tanggal 17 Nov dong,cek_omzet,llm
-TRN0227,GRP064,omzet 17 nov brp,cek_omzet,llm
-TRN0228,GRP064,Kaping 17 November kenging sabaraha?,cek_omzet,llm
-TRN0229,GRP065,Berapa omzet toko tanggal 21 November?,cek_omzet,llm
-TRN0230,GRP065,Penjualan tanggal 21 November tembus berapa?,cek_omzet,llm
-TRN0231,GRP065,omset 21 nov brp,cek_omzet,llm
-TRN0232,GRP065,Tanggal selikur November hasile pira?,cek_omzet,llm
-TRN0233,GRP066,Cek total omzet tanggal 23 November 2026,cek_omzet,llm
-TRN0234,GRP066,Berapa omzet yang masuk tanggal 23 November?,cek_omzet,llm
-TRN0235,GRP066,omset tgl 23 nov brp,cek_omzet,llm
-TRN0236,GRP066,Kaping 23 November kenging omzet sabaraha?,cek_omzet,llm
-TRN0237,GRP067,Berapa rekap omzet tanggal 26 November?,cek_omzet,llm
-TRN0238,GRP067,Penjualan toko tanggal 26 November berapa banyak?,cek_omzet,llm
-TRN0239,GRP067,omzet 26 nov brp,cek_omzet,llm
-TRN0240,GRP067,Tanggal nemlikur November olih pira?,cek_omzet,llm
-TRN0241,GRP068,Berapa omzet toko tanggal 28 November?,cek_omzet,llm
-TRN0242,GRP068,Cek hasil penjualan tanggal 28 November,cek_omzet,llm
-TRN0243,GRP068,omzet tgl 28 nov brp,cek_omzet,llm
-TRN0244,GRP068,Kaping 28 November sabaraha payuanna?,cek_omzet,llm
-TRN0245,GRP069,Berapa total omzet tanggal 30 November akhir bulan?,cek_omzet,llm
-TRN0246,GRP069,Cek penjualan tanggal 30 November kemarin,cek_omzet,llm
-TRN0247,GRP069,omset tgl 30 nov brp,cek_omzet,llm
-TRN0248,GRP069,Tanggal telung puluh November olih pira omzete?,cek_omzet,llm
-TRN0249,GRP070,Berapa omzet penjualan minggu ini?,cek_omzet,manual
-TRN0250,GRP070,Coba cek total omzet satu minggu terakhir,cek_omzet,manual
-TRN0251,GRP070,omset mggu ini brp,cek_omzet,manual
-TRN0252,GRP070,Omzet saminggu ieu kenging sabaraha?,cek_omzet,manual
-TRN0253,GRP070,Omzet sak peken kien olih pira?,cek_omzet,manual
-TRN0254,GRP071,Berapa omzet minggu kemarin?,cek_omzet,manual
-TRN0255,GRP071,Tolong hitung total omzet minggu lalu,cek_omzet,manual
-TRN0256,GRP071,omzt mggu lalu dpt brp,cek_omzet,manual
-TRN0257,GRP071,Omzet saminggu kamari sabaraha sadayana?,cek_omzet,manual
-TRN0258,GRP071,Omzet seminggu wingi olih pira?,cek_omzet,manual
-TRN0259,GRP072,Berapa total omzet bulan November ini?,cek_omzet,manual
-TRN0260,GRP072,Omzet bulan ini sudah tembus berapa juta?,cek_omzet,manual
-TRN0261,GRP072,omset sbln ini brp,cek_omzet,manual
-TRN0262,GRP072,Omzet sasih ieu parantos sabaraha?,cek_omzet,manual
-TRN0263,GRP072,Omzet sewulan kien olih pira juta?,cek_omzet,manual
-TRN0264,GRP073,Berapa omzet penjualan bulan Oktober lalu?,cek_omzet,llm
-TRN0265,GRP073,Total omzet bulan kemarin mencapai berapa?,cek_omzet,llm
-TRN0266,GRP073,omset bln lalu dpt brp,cek_omzet,llm
-TRN0267,GRP073,Omzet sasih kamari sabaraha sadayana?,cek_omzet,llm
-TRN0268,GRP074,Berapa omzet hari Senin kemarin?,cek_omzet,llm
-TRN0269,GRP074,Penjualan hari Senin lalu dapat berapa?,cek_omzet,llm
-TRN0270,GRP074,omset senin kmrn brp,cek_omzet,llm
-TRN0271,GRP074,Dina Senen wingi olih pira omzete?,cek_omzet,llm
-TRN0272,GRP075,Berapa total omzet hari Jumat kemarin?,cek_omzet,manual
-TRN0273,GRP075,Omzet jualan hari Jumat kemarin berapa banyak?,cek_omzet,manual
-TRN0274,GRP075,omset jumat kmrn brp,cek_omzet,manual
-TRN0275,GRP075,Dina Jemuah wingi payuan olih pira?,cek_omzet,manual
-TRN0276,GRP076,Berapa omzet penjualan hari Sabtu kemarin?,cek_omzet,manual
-TRN0277,GRP076,Omzet hari Sabtu lalu tembus berapa?,cek_omzet,manual
-TRN0278,GRP076,omset sabtu kmrn brp,cek_omzet,manual
-TRN0279,GRP076,Dinten Saptu kamari kenging sabaraha omzetna?,cek_omzet,manual
-TRN0280,GRP077,Berapa omzet hari Minggu kemarin?,cek_omzet,manual
-TRN0281,GRP077,Hasil jualan hari Minggu kemarin berapa?,cek_omzet,manual
-TRN0282,GRP077,omset minggu kmrn brp,cek_omzet,manual
-TRN0283,GRP077,Dinten Minggu kamari kenging omzet sabaraha?,cek_omzet,manual
-TRN0284,GRP078,Berapa omzet uang tunai hari ini?,cek_omzet,manual
-TRN0285,GRP078,Total penjualan pembayaran cash hari ini berapa?,cek_omzet,manual
-TRN0286,GRP078,omset tunai hr ini brp,cek_omzet,manual
-TRN0287,GRP078,Payuan kontan dinten ieu aya sabaraha?,cek_omzet,manual
-TRN0288,GRP079,Berapa omzet yang masuk lewat QRIS hari ini?,cek_omzet,manual
-TRN0289,GRP079,Total penerimaan QRIS hari ini berapa rupiah?,cek_omzet,manual
-TRN0290,GRP079,omset qris hr ini brp,cek_omzet,manual
-TRN0291,GRP079,Pemasukan QR dinten ieu sabaraha?,cek_omzet,manual
-TRN0292,GRP097,Apa langkah-langkah membuka toko?,tanya_sop,manual
-TRN0293,GRP097,Bagaimana prosedur buka toko di pagi hari?,tanya_sop,manual
-TRN0294,GRP097,langkah buka toko gmn,tanya_sop,manual
-TRN0295,GRP097,Kumaha tata cara muka toko dina enjing-enjing?,tanya_sop,manual
-TRN0296,GRP097,Priben carane mbukak toko esuk-esuk?,tanya_sop,manual
-TRN0297,GRP098,Apa saja langkah dalam proses tutup toko?,tanya_sop,manual
-TRN0298,GRP098,Bagaimana prosedur operasional saat tutup toko malam hari?,tanya_sop,manual
-TRN0299,GRP098,sop tutup toko gmn ya,tanya_sop,manual
-TRN0300,GRP098,Kumaha prosedur nutup toko dina wengi?,tanya_sop,manual
-TRN0301,GRP098,Priben tata carane nutup toko bengi?,tanya_sop,manual
-TRN0302,GRP099,Bagaimana cara melakukan penutupan kasir?,tanya_sop,manual
-TRN0303,GRP099,Bagaimana prosedur tutup kasir yang benar?,tanya_sop,manual
-TRN0304,GRP099,tata cara tutup kasir gmn,tanya_sop,manual
-TRN0305,GRP099,Kumaha carana nutup kasir anu leres?,tanya_sop,manual
-TRN0306,GRP099,Priben carane nutup kasir sing bener?,tanya_sop,manual
-TRN0307,GRP100,Gimana prosedur penerimaan barang?,tanya_sop,manual
-TRN0308,GRP100,Bagaimana prosedur menerima barang dari supplier?,tanya_sop,manual
-TRN0309,GRP100,sop terima barang supplier gmn,tanya_sop,manual
-TRN0310,GRP100,Kumaha prosedur nampi barang ti supplier?,tanya_sop,manual
-TRN0311,GRP100,Priben carane nampa barang sing supplier?,tanya_sop,manual
-TRN0312,GRP101,Bagaimana cara mencatat stok masuk?,tanya_sop,manual
-TRN0313,GRP101,Apa langkah mencatat barang masuk ke sistem?,tanya_sop,manual
-TRN0314,GRP101,cara catat stok masuk gmn,tanya_sop,manual
-TRN0315,GRP101,Kumaha carana nyatet barang lebet kana sistem?,tanya_sop,manual
-TRN0316,GRP101,Priben carane nyatet stok mlebu ning sistem?,tanya_sop,manual
-TRN0317,GRP102,Apa prosedur penyimpanan ayam di freezer?,tanya_sop,manual
-TRN0318,GRP102,Bagaimana tata cara menyimpan ayam mentah di dalam freezer?,tanya_sop,manual
-TRN0319,GRP102,sop simpan ayam d frezer gmn,tanya_sop,manual
-TRN0320,GRP102,Kumaha aturan nyimpen hayam atah dina freezer?,tanya_sop,manual
-TRN0321,GRP102,Priben carane nyimpen ayam mentah nang freezer?,tanya_sop,manual
-TRN0322,GRP103,Berapa standar suhu freezer untuk penyimpanan ayam?,tanya_sop,manual
-TRN0323,GRP103,Bagaimana ketentuan suhu freezer ayam beku?,tanya_sop,manual
-TRN0324,GRP103,standar suhu frezer brp derajat,tanya_sop,manual
-TRN0325,GRP103,Sabaraha standar suhu freezer kanggo hayam?,tanya_sop,manual
-TRN0326,GRP104,Bagaimana prosedur penyimpanan barang di gudang?,tanya_sop,manual
-TRN0327,GRP104,Apa aturan menyusun stok kemasan dan bahan di gudang?,tanya_sop,manual
-TRN0328,GRP104,sop simpan barang gudang gmn,tanya_sop,manual
-TRN0329,GRP104,Kumaha aturan nyimpen barang dina gudang?,tanya_sop,manual
-TRN0330,GRP105,Jam berapa kloter pertama penggorengan ayam dimulai?,tanya_sop,manual
-TRN0331,GRP105,Bagaimana prosedur kloter goreng pertama di pagi hari?,tanya_sop,manual
-TRN0332,GRP105,sop goreng kloter 1 jam brp,tanya_sop,manual
-TRN0333,GRP105,Tabuh sabaraha ngagoreng hayam kloter kahiji?,tanya_sop,manual
-TRN0334,GRP105,Jam pira mulai nggoreng ayam kloter siji?,tanya_sop,manual
-TRN0335,GRP106,Bagaimana SOP penepungan dan penggorengan ayam crispy?,tanya_sop,manual
-TRN0336,GRP106,Berapa suhu minyak dan durasi waktu menggoreng ayam?,tanya_sop,manual
-TRN0337,GRP106,sop goreng ayam suhu dan waktu brp,tanya_sop,manual
-TRN0338,GRP106,Kumaha aturan suhu sareng waktos ngagoreng hayam?,tanya_sop,manual
-TRN0339,GRP107,Bagaimana cara mencatat mutasi ayam dari freezer ke etalase?,tanya_sop,manual
-TRN0340,GRP107,Apa prosedur pemindahan ayam goreng ke etalase display?,tanya_sop,manual
-TRN0341,GRP107,sop mutasi goreng freezer ke etalase gmn,tanya_sop,manual
-TRN0342,GRP107,Kumaha nyatet mutasi goreng ti freezer ka etalase?,tanya_sop,manual
-TRN0343,GRP108,Bagaimana prosedur pengalihan sisa ayam etalase ke perkedel saat tutup?,tanya_sop,manual
-TRN0344,GRP108,Apa aturan mencatat sisa etalase ke perkedel di akhir hari?,tanya_sop,manual
-TRN0345,GRP108,sop sisa ayam etalase ke perkedel gmn,tanya_sop,manual
-TRN0346,GRP108,Kumaha aturan mindahkeun sesa hayam ka perkedel?,tanya_sop,manual
-TRN0347,GRP108,Priben carane mindahaken sisa ayam ning perkedel?,tanya_sop,manual
-TRN0348,GRP109,Bagaimana tata cara produksi perkedel di pagi hari?,tanya_sop,manual
-TRN0349,GRP109,Apa langkah membuat perkedel dari alokasi daging potongan kecil?,tanya_sop,manual
-TRN0350,GRP109,sop buat perkedel pagi gmn,tanya_sop,manual
-TRN0351,GRP109,Kumaha tata cara ngadamel perkedel dina enjing?,tanya_sop,manual
-TRN0352,GRP110,Bagaimana prosedur membersihkan etalase?,tanya_sop,manual
-TRN0353,GRP110,Apa langkah sanitasi dan pembersihan etalase kaca display?,tanya_sop,manual
-TRN0354,GRP110,cara bersihin etalase display gmn,tanya_sop,manual
-TRN0355,GRP110,Kumaha carana meresihan etalase display?,tanya_sop,manual
-TRN0356,GRP110,Priben carane ngresiki etalase ayam?,tanya_sop,manual
-TRN0357,GRP111,Bagaimana aturan penataan potongan ayam di rak etalase?,tanya_sop,manual
-TRN0358,GRP111,Apa SOP penyusunan ayam matang agar rapi di etalase?,tanya_sop,manual
-TRN0359,GRP111,sop susun ayam di etalase display,tanya_sop,manual
-TRN0360,GRP111,Kumaha aturan nyusun hayam dina rak etalase?,tanya_sop,manual
-TRN0361,GRP112,Tolong jelaskan tata cara pengecekan stok atau stock opname.,tanya_sop,manual
-TRN0362,GRP112,Bagaimana prosedur stock opname fisik di akhir shift?,tanya_sop,manual
-TRN0363,GRP112,sop stock opname fisik gmn,tanya_sop,manual
-TRN0364,GRP112,Kumaha tata cara mariksa stok fisik opname?,tanya_sop,manual
-TRN0365,GRP112,Priben carane nindakaken stock opname?,tanya_sop,manual
-TRN0366,GRP113,Bagaimana prosedur mencatat selisih fisik saat opname?,tanya_sop,manual
-TRN0367,GRP113,Apa langkah yang harus diambil jika ada perbedaan stok fisik?,tanya_sop,manual
-TRN0368,GRP113,sop selisih opname gmn,tanya_sop,manual
-TRN0369,GRP113,Kumaha upami aya selisih stok waktos opname?,tanya_sop,manual
+TRN0001,GRP002,Berapa stok paha atas di freezer?,cek_stok_potongan,manual
+TRN0002,GRP002,Stok paha atas freezer ada berapa?,cek_stok_potongan,manual
+TRN0003,GRP002,brp stk paha ats di frezer,cek_stok_potongan,manual
+TRN0004,GRP002,Stok paha luhur di freezer masih aya sabaraha?,cek_stok_potongan,manual
+TRN0005,GRP002,Stok paha atas nang freezer isih pira?,cek_stok_potongan,manual
+TRN0006,GRP005,Stok dada bawah di freezer tinggal berapa?,cek_stok_potongan,manual
+TRN0007,GRP005,Cek stok dada bawah freezer dong,cek_stok_potongan,manual
+TRN0008,GRP005,brp sisa dada bwh d frezer,cek_stok_potongan,manual
+TRN0009,GRP005,Dada handap dina freezer aya sabaraha?,cek_stok_potongan,manual
+TRN0010,GRP005,Dada ngisor nang freezer ana pira?,cek_stok_potongan,manual
+TRN0011,GRP006,Sayap ayam di etalase masih tersedia berapa?,cek_stok_potongan,manual
+TRN0012,GRP006,Berapa potong sayap di etalase sekarang?,cek_stok_potongan,manual
+TRN0013,GRP006,sayap d etalase ada brp,cek_stok_potongan,manual
+TRN0014,GRP006,Janjang hayam dina etalase aya sabaraha?,cek_stok_potongan,manual
+TRN0015,GRP006,Sayap ayam ning etalase isih ana pira?,cek_stok_potongan,manual
+TRN0016,GRP008,Paha atas udah habis?,cek_stok_potongan,manual
+TRN0017,GRP008,Apakah paha atas masih ada stoknya?,cek_stok_potongan,manual
+TRN0018,GRP008,paha atas msh ready ga,cek_stok_potongan,manual
+TRN0019,GRP008,Paha atas seep keneh teu?,cek_stok_potongan,manual
+TRN0020,GRP008,Paha atas wis entok durung?,cek_stok_potongan,manual
+TRN0021,GRP009,Dada atas masih ada nggak?,cek_stok_potongan,manual
+TRN0022,GRP009,Apakah stok dada atas sudah menipis?,cek_stok_potongan,manual
+TRN0023,GRP009,dada ats ready brp,cek_stok_potongan,manual
+TRN0024,GRP009,Aya keneh dada atas?,cek_stok_potongan,manual
+TRN0025,GRP009,Isih ana dada atas beli?,cek_stok_potongan,manual
+TRN0026,GRP010,Paha bawah ready berapa potong?,cek_stok_potongan,manual
+TRN0027,GRP010,Cek ketersediaan paha bawah saat ini,cek_stok_potongan,manual
+TRN0028,GRP010,paha bwh msh ada brp,cek_stok_potongan,manual
+TRN0029,GRP010,Paha bawah aya sabaraha potong deui?,cek_stok_potongan,manual
+TRN0030,GRP010,Paha bawah isih ana pira?,cek_stok_potongan,manual
+TRN0031,GRP011,Di etalase dada bawah tinggal berapa potong?,cek_stok_potongan,manual
+TRN0032,GRP011,Dada bawah yang matang di etalase ada berapa?,cek_stok_potongan,manual
+TRN0033,GRP011,dada bwh etalase brp,cek_stok_potongan,manual
+TRN0034,GRP011,Dada handap dina etalase kantun sabaraha?,cek_stok_potongan,manual
+TRN0035,GRP011,Dada ngisor ning etalase ana pira maning?,cek_stok_potongan,manual
+TRN0036,GRP012,Berapa total stok ayam potong di freezer?,cek_stok_potongan,manual
+TRN0037,GRP012,Ayam mentah di freezer sisa berapa ekor potong?,cek_stok_potongan,manual
+TRN0038,GRP012,ttl ayam d frezer ada brp,cek_stok_potongan,manual
+TRN0039,GRP012,Total hayam di freezer aya sabaraha potong?,cek_stok_potongan,manual
+TRN0040,GRP012,Kabeh ayam ning freezer ana pira?,cek_stok_potongan,manual
+TRN0041,GRP013,Berapa total ayam goreng yang siap saji di etalase?,cek_stok_potongan,manual
+TRN0042,GRP013,Jumlah ayam matang di etalase saat ini berapa?,cek_stok_potongan,manual
+TRN0043,GRP013,ttl ayam mateng etalase brp,cek_stok_potongan,manual
+TRN0044,GRP013,Hayam asak dina etalase sadayana aya sabaraha?,cek_stok_potongan,manual
+TRN0045,GRP013,Ayam mateng ning etalase kabehane ana pira?,cek_stok_potongan,manual
+TRN0046,GRP014,Dada bwh etalase msh brp ya?,cek_stok_potongan,llm
+TRN0047,GRP014,Tolong pantau stok dada bawah di display etalase,cek_stok_potongan,llm
+TRN0048,GRP014,dada bwh etalase msh bnyk ga,cek_stok_potongan,llm
+TRN0049,GRP014,Dada handap dina display aya sabaraha?,cek_stok_potongan,llm
+TRN0050,GRP014,Dada ngisor ning display isih ana pira?,cek_stok_potongan,manual
+TRN0051,GRP015,Malam ini paha atas di etalase sisa berapa potong?,cek_stok_potongan,llm
+TRN0052,GRP015,Paha atas goreng di etalase malam ini ada berapa?,cek_stok_potongan,llm
+TRN0053,GRP015,mlm ini paha atas etalase brp,cek_stok_potongan,llm
+TRN0054,GRP015,Wengi ieu paha atas di etalase kantun sabaraha?,cek_stok_potongan,llm
+TRN0055,GRP015,Bengi kien paha atas ning etalase kari pira?,cek_stok_potongan,llm
+TRN0056,GRP016,Siang ini stok sayap di etalase tinggal berapa?,cek_stok_potongan,llm
+TRN0057,GRP016,Sayap matang untuk makan siang sisa berapa?,cek_stok_potongan,llm
+TRN0058,GRP016,sayap etalase siang ini ada brp,cek_stok_potongan,llm
+TRN0059,GRP016,Siang ieu sayap di etalase aya sabaraha?,cek_stok_potongan,llm
+TRN0060,GRP016,Awan kien sayap ning etalase ana pira?,cek_stok_potongan,manual
+TRN0061,GRP018,Apakah nasi masih cukup untuk hari ini?,cek_stok_potongan,manual
+TRN0062,GRP018,Nasi putih sisa berapa bungkus?,cek_stok_potongan,manual
+TRN0063,GRP018,nasi msh aman ga,cek_stok_potongan,manual
+TRN0064,GRP018,Sangu masih cekap teu kanggo dinten ieu?,cek_stok_potongan,manual
+TRN0065,GRP018,Sega isih cukup beli kien?,cek_stok_potongan,manual
+TRN0066,GRP020,Perkedel udah habis belum ya?,cek_stok_potongan,manual
+TRN0067,GRP020,Cek stok perkedel sekarang dong,cek_stok_potongan,manual
+TRN0068,GRP020,perkedel ready brp,cek_stok_potongan,manual
+TRN0069,GRP020,Aya keneh perkedelna?,cek_stok_potongan,manual
+TRN0070,GRP020,Perkedel isih ana beli?,cek_stok_potongan,manual
+TRN0071,GRP021,Sisa nugget berapa di gudang?,cek_stok_potongan,manual
+TRN0072,GRP021,Cek stok nugget berapa di gudang?,cek_stok_potongan,manual
+TRN0073,GRP021,stok nugget gdg brp porsi,cek_stok_potongan,manual
+TRN0074,GRP021,Nugget di gudang aya sabaraha bungkus?,cek_stok_potongan,manual
+TRN0075,GRP021,Nugget ning gudang kari pira bungkus?,cek_stok_potongan,manual
+TRN0076,GRP022,French fries di gudang sisa berapa porsi?,cek_stok_potongan,manual
+TRN0077,GRP022,Berapa stok kentang goreng atau french fries di gudang?,cek_stok_potongan,manual
+TRN0078,GRP022,french fries gdg sisa brp,cek_stok_potongan,manual
+TRN0079,GRP022,Kentang goreng dina gudang kantun sabaraha?,cek_stok_potongan,manual
+TRN0080,GRP022,French fries ning gudang ana pira?,cek_stok_potongan,manual
+TRN0081,GRP023,Berapa stok sosis di gudang saat ini?,cek_stok_potongan,manual
+TRN0082,GRP023,Sosis masih tersedia berapa banyak di gudang?,cek_stok_potongan,manual
+TRN0083,GRP023,sosis d gudang sisa brp,cek_stok_potongan,manual
+TRN0084,GRP023,Sosis di gudang aya sabaraha deui?,cek_stok_potongan,manual
+TRN0085,GRP023,Sosis ning gudang isih ana pira?,cek_stok_potongan,manual
+TRN0086,GRP024,Cek stok nugget berapa?,cek_stok_potongan,manual
+TRN0087,GRP024,Nugget masih ada stoknya?,cek_stok_potongan,manual
+TRN0088,GRP024,nugget ready brp pcs,cek_stok_potongan,manual
+TRN0089,GRP024,Nugget aya keneh teu?,cek_stok_potongan,manual
+TRN0090,GRP024,Nugget isih ana pira?,cek_stok_potongan,manual
+TRN0091,GRP025,Perkedel di etalase ada berapa biji?,cek_stok_potongan,llm
+TRN0092,GRP025,Cek stok perkedel yang dipajang di etalase,cek_stok_potongan,llm
+TRN0093,GRP025,perkedel etalase ready brp,cek_stok_potongan,llm
+TRN0094,GRP025,Perkedel ning etalase ana pira iji?,cek_stok_potongan,manual
+TRN0095,GRP028,Paket Sayap masih ada berapa porsi?,cek_stok_potongan,manual
+TRN0096,GRP028,Bisa jualan Paket Sayap berapa banyak lagi?,cek_stok_potongan,manual
+TRN0097,GRP028,stok paket sayap brp,cek_stok_potongan,manual
+TRN0098,GRP028,Paket Sayap tiasa sabaraha porsi deui?,cek_stok_potongan,manual
+TRN0099,GRP028,Paket Sayap isih ana pira?,cek_stok_potongan,manual
+TRN0100,GRP029,Ketersediaan Mix Platter ada berapa porsi?,cek_stok_potongan,manual
+TRN0101,GRP029,Mix Platter masih bisa dibuat berapa porsi?,cek_stok_potongan,manual
+TRN0102,GRP029,mix platter ready brp,cek_stok_potongan,manual
+TRN0103,GRP029,Mix Platter aya sabaraha porsi deui?,cek_stok_potongan,manual
+TRN0104,GRP029,Mix Platter isih kuat pira porsi?,cek_stok_potongan,manual
+TRN0105,GRP032,Thai Tea masih ada berapa cup di gudang?,cek_stok_potongan,manual
+TRN0106,GRP032,Cek ketersediaan Thai Tea di gudang,cek_stok_potongan,manual
+TRN0107,GRP032,thai tea gdg sisa brp,cek_stok_potongan,manual
+TRN0108,GRP032,Thai Tea di gudang aya sabaraha cup deui?,cek_stok_potongan,manual
+TRN0109,GRP032,Thai Tea ning gudang isih ana pira?,cek_stok_potongan,manual
+TRN0110,GRP033,Lemon Tea di gudang sisa berapa cup?,cek_stok_potongan,manual
+TRN0111,GRP033,Berapa stok Lemon Tea sekarang?,cek_stok_potongan,manual
+TRN0112,GRP033,lemon tea ready brp,cek_stok_potongan,manual
+TRN0113,GRP033,Lemon Tea dina gudang kantun sabaraha?,cek_stok_potongan,manual
+TRN0114,GRP033,Lemon Tea ning gudang ana pira cup?,cek_stok_potongan,manual
+TRN0115,GRP034,Stok Ice Cream di gudang ada berapa cup?,cek_stok_potongan,manual
+TRN0116,GRP034,Ice Cream cup sisa berapa di gudang?,cek_stok_potongan,manual
+TRN0117,GRP034,ice cream d gdg ada brp cup,cek_stok_potongan,manual
+TRN0118,GRP034,Es krim di gudang aya sabaraha cup deui?,cek_stok_potongan,manual
+TRN0119,GRP034,Ice cream ning gudang isih ana pira?,cek_stok_potongan,manual
+TRN0120,GRP035,Prima Cup di gudang ada berapa dus atau cup?,cek_stok_potongan,manual
+TRN0121,GRP035,Cek stok air mineral Prima Cup di gudang,cek_stok_potongan,manual
+TRN0122,GRP035,prima cup gdg sisa brp,cek_stok_potongan,manual
+TRN0123,GRP035,Prima Cup dina gudang aya sabaraha?,cek_stok_potongan,manual
+TRN0124,GRP035,Prima Cup ning gudang isih ana pira dus?,cek_stok_potongan,manual
+TRN0125,GRP036,Teh Botol Sosro PET di gudang ada berapa botol?,cek_stok_potongan,manual
+TRN0126,GRP036,TBL Pet di gudang sisa berapa botol?,cek_stok_potongan,manual
+TRN0127,GRP036,stok tbl pet gdg brp,cek_stok_potongan,manual
+TRN0128,GRP036,TBL Pet di gudang kantun sabaraha botol?,cek_stok_potongan,manual
+TRN0129,GRP036,TBL Pet ning gudang ana pira botol?,cek_stok_potongan,manual
+TRN0130,GRP037,Coba lihat stok minuman di gudang.,cek_stok_potongan,manual
+TRN0131,GRP037,Berapa total stok minuman kemasan di gudang?,cek_stok_potongan,manual
+TRN0132,GRP037,stok semua minuman di gudang brp,cek_stok_potongan,manual
+TRN0133,GRP037,Tingali stok inuman di gudang sadayana aya sabaraha?,cek_stok_potongan,manual
+TRN0134,GRP037,Deleng stok wedang ning gudang kabeh ana pira?,cek_stok_potongan,manual
+TRN0135,GRP038,Saus Hot Lava di gudang masih ada berapa?,cek_stok_potongan,manual
+TRN0136,GRP038,Cek stok saus hot lava sekarang dong,cek_stok_potongan,manual
+TRN0137,GRP038,saus hot lava gdg sisa brp,cek_stok_potongan,manual
+TRN0138,GRP038,Saus hot lava dina gudang aya sabaraha deui?,cek_stok_potongan,manual
+TRN0139,GRP038,Saus hot lava ning gudang ana pira botol?,cek_stok_potongan,manual
+TRN0140,GRP039,Berapa stok saus cheese keju di gudang?,cek_stok_potongan,manual
+TRN0141,GRP039,Saus keju cheese masih tersedia berapa banyak?,cek_stok_potongan,manual
+TRN0142,GRP039,saus cheese sisa brp d gudang,cek_stok_potongan,manual
+TRN0143,GRP039,Saus cheese di gudang kantun sabaraha?,cek_stok_potongan,manual
+TRN0144,GRP039,Saus cheese ning gudang isih ana pira?,cek_stok_potongan,manual
+TRN0145,GRP040,TBL Kaca di gudang sisa berapa botol?,cek_stok_potongan,llm
+TRN0146,GRP040,Berapa krat Teh Botol kemasan kaca di gudang?,cek_stok_potongan,llm
+TRN0147,GRP040,tbl kaca gdg brp btl,cek_stok_potongan,llm
+TRN0148,GRP040,TBL Kaca ning gudang isih pira krat?,cek_stok_potongan,manual
+TRN0149,GRP041,Fruit Tea botol kaca di gudang ada berapa?,cek_stok_potongan,llm
+TRN0150,GRP041,Cek stok FT Kaca di gudang sekarang,cek_stok_potongan,llm
+TRN0151,GRP041,ft kaca gdg ready brp,cek_stok_potongan,llm
+TRN0152,GRP041,Fruit Tea botol ning gudang ana pira?,cek_stok_potongan,manual
+TRN0153,GRP042,Prima Pet botol di gudang masih ada berapa dus?,cek_stok_potongan,llm
+TRN0154,GRP042,Air mineral Prima Pet di gudang sisa berapa botol?,cek_stok_potongan,llm
+TRN0155,GRP042,prima pet gdg sisa brp,cek_stok_potongan,llm
+TRN0156,GRP042,Prima Pet botol ning gudang ana pira dus?,cek_stok_potongan,manual
+TRN0157,GRP046,Apakah ada ayam dada atas di gudang?,cek_stok_potongan,manual
+TRN0158,GRP046,Cek stok paha atas di gudang berapa banyak,cek_stok_potongan,manual
+TRN0159,GRP046,ayam dada atas d gudang ada brp,cek_stok_potongan,manual
+TRN0160,GRP046,Ayam dada atas ning gudang ana beli?,cek_stok_potongan,manual
+TRN0161,GRP048,Omzet hari ini dapet berapa ya?,cek_omzet,manual
+TRN0162,GRP048,Brp omset hari ini?,cek_omzet,manual
+TRN0163,GRP048,omset hr ini brp,cek_omzet,manual
+TRN0164,GRP048,cek omzet hari ini dong,cek_omzet,manual
+TRN0165,GRP048,total omset hr ini nyampe brp,cek_omzet,manual
+TRN0166,GRP050,Total transaksi penjualan hari ini berapa?,cek_omzet,manual
+TRN0167,GRP050,Berapa jumlah nota transaksi yang masuk hari ini?,cek_omzet,manual
+TRN0168,GRP050,ttl trx hari ini brp,cek_omzet,manual
+TRN0169,GRP050,Sadayana transaksi dinten ieu aya sabaraha?,cek_omzet,manual
+TRN0170,GRP050,Jumlah transaksi dina kien ana pira?,cek_omzet,manual
+TRN0171,GRP052,omset kmrn dpt brp ya,cek_omzet,manual
+TRN0172,GRP052,brp omzet kmrn,cek_omzet,manual
+TRN0173,GRP052,kemarin omsetnya tembus berapa,cek_omzet,manual
+TRN0174,GRP052,cek pendapatan kmrn dong kasir,cek_omzet,manual
+TRN0175,GRP052,omzt kmren brp rp,cek_omzet,manual
+TRN0176,GRP055,Tolong cek total penjualan tanggal 20 November.,cek_omzet,manual
+TRN0177,GRP055,Berapa omzet yang masuk pada tanggal 20 November 2026?,cek_omzet,manual
+TRN0178,GRP055,omset tgl 20 nov 2026 brp,cek_omzet,manual
+TRN0179,GRP055,Kaping 20 November kenging omzet sabaraha?,cek_omzet,manual
+TRN0180,GRP055,Tanggal 20 November wingi olih pira omzete?,cek_omzet,manual
+TRN0181,GRP058,Tolong tampilkan omzet tanggal 25 November,cek_omzet,manual
+TRN0182,GRP058,Penjualan tanggal 25 Nov kemarin mencapai berapa?,cek_omzet,manual
+TRN0183,GRP058,cek omzt tgl 25 nov,cek_omzet,manual
+TRN0184,GRP058,Kaping 25 November kenging sabaraha omzetna?,cek_omzet,manual
+TRN0185,GRP058,Tanggal selawi November olih pira payuane?,cek_omzet,manual
+TRN0186,GRP060,Berapa omzet tanggal 2 November?,cek_omzet,llm
+TRN0187,GRP060,Cek penjualan tanggal 2 November 2026,cek_omzet,llm
+TRN0188,GRP060,omset tgl 2 nov brp,cek_omzet,llm
+TRN0189,GRP060,Kaping dua Nopember kenging sabaraha?,cek_omzet,llm
+TRN0190,GRP060,Tanggal loro November hasile pira?,cek_omzet,manual
+TRN0191,GRP061,Berapa pendapatan tanggal 5 November?,cek_omzet,llm
+TRN0192,GRP061,Lihat omzet tanggal 5 November dong,cek_omzet,llm
+TRN0193,GRP061,omset tgl 5 nov brp,cek_omzet,llm
+TRN0194,GRP061,Tanggal lima Nopember hasile pira?,cek_omzet,llm
+TRN0195,GRP062,Berapa total penjualan tanggal 8 November?,cek_omzet,llm
+TRN0196,GRP062,Cek omzet toko 8 November kemarin,cek_omzet,llm
+TRN0197,GRP062,omzet tgl 8 nov dpt brp,cek_omzet,llm
+TRN0198,GRP062,Kaping dalapan November kenging omzet sabaraha?,cek_omzet,llm
+TRN0199,GRP062,Tanggal wolu November olih pira?,cek_omzet,manual
+TRN0200,GRP063,Berapa omzet pada tanggal 12 November?,cek_omzet,llm
+TRN0201,GRP063,Tolong cek hasil kasir tanggal 12 November,cek_omzet,llm
+TRN0202,GRP063,omset 12 nov brp,cek_omzet,llm
+TRN0203,GRP063,Tanggal rolas November olih pira omzete?,cek_omzet,llm
+TRN0204,GRP064,Berapa hasil penjualan tanggal 17 November?,cek_omzet,llm
+TRN0205,GRP064,Cek omzet tanggal 17 Nov dong,cek_omzet,llm
+TRN0206,GRP064,omzet 17 nov brp,cek_omzet,llm
+TRN0207,GRP064,Kaping 17 November kenging sabaraha?,cek_omzet,llm
+TRN0208,GRP064,Tanggal pitulas November olih pira?,cek_omzet,manual
+TRN0209,GRP065,Berapa omzet toko tanggal 21 November?,cek_omzet,llm
+TRN0210,GRP065,Penjualan tanggal 21 November tembus berapa?,cek_omzet,llm
+TRN0211,GRP065,omset 21 nov brp,cek_omzet,llm
+TRN0212,GRP065,Tanggal selikur November hasile pira?,cek_omzet,llm
+TRN0213,GRP066,Cek total omzet tanggal 23 November 2026,cek_omzet,llm
+TRN0214,GRP066,Berapa omzet yang masuk tanggal 23 November?,cek_omzet,llm
+TRN0215,GRP066,omset tgl 23 nov brp,cek_omzet,llm
+TRN0216,GRP066,Kaping 23 November kenging omzet sabaraha?,cek_omzet,llm
+TRN0217,GRP066,Tanggal telulikur November olih pira?,cek_omzet,manual
+TRN0218,GRP067,Berapa rekap omzet tanggal 26 November?,cek_omzet,llm
+TRN0219,GRP067,Penjualan toko tanggal 26 November berapa banyak?,cek_omzet,llm
+TRN0220,GRP067,omzet 26 nov brp,cek_omzet,llm
+TRN0221,GRP067,Tanggal nemlikur November olih pira?,cek_omzet,llm
+TRN0222,GRP068,Berapa omzet toko tanggal 28 November?,cek_omzet,llm
+TRN0223,GRP068,Cek hasil penjualan tanggal 28 November,cek_omzet,llm
+TRN0224,GRP068,omzet tgl 28 nov brp,cek_omzet,llm
+TRN0225,GRP068,Kaping 28 November sabaraha payuanna?,cek_omzet,llm
+TRN0226,GRP068,Tanggal wolulikur November hasile pira?,cek_omzet,manual
+TRN0227,GRP069,Berapa total omzet tanggal 30 November akhir bulan?,cek_omzet,llm
+TRN0228,GRP069,Cek penjualan tanggal 30 November kemarin,cek_omzet,llm
+TRN0229,GRP069,omset tgl 30 nov brp,cek_omzet,llm
+TRN0230,GRP069,Tanggal telung puluh November olih pira omzete?,cek_omzet,llm
+TRN0231,GRP070,Berapa omzet tanggal 3 November kemarin?,cek_omzet,llm
+TRN0232,GRP070,Cek hasil penjualan tanggal 3 November 2026,cek_omzet,llm
+TRN0233,GRP070,omset tgl 3 nov brp,cek_omzet,llm
+TRN0234,GRP070,Kaping tilu Nopember kenging omzet sabaraha?,cek_omzet,llm
+TRN0235,GRP070,Tanggal telu November hasile pira?,cek_omzet,manual
+TRN0236,GRP071,Berapa pendapatan toko tanggal 7 November?,cek_omzet,llm
+TRN0237,GRP071,Penjualan tanggal 7 November mencapai berapa?,cek_omzet,llm
+TRN0238,GRP071,omset 7 nov brp,cek_omzet,llm
+TRN0239,GRP071,Tanggal tujuh Nopember olih pira?,cek_omzet,llm
+TRN0240,GRP074,Berapa total omzet bulan November ini?,cek_omzet,manual
+TRN0241,GRP074,Omzet bulan ini sudah tembus berapa juta?,cek_omzet,manual
+TRN0242,GRP074,omset sbln ini brp,cek_omzet,manual
+TRN0243,GRP074,Omzet sasih ieu parantos sabaraha?,cek_omzet,manual
+TRN0244,GRP074,Omzet sewulan kien olih pira juta?,cek_omzet,manual
+TRN0245,GRP075,Berapa omzet penjualan bulan Oktober lalu?,cek_omzet,llm
+TRN0246,GRP075,Total omzet bulan kemarin mencapai berapa?,cek_omzet,llm
+TRN0247,GRP075,omset bln lalu dpt brp,cek_omzet,llm
+TRN0248,GRP075,Omzet sasih kamari sabaraha sadayana?,cek_omzet,llm
+TRN0249,GRP075,Omzet sewulan wingi olih pira?,cek_omzet,manual
+TRN0250,GRP078,Berapa omzet penjualan dari ojek online kemarin?,cek_omzet,manual
+TRN0251,GRP078,Penjualan ojol kemarin dapat berapa rupiah?,cek_omzet,manual
+TRN0252,GRP078,omzet ojol kmrn brp,cek_omzet,manual
+TRN0253,GRP078,Payuan ojol kamari sabaraha?,cek_omzet,manual
+TRN0254,GRP078,Payuan pesenan ojol wingi olih pira?,cek_omzet,manual
+TRN0255,GRP079,Berapa omzet penjualan langsung di toko hari ini?,cek_omzet,manual
+TRN0256,GRP079,Total penjualan dine in dan take away kasir hari ini berapa?,cek_omzet,manual
+TRN0257,GRP079,omset offline hr ini brp,cek_omzet,manual
+TRN0258,GRP079,Payuan langsung di toko dinten ieu sabaraha?,cek_omzet,manual
+TRN0259,GRP079,Payuan langsung ning warung dina kien pira?,cek_omzet,manual
+TRN0260,GRP080,Berapa total omzet dari pesanan WhatsApp hari ini?,cek_omzet,llm
+TRN0261,GRP080,Penjualan via WA hari ini mencapai berapa rupiah?,cek_omzet,llm
+TRN0262,GRP080,omset wa hr ini brp,cek_omzet,llm
+TRN0263,GRP080,Payuan lewat WA dinten ieu kenging sabaraha?,cek_omzet,llm
+TRN0264,GRP080,Pesanan WA dina kien olih pira rupiah?,cek_omzet,manual
+TRN0265,GRP082,Berapa omzet kasir shift malam kemarin?,cek_omzet,llm
+TRN0266,GRP082,Total penjualan shift malam jam 5 sampai tutup berapa?,cek_omzet,llm
+TRN0267,GRP082,omset shift malem kmrn brp,cek_omzet,llm
+TRN0268,GRP082,Payuan shift wengi kamari sabaraha?,cek_omzet,llm
+TRN0269,GRP082,Shift bengi wingi kasire olih pira?,cek_omzet,manual
+TRN0270,GRP083,Berapa total closing omzet kasir hari ini?,cek_omzet,llm
+TRN0271,GRP083,Hasil akhir closing kasir malam ini tembus berapa?,cek_omzet,llm
+TRN0272,GRP083,closing omset hr ini dpt brp,cek_omzet,llm
+TRN0273,GRP083,Closing kasir dinten ieu kenging sabaraha?,cek_omzet,llm
+TRN0274,GRP083,Closingan kasir dina kien olih pira?,cek_omzet,manual
+TRN0275,GRP085,Berapa omzet hari Minggu kemarin?,cek_omzet,manual
+TRN0276,GRP085,Hasil jualan hari Minggu kemarin berapa?,cek_omzet,manual
+TRN0277,GRP085,omset minggu kmrn brp,cek_omzet,manual
+TRN0278,GRP085,Dinten Minggu kamari kenging omzet sabaraha?,cek_omzet,manual
+TRN0279,GRP085,Dina Minggu wingi payuan olih pira?,cek_omzet,manual
+TRN0280,GRP086,Berapa omzet dari penjualan perkedel hari ini?,cek_omzet,llm
+TRN0281,GRP086,Penjualan perkedel hari ini dapat berapa rupiah?,cek_omzet,llm
+TRN0282,GRP086,omset perkedel hr ini brp,cek_omzet,llm
+TRN0283,GRP086,Payuan perkedel dinten ieu sabaraha?,cek_omzet,llm
+TRN0284,GRP086,Perkedel dina kien payu pira rupiah?,cek_omzet,manual
+TRN0285,GRP087,Berapa omzet penjualan Paket Hemat hari ini?,cek_omzet,llm
+TRN0286,GRP087,Paket Hemat hari ini menyumbang omzet berapa banyak?,cek_omzet,llm
+TRN0287,GRP087,omset paket hemat hr ini brp,cek_omzet,llm
+TRN0288,GRP087,Paket Hemat dinten ieu payu sabaraha rupiah?,cek_omzet,llm
+TRN0289,GRP087,Paket Hemat dina kien payu pira?,cek_omzet,manual
+TRN0290,GRP088,Berapa omzet penjualan ShopeeFood kemarin?,cek_omzet,llm
+TRN0291,GRP088,Hasil transaksi ShopeeFood kemarin berapa rupiah?,cek_omzet,llm
+TRN0292,GRP088,omset shopeefood kmrn dpt brp,cek_omzet,llm
+TRN0293,GRP088,Payuan ti ShopeeFood kamari sabaraha?,cek_omzet,llm
+TRN0294,GRP088,ShopeeFood wingi olih pira rupiah?,cek_omzet,manual
+TRN0295,GRP089,Berapa total omzet GrabFood hari ini?,cek_omzet,llm
+TRN0296,GRP089,Pesanan GrabFood hari ini menghasilkan omzet berapa?,cek_omzet,llm
+TRN0297,GRP089,omset grabfood hr ini brp,cek_omzet,llm
+TRN0298,GRP089,Payuan Grab dinten ieu kenging sabaraha?,cek_omzet,llm
+TRN0299,GRP089,GrabFood dina kien payu pira kabeh?,cek_omzet,manual
+TRN0300,GRP090,Berapa omzet GoFood yang masuk hari ini?,cek_omzet,llm
+TRN0301,GRP090,Penjualan lewat GoFood hari ini tercatat berapa?,cek_omzet,llm
+TRN0302,GRP090,omset gofood hr ini dpt brp,cek_omzet,llm
+TRN0303,GRP090,Pemasukan GoFood dinten ieu sabaraha?,cek_omzet,llm
+TRN0304,GRP090,GoFood dina kien hasile pira?,cek_omzet,manual
+TRN0305,GRP094,Bagaimana prosedur penguncian pintu dan folding gate saat tutup toko?,tanya_sop,llm
+TRN0306,GRP094,Apa checklist keamanan toko sebelum staf pulang malam?,tanya_sop,llm
+TRN0307,GRP094,sop kunci pintu toko malam gmn,tanya_sop,llm
+TRN0308,GRP094,Kumaha aturan ngonci panto toko dina wengi?,tanya_sop,llm
+TRN0309,GRP094,Priben carane ngunci lawang toko bengi?,tanya_sop,manual
+TRN0310,GRP097,Apa prosedur penyimpanan ayam di freezer?,tanya_sop,manual
+TRN0311,GRP097,Bagaimana tata cara menyimpan ayam mentah di dalam freezer?,tanya_sop,manual
+TRN0312,GRP097,sop simpan ayam d frezer gmn,tanya_sop,manual
+TRN0313,GRP097,Kumaha aturan nyimpen hayam atah dina freezer?,tanya_sop,manual
+TRN0314,GRP097,Priben carane nyimpen ayam mentah nang freezer?,tanya_sop,manual
+TRN0315,GRP099,Bagaimana prosedur thawing atau pencairan ayam beku dari freezer?,tanya_sop,llm
+TRN0316,GRP099,Berapa jam ayam beku harus di-thaw sebelum dimarinasi?,tanya_sop,llm
+TRN0317,GRP099,sop thawing ayam beku gmn,tanya_sop,llm
+TRN0318,GRP099,Kumaha aturan ngalemburkeun hayam beku ti freezer?,tanya_sop,llm
+TRN0319,GRP099,Priben carane nyairaken ayam beku sing freezer?,tanya_sop,manual
+TRN0320,GRP100,Bagaimana prosedur penyimpanan barang di gudang?,tanya_sop,manual
+TRN0321,GRP100,Apa aturan menyusun stok kemasan dan bahan di gudang?,tanya_sop,manual
+TRN0322,GRP100,sop simpan barang gudang gmn,tanya_sop,manual
+TRN0323,GRP100,Kumaha aturan nyimpen barang dina gudang?,tanya_sop,manual
+TRN0324,GRP100,Priben carane nata barang ning gudang?,tanya_sop,manual
+TRN0325,GRP101,Bagaimana cara memeriksa kemasan kardus dan kantong plastik yang baru datang?,tanya_sop,llm
+TRN0326,GRP101,Apa SOP pengecekan kondisi kemasan dari supplier?,tanya_sop,llm
+TRN0327,GRP101,sop cek kemasan baru datang,tanya_sop,llm
+TRN0328,GRP101,Kumaha mariksa wadah bungkusan anu nembe sumping?,tanya_sop,llm
+TRN0329,GRP101,Priben mariksa dus kardus sing nembe teka?,tanya_sop,manual
+TRN0330,GRP104,Bagaimana SOP penepungan dan penggorengan ayam crispy?,tanya_sop,manual
+TRN0331,GRP104,Berapa suhu minyak dan durasi waktu menggoreng ayam?,tanya_sop,manual
+TRN0332,GRP104,sop goreng ayam suhu dan waktu brp,tanya_sop,manual
+TRN0333,GRP104,Kumaha aturan suhu sareng waktos ngagoreng hayam?,tanya_sop,manual
+TRN0334,GRP104,Priben aturan suhu lan wektune nggoreng ayam?,tanya_sop,manual
+TRN0335,GRP105,Bagaimana cara mencatat mutasi ayam dari freezer ke etalase?,tanya_sop,manual
+TRN0336,GRP105,Apa prosedur pemindahan ayam goreng ke etalase display?,tanya_sop,manual
+TRN0337,GRP105,sop mutasi goreng freezer ke etalase gmn,tanya_sop,manual
+TRN0338,GRP105,Kumaha nyatet mutasi goreng ti freezer ka etalase?,tanya_sop,manual
+TRN0339,GRP105,Priben carane nyatet ayam pindah freezer ning etalase?,tanya_sop,manual
+TRN0340,GRP106,Bagaimana tata cara produksi perkedel di pagi hari?,tanya_sop,manual
+TRN0341,GRP106,Apa langkah membuat perkedel dari alokasi daging potongan kecil?,tanya_sop,manual
+TRN0342,GRP106,sop buat perkedel pagi gmn,tanya_sop,manual
+TRN0343,GRP106,Kumaha tata cara ngadamel perkedel dina enjing?,tanya_sop,manual
+TRN0344,GRP106,Priben carane nggawe perkedel esuk-esuk?,tanya_sop,manual
+TRN0345,GRP107,Bagaimana cara pemanasan minyak di deep fryer sebelum goreng ayam?,tanya_sop,llm
+TRN0346,GRP107,Berapa menit waktu preheating minyak fryer sebelum kloter pertama?,tanya_sop,llm
+TRN0347,GRP107,sop panasin minyak fryer gmn,tanya_sop,llm
+TRN0348,GRP107,Kumaha aturan manaskeun minyak dina deep fryer?,tanya_sop,llm
+TRN0349,GRP107,Priben carane manasaken lenga ning fryer?,tanya_sop,manual
+TRN0350,GRP108,Bagaimana prosedur penyaringan remah tepung dari minyak goreng?,tanya_sop,llm
+TRN0351,GRP108,Kapan minyak goreng harus disaring dari endapan kotoran?,tanya_sop,llm
+TRN0352,GRP108,sop saring minyak goreng gmn,tanya_sop,llm
+TRN0353,GRP108,Kumaha carana nyaring kokotor dina minyak goreng?,tanya_sop,llm
+TRN0354,GRP108,Priben carane nyaring rontokan tepung sing lenga?,tanya_sop,manual
+TRN0355,GRP109,Bagaimana cara meniriskan ayam goreng crispy agar tidak berminyak?,tanya_sop,llm
+TRN0356,GRP109,Berapa menit ayam harus ditiriskan di rak sebelum masuk etalase?,tanya_sop,llm
+TRN0357,GRP109,sop tiriskan ayam goreng gmn,tanya_sop,llm
+TRN0358,GRP109,Kumaha aturan nantiskeun hayam saatos digoreng?,tanya_sop,llm
+TRN0359,GRP109,Priben carane nuntasaken ayam sing lenga?,tanya_sop,manual
+TRN0360,GRP110,Bagaimana takaran adonan tepung basah dan tepung kering?,tanya_sop,llm
+TRN0361,GRP110,Apa teknik mengaduk ayam dalam tepung agar keriting sempurna?,tanya_sop,llm
+TRN0362,GRP110,sop tepung crispy keriting gmn,tanya_sop,llm
+TRN0363,GRP110,Kumaha carana ngadamel tipung hayam supados kriting?,tanya_sop,llm
+TRN0364,GRP110,Priben carane ngudak glepung ayam supados kriting?,tanya_sop,manual
+TRN0365,GRP113,Bagaimana prosedur pembatalan atau void transaksi di sistem?,tanya_sop,manual
+TRN0366,GRP113,Apa langkah melakukan void nota penjualan yang salah ketik?,tanya_sop,manual
+TRN0367,GRP113,sop void nota kasir gmn,tanya_sop,manual
+TRN0368,GRP113,Kumaha prosedur ngabatalkeun transaksi di kasir?,tanya_sop,manual
+TRN0369,GRP113,Priben carane mbatalaken nota kasir sing salah?,tanya_sop,manual
 TRN0370,GRP114,Bagaimana standar pelayanan kasir kepada pembeli?,tanya_sop,manual
 TRN0371,GRP114,Apa prosedur greeting dan penyajian pesanan pelanggan?,tanya_sop,manual
 TRN0372,GRP114,sop layani pelanggan kasir,tanya_sop,manual
 TRN0373,GRP114,Kumaha SOP ngalayanan palanggan di kasir?,tanya_sop,manual
-TRN0374,GRP115,Bagaimana tata cara memproses pembayaran lewat QRIS?,tanya_sop,manual
-TRN0375,GRP115,Apa prosedur verifikasi pembayaran QRIS berhasil di kasir?,tanya_sop,manual
-TRN0376,GRP115,sop bayar qris di kasir gmn,tanya_sop,manual
-TRN0377,GRP115,Kumaha carana mastikeun pembayaran QR parantos lebet?,tanya_sop,manual
-TRN0378,GRP116,Bagaimana prosedur pembatalan atau void transaksi di sistem?,tanya_sop,manual
-TRN0379,GRP116,Apa langkah melakukan void nota penjualan yang salah ketik?,tanya_sop,manual
-TRN0380,GRP116,sop void nota kasir gmn,tanya_sop,manual
-TRN0381,GRP116,Kumaha prosedur ngabatalkeun transaksi di kasir?,tanya_sop,manual
-TRN0382,GRP116,Priben carane mbatalaken nota kasir sing salah?,tanya_sop,manual
-TRN0383,GRP117,Bagaimana prosedur penerimaan dan pemrosesan pesanan ojol?,tanya_sop,manual
-TRN0384,GRP117,Apa langkah kasir saat driver ojek online datang mengambil pesanan?,tanya_sop,manual
-TRN0385,GRP117,sop handle order ojol gmn,tanya_sop,manual
-TRN0386,GRP117,Kumaha prosedur nampi pesenan ti ojek online?,tanya_sop,manual
-TRN0387,GRP118,Bagaimana standar sanitasi dan cuci tangan sebelum mengolah makanan?,tanya_sop,llm
-TRN0388,GRP118,Apa prosedur kebersihan tangan untuk staf dapur dan kasir?,tanya_sop,llm
-TRN0389,GRP118,sop cuci tangan dapur gmn,tanya_sop,llm
-TRN0390,GRP118,Kumaha aturan ngumbah panangan sateuacan masak?,tanya_sop,llm
-TRN0391,GRP119,Bagaimana prosedur penggantian dan pembuangan minyak goreng bekas?,tanya_sop,llm
-TRN0392,GRP119,Kapan minyak goreng harus diganti dan bagaimana prosedurnya?,tanya_sop,llm
-TRN0393,GRP119,sop ganti minyak jelantah gmn,tanya_sop,llm
-TRN0394,GRP119,Kumaha aturan miceun minyak jelantah anu leres?,tanya_sop,llm
-TRN0395,GRP120,Bagaimana cara memeriksa kemasan kardus dan kantong plastik yang baru datang?,tanya_sop,llm
-TRN0396,GRP120,Apa SOP pengecekan kondisi kemasan dari supplier?,tanya_sop,llm
-TRN0397,GRP120,sop cek kemasan baru datang,tanya_sop,llm
-TRN0398,GRP120,Kumaha mariksa wadah bungkusan anu nembe sumping?,tanya_sop,llm
-TRN0399,GRP121,Bagaimana tata cara menyimpan saus Hot Lava dan Cheese setelah dibuka?,tanya_sop,llm
-TRN0400,GRP121,Apa SOP masa simpan saus racikan setelah kemasan dibuka?,tanya_sop,llm
-TRN0401,GRP121,sop simpan saus buka segel,tanya_sop,llm
-TRN0402,GRP121,Kumaha aturan nyimpen saus saatos dibuka bungkusna?,tanya_sop,llm
-TRN0403,GRP122,Bagaimana takaran air dan beras untuk memasak nasi pulen di rice cooker?,tanya_sop,llm
-TRN0404,GRP122,Apa SOP memasak nasi putih toko agar tahan dan tidak cepat basi?,tanya_sop,llm
-TRN0405,GRP122,sop masak nasi toko takaran air gmn,tanya_sop,llm
-TRN0406,GRP122,Kumaha takaran cai kanggo ngaliwet sangu dina magic com?,tanya_sop,llm
-TRN0407,GRP123,Bagaimana cara menyalakan pemanas warmer etalase di pagi hari?,tanya_sop,llm
-TRN0408,GRP123,Apa prosedur pengaturan suhu lampu penghangat ayam di etalase?,tanya_sop,llm
-TRN0409,GRP123,sop nyalain lampu warmer etalase gmn,tanya_sop,llm
-TRN0410,GRP123,Kumaha carana ngahurungkeun lampu warmer etalase?,tanya_sop,llm
-TRN0411,GRP124,Bagaimana prosedur mengepel lantai dapur dengan disinfektan?,tanya_sop,llm
-TRN0412,GRP124,Apa aturan pembersihan meja stainless setelah shift dapur selesai?,tanya_sop,llm
-TRN0413,GRP124,sop pel lantai dapur gmn,tanya_sop,llm
-TRN0414,GRP124,Kumaha carana ngepel ubin dapur supados henteu leueur?,tanya_sop,llm
-TRN0415,GRP125,Bagaimana prosedur kasir menanggapi komplain pembeli secara langsung?,tanya_sop,llm
-TRN0416,GRP125,Apa langkah SOP penggantian makanan jika pembeli mengeluhkan ayam dingin?,tanya_sop,llm
-TRN0417,GRP125,sop respon komplain pembeli di toko gmn,tanya_sop,llm
-TRN0418,GRP125,Kumaha tata cara mayunan keluhan palanggan di kasir?,tanya_sop,llm
-TRN0419,GRP126,Bagaimana cara mencatat pengeluaran kas kecil operasional toko?,tanya_sop,llm
-TRN0420,GRP126,Apa prosedur meminta reimbursement petty cash pembelian es batu?,tanya_sop,llm
-TRN0421,GRP126,sop catat kas kecil toko gmn,tanya_sop,llm
-TRN0422,GRP126,Kumaha carana nyatet pengeluaran artos leutik di kasir?,tanya_sop,llm
-TRN0423,GRP127,Bagaimana prosedur mematikan dan merawat tablet POS kasir?,tanya_sop,llm
-TRN0424,GRP127,Apa langkah restart aplikasi kasir saat terjadi gangguan jaringan?,tanya_sop,llm
-TRN0425,GRP127,sop restart app pos kasir gmn,tanya_sop,llm
-TRN0426,GRP127,Kumaha carana mareuman tablet kasir sacara leres?,tanya_sop,llm
-TRN0427,GRP128,Bagaimana prosedur penanganan dan pencatatan bahan yang kedaluwarsa?,tanya_sop,llm
-TRN0428,GRP128,Apa langkah pemusnahan barang expired di gudang?,tanya_sop,llm
-TRN0429,GRP128,sop buang barang expired gmn,tanya_sop,llm
-TRN0430,GRP128,Kumaha aturan miceun barang anu parantos kadaluwarsa?,tanya_sop,llm
-TRN0431,GRP144,Stok ayam di etalase tidak sesuai dengan catatan.,keluhan,manual
-TRN0432,GRP144,Stok etalase beda sama catatan di aplikasi.,keluhan,manual
-TRN0433,GRP144,stok ayam etalase ga cocok sama sistem,keluhan,manual
-TRN0434,GRP144,Stok hayam dina etalase henteu sami sareng catetan sistem.,keluhan,manual
-TRN0435,GRP144,Stok ayam ning etalase ora pas karo catetan.,keluhan,manual
-TRN0436,GRP145,"Stok paha atas habis, tetapi belum ada restock.",keluhan,manual
-TRN0437,GRP145,"Paha atas habis terus, nggak ada restock sama sekali.",keluhan,manual
-TRN0438,GRP145,paha atas hbs trs ga d restok sm dapur,keluhan,manual
-TRN0439,GRP145,"Paha atas seep wae, henteu aya restock ti dapur.",keluhan,manual
-TRN0440,GRP145,"Paha atas entok bae, ora ana restock babar blas.",keluhan,manual
-TRN0441,GRP146,Ada selisih antara jumlah stok fisik dan sistem.,keluhan,manual
-TRN0442,GRP146,Stok fisik ayam jauh lebih sedikit dari yang tercatat di sistem.,keluhan,manual
-TRN0443,GRP146,ada selisih banyak stok fisik sm sistem,keluhan,manual
-TRN0444,GRP146,Aya selisih seueur antawis stok fisik sareng sistem.,keluhan,manual
-TRN0445,GRP146,Ana selisih akeh stok fisik karo ning sistem kien.,keluhan,manual
-TRN0446,GRP147,Sayap ayam di etalase banyak yang gosong dan tidak layak jual.,keluhan,manual
-TRN0447,GRP147,Ayam goreng kloter siang bagian dalamnya masih ada darah kurang matang.,keluhan,manual
-TRN0448,GRP147,ayam gorengnya gosong bnyk yg komplen,keluhan,manual
-TRN0449,GRP147,Hayam goreng dina etalase seueur anu tutung teuing.,keluhan,manual
-TRN0450,GRP147,Ayam goreng ning etalase akeh sing gosong ora payu.,keluhan,manual
-TRN0451,GRP148,Stok minuman di gudang berbeda dengan data sistem.,keluhan,manual
-TRN0452,GRP148,Stok minuman di gudang beda sama data sistem.,keluhan,manual
-TRN0453,GRP148,minuman d gudang ilang bbrp botol ga sesuai,keluhan,manual
-TRN0454,GRP148,Stok inuman di gudang benten pisan sareng data sistem.,keluhan,manual
-TRN0455,GRP148,Stok wedang ning gudang beda karo catetan sistem.,keluhan,manual
-TRN0456,GRP149,Stok nugget tidak sesuai dengan data sistem.,keluhan,manual
-TRN0457,GRP149,Nugget di gudang kurang banyak dari yang ada di catatan.,keluhan,manual
-TRN0458,GRP149,nugget gdg minus bnyk ga cocok,keluhan,manual
-TRN0459,GRP149,Nugget di gudang kirang seueur teu cocog sareng data.,keluhan,manual
-TRN0460,GRP149,Nugget ning gudang kurang akeh ora cocok karo data.,keluhan,manual
-TRN0461,GRP150,Sosis di gudang ada yang rusak dan kemasannya bocor.,keluhan,manual
-TRN0462,GRP150,Kemasan french fries di gudang sobek semua kotor.,keluhan,manual
-TRN0463,GRP150,sosis rusak d gudang bau ga layak,keluhan,manual
-TRN0464,GRP150,Sosis di gudang ruksak bungkusna bocor.,keluhan,manual
-TRN0465,GRP150,Sosis ning gudang mambune ora enak kemasan bedah.,keluhan,manual
-TRN0466,GRP151,Freezer tidak berfungsi dengan baik sehingga penyimpanan ayam terganggu.,keluhan,manual
-TRN0467,GRP151,"Freezer utama suhunya naik, ayam mentah mulai mencair.",keluhan,manual
-TRN0468,GRP151,frezer rusak ga dingin ayam bs busuk,keluhan,manual
-TRN0469,GRP151,"Freezer ruksak henteu tiris, hayam tiasa buruk.",keluhan,manual
-TRN0470,GRP151,Freezere rusak banyu netes bae ora adem.,keluhan,manual
-TRN0471,GRP152,"Kompor penggorengan mati mendadak, minyak tidak panas.",keluhan,manual
-TRN0472,GRP152,Deep fryer dapur mengalami kebocoran gas berbahaya.,keluhan,manual
-TRN0473,GRP152,kompor dapur rusak ga bs goreng ayam,keluhan,manual
-TRN0474,GRP152,Kompor ngagoreng pareum ujug-ujug teu tiasa masak.,keluhan,manual
-TRN0475,GRP152,Kompor gas dapur mati ora kena dienggo nggoreng.,keluhan,manual
-TRN0476,GRP153,"Omzet turun terus, kayaknya ada yang salah input.",keluhan,manual
-TRN0477,GRP153,Penjualan hari ini sepertinya salah tercatat di kasir.,keluhan,manual
-TRN0478,GRP153,omset anjlok bgt kyknya kasir salah input nota,keluhan,manual
-TRN0479,GRP153,"Omzet ngirangan teras, sigana aya lepat lebetkeun data.",keluhan,manual
-TRN0480,GRP153,"Omzete mudun terus, kayane kasire salah nglebokaken nota.",keluhan,manual
-TRN0481,GRP154,Proses tutup kasir sering mengalami selisih.,keluhan,manual
-TRN0482,GRP154,"Prosedur tutup kasir ribet, sering selisih uang fisik dan sistem.",keluhan,manual
-TRN0483,GRP154,tutup kasir selisih mulu duit fisik kurang,keluhan,manual
-TRN0484,GRP154,Tutup kasir sering aya selisih artos fisik sareng laporan.,keluhan,manual
-TRN0485,GRP154,Nutup kasir sering tekor duit fisik karo laporane.,keluhan,manual
-TRN0486,GRP155,Ada kendala saat melakukan pencatatan transaksi.,keluhan,manual
-TRN0487,GRP155,Aplikasi POS sering lag dan transaksi tidak tersimpan.,keluhan,manual
-TRN0488,GRP155,aplikasi kasir error gabisa catat transaksi,keluhan,manual
-TRN0489,GRP155,Aplikasi kasir error teu tiasa nyimpen transaksi dinten ieu.,keluhan,manual
-TRN0490,GRP155,Aplikasi kasir macet ora kena nyatet transaksi pelanggan.,keluhan,manual
-TRN0491,GRP156,Pembayaran QRIS pelanggan sukses tapi tidak masuk ke mutasi kasir.,keluhan,manual
-TRN0492,GRP156,Banyak pelanggan komplain saldo QRIS terpotong tapi nota gagal.,keluhan,manual
-TRN0493,GRP156,qris bermasalah mulu duitnya ga masuk,keluhan,manual
-TRN0494,GRP156,Pembayaran QR aya masalah artos henteu lebet kana rekening.,keluhan,manual
-TRN0495,GRP156,QRIS error saldo pembeli wis kepotong tapi nota ora metu.,keluhan,manual
-TRN0496,GRP157,"Stok masuk sudah dicatat, tetapi jumlahnya tidak sesuai.",keluhan,manual
-TRN0497,GRP157,Ada produk yang belum tercatat setelah penerimaan barang supplier.,keluhan,manual
-TRN0498,GRP157,kiriman supplier kurang 20 potong ayam dari faktur,keluhan,manual
-TRN0499,GRP157,Kiriman ti supplier kirang seueur teu cocog sareng surat jalan.,keluhan,manual
-TRN0500,GRP157,Barang sing supplier kurang akeh ora pas karo notane.,keluhan,manual
-TRN0501,GRP158,Ayam mentah dari supplier hari ini bau dan kualitasnya buruk.,keluhan,manual
-TRN0502,GRP158,Daging ayam yang dikirim supplier warnanya membiru tidak segar.,keluhan,manual
-TRN0503,GRP158,ayam supplier bau amis bgt jelek kualitasnya,keluhan,manual
-TRN0504,GRP158,Hayam ti supplier bauna hanyir teu seger pisan.,keluhan,manual
-TRN0505,GRP158,Ayam sing supplier mambune bacin ora seger babar blas.,keluhan,manual
-TRN0506,GRP159,Proses operasional hari ini mengalami kendala.,keluhan,manual
-TRN0507,GRP159,Operasional toko sangat kacau hari ini karena mati lampu.,keluhan,manual
-TRN0508,GRP159,toko kacau bgt hari ini kendala bertubi2,keluhan,manual
-TRN0509,GRP159,Operasional toko dinten ieu seueur pisan kendalana.,keluhan,manual
-TRN0510,GRP159,Operasional dina kien ribet nemen akeh masalahe.,keluhan,manual
-TRN0511,GRP160,Pelanggan banyak yang komplain karena antrean kasir terlalu lama.,keluhan,manual
-TRN0512,GRP160,Pelayanan kasir sangat lambat hingga pembeli batal beli.,keluhan,manual
-TRN0513,GRP160,antrean kasir panjang bgt pelanggan pd ngedumel,keluhan,manual
-TRN0514,GRP160,Palanggan protés kumargi ngantri kasir lami pisan.,keluhan,manual
-TRN0515,GRP160,Pelanggan padha nesu antriane kasir suwe nemen.,keluhan,manual
-TRN0516,GRP161,Nasi di rice cooker terlalu lembek dan cepat bau basi.,keluhan,llm
-TRN0517,GRP161,Pelanggan komplain nasi putihnya berbau apek.,keluhan,llm
-TRN0518,GRP161,nasi basi lembek ga bs dijual,keluhan,llm
-TRN0519,GRP161,Sangu dina magic com kirang sae bau haseum.,keluhan,llm
-TRN0520,GRP161,Sega ning rice cooker mambune mambu ora kena didol.,keluhan,llm
-TRN0521,GRP162,Es teh yang disajikan rasanya tawar banyak pembeli protes.,keluhan,llm
-TRN0522,GRP162,Racikan es teh manis hari ini kemanisan dan pekat sekali.,keluhan,llm
-TRN0523,GRP162,es teh tawar bgt pembeli pd komplen,keluhan,llm
-TRN0524,GRP162,Es teh dinten ieu anta pisan palanggan protes.,keluhan,llm
-TRN0525,GRP163,Perkedel buatan staf dapur hancur semua saat digoreng.,keluhan,llm
-TRN0526,GRP163,Adonan perkedel terlalu lembek tidak bisa dibentuk hancur.,keluhan,llm
-TRN0527,GRP163,perkedel ancur pas digoreng buang2 minyak,keluhan,llm
-TRN0528,GRP163,Perkedel ancur sadayana waktos digoreng dina wajan.,keluhan,llm
-TRN0529,GRP164,Saus Hot Lava botolan ada yang rasanya asam aneh rusak.,keluhan,llm
-TRN0530,GRP164,Saus cheese keju di etalase berjamur tidak layak saji.,keluhan,llm
-TRN0531,GRP164,saus hot lava rasanya aneh basi,keluhan,llm
-TRN0532,GRP164,Saus keju di etalase parantos bau teu tiasa disajikeun.,keluhan,llm
-TRN0533,GRP165,Printer struk kasir mati total tidak bisa cetak nota.,keluhan,llm
-TRN0534,GRP165,Kertas printer kasir macet terus menghambat antrean.,keluhan,llm
-TRN0535,GRP165,printer struk kasir rusak gabisa ngeprint nota,keluhan,llm
-TRN0536,GRP165,Printer nota kasir pareum teu tiasa nyitak struk.,keluhan,llm
-TRN0537,GRP166,Driver ojol lama sekali menjemput hingga makanan dingin.,keluhan,llm
-TRN0538,GRP166,Pesanan ojol dibatalkan sepihak setelah ayam dibungkus.,keluhan,llm
-TRN0539,GRP166,driver ojol ga dateng2 ayam keburu dingin,keluhan,llm
-TRN0540,GRP166,Driver ojek online lami pisan dongkapna kadaharan kaburu tiis.,keluhan,llm
-TRN0541,GRP167,Kardus boks ayam untuk take away habis total tidak bisa bungkus.,keluhan,llm
-TRN0542,GRP167,Kantong plastik kresek habis kasir kebingungan melayani pembeli.,keluhan,llm
-TRN0543,GRP167,dus boks take away abis total gawat,keluhan,llm
-TRN0544,GRP167,Kardus bungkusan seep teu tiasa ngalayanan take away.,keluhan,llm
-TRN0545,GRP168,Lampu pemanas warmer di etalase mati ayam goreng jadi cepat dingin.,keluhan,llm
-TRN0546,GRP168,Etalase ayam gelap lampu putus pelanggan tidak bisa lihat ayam.,keluhan,llm
-TRN0547,GRP168,lampu warmer etalase mati ayam jd dingin,keluhan,llm
-TRN0548,GRP168,Lampu penghangat dina etalase pareum hayam janten tiis.,keluhan,llm
-TRN0549,GRP169,Ayam goreng kloter pagi terlalu asin banyak pembeli yang komplain.,keluhan,llm
-TRN0550,GRP169,Bumbu marinasi ayam asin sekali sampai pelanggan protes.,keluhan,llm
-TRN0551,GRP169,ayam asin bgt pembeli pd komplen,keluhan,llm
-TRN0552,GRP169,Hayam goreng dinten ieu asin teuing seueur palanggan protés.,keluhan,llm
-TRN0553,GRP170,Potongan paha bawah dari supplier hari ini sangat kecil tidak layak.,keluhan,llm
-TRN0554,GRP170,Ayam paha bawah ukurannya kecil sekali pembeli merasa rugi.,keluhan,llm
-TRN0555,GRP170,paha bawah kecil bgt kayak ayam kampung,keluhan,llm
-TRN0556,GRP170,Potongan hayam paha handap alit pisan teu pantes didol.,keluhan,llm
-TRN0557,GRP171,Daging ayam bagian dalamnya hambar bumbu marinasi tidak meresap.,keluhan,llm
-TRN0558,GRP171,"Bumbu marinasi cuma terasa di kulit, daging ayamnya tawar.",keluhan,llm
-TRN0559,GRP171,bumbu ayam ga meresap hambar bgt,keluhan,llm
-TRN0560,GRP171,Bumbu henteu nyerep kana daging hayamna tawar.,keluhan,llm
-TRN0561,GRP172,Kulit ayam goreng tidak renyah dan cepat sekali lembek di etalase.,keluhan,llm
-TRN0562,GRP172,Ayam crispy baru digoreng setengah jam sudah alot tidak garing.,keluhan,llm
-TRN0563,GRP172,kulit ayam alot ga crispy pembeli kecewa,keluhan,llm
-TRN0564,GRP172,Kulit hayam henteu garing cepet leuleus dina etalase.,keluhan,llm
+TRN0374,GRP114,Priben carane nglayani pelanggan ning kasir?,tanya_sop,manual
+TRN0375,GRP115,Bagaimana prosedur penerimaan dan pemrosesan pesanan ojol?,tanya_sop,manual
+TRN0376,GRP115,Apa langkah kasir saat driver ojek online datang mengambil pesanan?,tanya_sop,manual
+TRN0377,GRP115,sop handle order ojol gmn,tanya_sop,manual
+TRN0378,GRP115,Kumaha prosedur nampi pesenan ti ojek online?,tanya_sop,manual
+TRN0379,GRP115,Priben carane nampa pesenan sing ojek online?,tanya_sop,manual
+TRN0380,GRP116,Bagaimana cara kasir memeriksa keaslian uang kertas tunai?,tanya_sop,llm
+TRN0381,GRP116,Apa SOP penanganan saat pembeli memberikan uang palsu di kasir?,tanya_sop,llm
+TRN0382,GRP116,sop cek uang palsu kasir gmn,tanya_sop,llm
+TRN0383,GRP116,Kumaha carana mariksa artos palsu di kasir?,tanya_sop,llm
+TRN0384,GRP116,Priben carane mariksa duit palsu ning kasir?,tanya_sop,manual
+TRN0385,GRP121,Bagaimana standar sanitasi dan cuci tangan sebelum mengolah makanan?,tanya_sop,llm
+TRN0386,GRP121,Apa prosedur kebersihan tangan untuk staf dapur dan kasir?,tanya_sop,llm
+TRN0387,GRP121,sop cuci tangan dapur gmn,tanya_sop,llm
+TRN0388,GRP121,Kumaha aturan ngumbah panangan sateuacan masak?,tanya_sop,llm
+TRN0389,GRP121,Priben carane wisuh tangan sing bener sedurunge masak?,tanya_sop,manual
+TRN0390,GRP122,Bagaimana takaran air dan beras untuk memasak nasi pulen di rice cooker?,tanya_sop,llm
+TRN0391,GRP122,Apa SOP memasak nasi putih toko agar tahan dan tidak cepat basi?,tanya_sop,llm
+TRN0392,GRP122,sop masak nasi toko takaran air gmn,tanya_sop,llm
+TRN0393,GRP122,Kumaha takaran cai kanggo ngaliwet sangu dina magic com?,tanya_sop,llm
+TRN0394,GRP122,Priben takaran banyu kanggo ngliwet sega ning rice cooker?,tanya_sop,manual
+TRN0395,GRP123,Bagaimana prosedur mengepel lantai dapur dengan disinfektan?,tanya_sop,llm
+TRN0396,GRP123,Apa aturan pembersihan meja stainless setelah shift dapur selesai?,tanya_sop,llm
+TRN0397,GRP123,sop pel lantai dapur gmn,tanya_sop,llm
+TRN0398,GRP123,Kumaha carana ngepel ubin dapur supados henteu leueur?,tanya_sop,llm
+TRN0399,GRP123,Priben carane ngepel jubin dapur supaya ora lunyu?,tanya_sop,manual
+TRN0400,GRP124,Bagaimana prosedur serah terima tugas saat pergantian shift kasir?,tanya_sop,llm
+TRN0401,GRP124,Apa saja checklist serah terima operasional antar shift?,tanya_sop,llm
+TRN0402,GRP124,sop serah terima shift kasir gmn,tanya_sop,llm
+TRN0403,GRP124,Kumaha prosedur gantos shift karyawan di toko?,tanya_sop,llm
+TRN0404,GRP124,Priben carane ganti shift kasir ning warung?,tanya_sop,manual
+TRN0405,GRP125,Bagaimana langkah-langkah marinasi ayam potong dengan bumbu basah?,tanya_sop,llm
+TRN0406,GRP125,Berapa lama ayam harus didiamkan saat proses marinasi?,tanya_sop,llm
+TRN0407,GRP125,sop marinasi ayam bumbu basah gmn,tanya_sop,llm
+TRN0408,GRP125,Kumaha tata cara ngabumbuan hayam supados nyerep?,tanya_sop,llm
+TRN0409,GRP125,Priben carane ngemarinasi ayam bumbu teles?,tanya_sop,manual
+TRN0410,GRP126,Bagaimana prosedur kasir menanggapi komplain pembeli secara langsung?,tanya_sop,llm
+TRN0411,GRP126,Apa langkah SOP penggantian makanan jika pembeli mengeluhkan ayam dingin?,tanya_sop,llm
+TRN0412,GRP126,sop respon komplain pembeli di toko gmn,tanya_sop,llm
+TRN0413,GRP126,Kumaha tata cara mayunan keluhan palanggan di kasir?,tanya_sop,llm
+TRN0414,GRP126,Priben carane ngadepi pelanggan sing komplain langsung?,tanya_sop,manual
+TRN0415,GRP127,sop saring minyak jelantah dapur gmn,tanya_sop,llm
+TRN0416,GRP127,Priben carane nyaring kotoran lenga goreng?,tanya_sop,manual
+TRN0417,GRP131,Sayap ayam di etalase banyak yang gosong dan tidak layak jual.,keluhan,manual
+TRN0418,GRP131,Ayam goreng kloter siang bagian dalamnya masih ada darah kurang matang.,keluhan,manual
+TRN0419,GRP131,ayam gorengnya gosong bnyk yg komplen,keluhan,manual
+TRN0420,GRP131,Hayam goreng dina etalase seueur anu tutung teuing.,keluhan,manual
+TRN0421,GRP131,Ayam goreng ning etalase akeh sing gosong ora payu.,keluhan,manual
+TRN0422,GRP132,Potongan paha bawah dari supplier hari ini sangat kecil tidak layak.,keluhan,llm
+TRN0423,GRP132,Ayam paha bawah ukurannya kecil sekali pembeli merasa rugi.,keluhan,llm
+TRN0424,GRP132,paha bawah kecil bgt kayak ayam kampung,keluhan,llm
+TRN0425,GRP132,Potongan hayam paha handap alit pisan teu pantes didol.,keluhan,llm
+TRN0426,GRP132,Potongan ayam paha ngisor cilik nemen ora pantes didol.,keluhan,manual
+TRN0427,GRP135,Lampu pemanas warmer di etalase mati ayam goreng jadi cepat dingin.,keluhan,llm
+TRN0428,GRP135,Etalase ayam gelap lampu putus pelanggan tidak bisa lihat ayam.,keluhan,llm
+TRN0429,GRP135,lampu warmer etalase mati ayam jd dingin,keluhan,llm
+TRN0430,GRP135,Lampu penghangat dina etalase pareum hayam janten tiis.,keluhan,llm
+TRN0431,GRP135,Lampu warmer ning etalase mati ayame dadi adem.,keluhan,manual
+TRN0432,GRP136,Stop kontak colokan dekat meja kasir berasap bau kabel gosong.,keluhan,llm
+TRN0433,GRP136,Kabel charger tablet kasir mengeluarkan percikan api berbahaya.,keluhan,llm
+TRN0434,GRP136,colokan kasir kebakar asep bau sangit,keluhan,llm
+TRN0435,GRP136,Colokan listrik kasir aya haseup bau kabel kabeuleum.,keluhan,llm
+TRN0436,GRP136,Colokan listrik kasir metu beluk mambu kabel gosong.,keluhan,manual
+TRN0437,GRP139,Ada kendala saat melakukan pencatatan transaksi.,keluhan,manual
+TRN0438,GRP139,Aplikasi POS sering lag dan transaksi tidak tersimpan.,keluhan,manual
+TRN0439,GRP139,aplikasi kasir error gabisa catat transaksi,keluhan,manual
+TRN0440,GRP139,Aplikasi kasir error teu tiasa nyimpen transaksi dinten ieu.,keluhan,manual
+TRN0441,GRP139,Aplikasi kasir macet ora kena nyatet transaksi pelanggan.,keluhan,manual
+TRN0442,GRP140,Pembayaran QRIS pelanggan sukses tapi tidak masuk ke mutasi kasir.,keluhan,manual
+TRN0443,GRP140,Banyak pelanggan komplain saldo QRIS terpotong tapi nota gagal.,keluhan,manual
+TRN0444,GRP140,qris bermasalah mulu duitnya ga masuk,keluhan,manual
+TRN0445,GRP140,Pembayaran QR aya masalah artos henteu lebet kana rekening.,keluhan,manual
+TRN0446,GRP140,QRIS error saldo pembeli wis kepotong tapi nota ora metu.,keluhan,manual
+TRN0447,GRP141,Printer struk kasir mati total tidak bisa cetak nota.,keluhan,llm
+TRN0448,GRP141,Kertas printer kasir macet terus menghambat antrean.,keluhan,llm
+TRN0449,GRP141,printer struk kasir rusak gabisa ngeprint nota,keluhan,llm
+TRN0450,GRP141,Printer nota kasir pareum teu tiasa nyitak struk.,keluhan,llm
+TRN0451,GRP141,Printer kasir macet ora kena nyetak nota struk.,keluhan,manual
+TRN0452,GRP142,Koneksi internet wifi toko terputus aplikasi POS tidak bisa sinkron.,keluhan,llm
+TRN0453,GRP142,Wifi mati total transaksi kasir harus dicatat manual di kertas.,keluhan,llm
+TRN0454,GRP142,wifi toko mati kasir offline gabisa qris,keluhan,llm
+TRN0455,GRP142,Jaringan internet pareum aplikasi kasir henteu jalan.,keluhan,llm
+TRN0456,GRP142,Wifi warung mati aplikasi kasir ora kena sinkron.,keluhan,manual
+TRN0457,GRP145,Stok nugget tidak sesuai dengan data sistem.,keluhan,manual
+TRN0458,GRP145,Nugget di gudang kurang banyak dari yang ada di catatan.,keluhan,manual
+TRN0459,GRP145,nugget gdg minus bnyk ga cocok,keluhan,manual
+TRN0460,GRP145,Nugget di gudang kirang seueur teu cocog sareng data.,keluhan,manual
+TRN0461,GRP145,Nugget ning gudang kurang akeh ora cocok karo data.,keluhan,manual
+TRN0462,GRP147,Ayam mentah dari supplier hari ini bau dan kualitasnya buruk.,keluhan,manual
+TRN0463,GRP147,Daging ayam yang dikirim supplier warnanya membiru tidak segar.,keluhan,manual
+TRN0464,GRP147,ayam supplier bau amis bgt jelek kualitasnya,keluhan,manual
+TRN0465,GRP147,Hayam ti supplier bauna hanyir teu seger pisan.,keluhan,manual
+TRN0466,GRP147,Ayam sing supplier mambune bacin ora seger babar blas.,keluhan,manual
+TRN0467,GRP148,Kardus boks ayam untuk take away habis total tidak bisa bungkus.,keluhan,llm
+TRN0468,GRP148,Kantong plastik kresek habis kasir kebingungan melayani pembeli.,keluhan,llm
+TRN0469,GRP148,dus boks take away abis total gawat,keluhan,llm
+TRN0470,GRP148,Kardus bungkusan seep teu tiasa ngalayanan take away.,keluhan,llm
+TRN0471,GRP148,Dus kardus take away entok kabeh ora kena mbungkus.,keluhan,manual
+TRN0472,GRP151,Nasi di rice cooker terlalu lembek dan cepat bau basi.,keluhan,llm
+TRN0473,GRP151,Pelanggan komplain nasi putihnya berbau apek.,keluhan,llm
+TRN0474,GRP151,nasi basi lembek ga bs dijual,keluhan,llm
+TRN0475,GRP151,Sangu dina magic com kirang sae bau haseum.,keluhan,llm
+TRN0476,GRP151,Sega ning rice cooker mambune mambu ora kena didol.,keluhan,llm
+TRN0477,GRP152,Es teh yang disajikan rasanya tawar banyak pembeli protes.,keluhan,llm
+TRN0478,GRP152,Racikan es teh manis hari ini kemanisan dan pekat sekali.,keluhan,llm
+TRN0479,GRP152,es teh tawar bgt pembeli pd komplen,keluhan,llm
+TRN0480,GRP152,Es teh dinten ieu anta pisan palanggan protes.,keluhan,llm
+TRN0481,GRP152,Es teh dina kien tawa nemen pelanggane komplain.,keluhan,manual
+TRN0482,GRP153,Perkedel buatan staf dapur hancur semua saat digoreng.,keluhan,llm
+TRN0483,GRP153,Adonan perkedel terlalu lembek tidak bisa dibentuk hancur.,keluhan,llm
+TRN0484,GRP153,perkedel ancur pas digoreng buang2 minyak,keluhan,llm
+TRN0485,GRP153,Perkedel ancur sadayana waktos digoreng dina wajan.,keluhan,llm
+TRN0486,GRP153,Perkedele ajur kabeh pas digoreng ning wajan.,keluhan,manual
+TRN0487,GRP154,Ayam goreng kloter pagi terlalu asin banyak pembeli yang komplain.,keluhan,llm
+TRN0488,GRP154,Bumbu marinasi ayam asin sekali sampai pelanggan protes.,keluhan,llm
+TRN0489,GRP154,ayam asin bgt pembeli pd komplen,keluhan,llm
+TRN0490,GRP154,Hayam goreng dinten ieu asin teuing seueur palanggan protés.,keluhan,llm
+TRN0491,GRP154,Ayam goreng kloter esuk asin nemen pembeline padha protes.,keluhan,manual
+TRN0492,GRP155,Daging ayam bagian dalamnya hambar bumbu marinasi tidak meresap.,keluhan,llm
+TRN0493,GRP155,"Bumbu marinasi cuma terasa di kulit, daging ayamnya tawar.",keluhan,llm
+TRN0494,GRP155,bumbu ayam ga meresap hambar bgt,keluhan,llm
+TRN0495,GRP155,Bumbu henteu nyerep kana daging hayamna tawar.,keluhan,llm
+TRN0496,GRP155,Bumbu ora nyerep ning jero daginge tawa.,keluhan,manual
+TRN0497,GRP156,Kulit ayam goreng tidak renyah dan cepat sekali lembek di etalase.,keluhan,llm
+TRN0498,GRP156,Ayam crispy baru digoreng setengah jam sudah alot tidak garing.,keluhan,llm
+TRN0499,GRP156,kulit ayam alot ga crispy pembeli kecewa,keluhan,llm
+TRN0500,GRP156,Kulit hayam henteu garing cepet leuleus dina etalase.,keluhan,llm
+TRN0501,GRP156,Kulit ayam ora renyah gampang lemes ning etalase.,keluhan,manual
+TRN0502,GRP157,Minyak di deep fryer cepat berbusa dan mengeluarkan asap hitam pekat.,keluhan,llm
+TRN0503,GRP157,Minyak goreng gosong dan berbau tengik merusak rasa ayam.,keluhan,llm
+TRN0504,GRP157,minyak fryer bau gosong asep ngebul bgt,keluhan,llm
+TRN0505,GRP157,Minyak ngagoreng bau hangit kedah digentos geura.,keluhan,llm
+TRN0506,GRP157,Lenga ning fryer cepet umbruk metukake beluk ireng.,keluhan,manual
+TRN0507,GRP158,"Kasir salah memberikan potongan ayam, minta dada dikasih paha.",keluhan,llm
+TRN0508,GRP158,Pembeli marah-marah karena pesanannya tertukar dengan orang lain.,keluhan,llm
+TRN0509,GRP158,kasir salah kasih potongan ayam pembeli ngamuk,keluhan,llm
+TRN0510,GRP158,Kasir lepat masihkeun potongan hayam palanggan bendu.,keluhan,llm
+TRN0511,GRP158,Kasir salah ngewani potongan ayam pembeline nesu.,keluhan,manual
+TRN0512,GRP161,Lantai dapur sangat licin staf hampir terpeleset bawa ayam goreng.,keluhan,llm
+TRN0513,GRP161,Tumpahan minyak di lantai dapur belum dipel berbahaya sekali.,keluhan,llm
+TRN0514,GRP161,lantai dapur licin bgt bahaya bwt staf,keluhan,llm
+TRN0515,GRP161,Ubin dapur leueur pisan aya tumpahan minyak bahaya.,keluhan,llm
+TRN0516,GRP161,Jubin dapur lunyu nemen kena tumpahan lenga bahaya.,keluhan,manual
+TRN0517,GRP162,Wastafel cuci tangan mampet air kotor meluap ke lantai toko.,keluhan,llm
+TRN0518,GRP162,Saluran pembuangan tempat cuci piring tersumbat lemak membeku.,keluhan,llm
+TRN0519,GRP162,wastafel mampet air banjir kemana2,keluhan,llm
+TRN0520,GRP162,Tempat ngumbah panangan mampet caina mudal ka ubin.,keluhan,llm
+TRN0521,GRP162,Wastafel buntu banyune bludak ning jubin toko.,keluhan,manual
+TRN0522,GRP163,Kran air di toilet mati pelanggan tidak bisa membersihkan tangan.,keluhan,llm
+TRN0523,GRP163,Toilet toko berbau pesing dan tidak ada air mengalir.,keluhan,llm
+TRN0524,GRP163,toilet kotor air mati pembeli komplain,keluhan,llm
+TRN0525,GRP163,Cai di jamban pareum teu ngocor pisan bau.,keluhan,llm
+TRN0526,GRP163,Banyu ning jeding mati ora ngocor mambu pesing.,keluhan,manual
