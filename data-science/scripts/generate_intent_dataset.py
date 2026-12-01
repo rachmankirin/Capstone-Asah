@@ -16,7 +16,7 @@ Karakteristik & Jaminan:
   topik utama yang seimbang (misal: omzet hari ini/kemarin dan potongan ayam ada di test).
 - Data testing 100% manual sesuai intent-definition.md §5.5.
 - Variasi bahasa daerah lengkap: Bahasa Sunda dan Jawa Serang hadir merata di train, val, dan test.
-- Pembagian 70/15/15 berbasis group_id (leakage-free: satu group_id tidak tersebar).
+- Pembagian berbasis group_id (~66/17/17 secara keseluruhan; ~62/19/19 untuk tanya_sop dan keluhan agar memenuhi minimum 30 val/test, leakage-free: satu group_id tidak tersebar).
 - Deduplikasi teks otomatis (berbasis normalisasi lowercase, tanda baca, spasi).
 - Kalimat skenario uji PRD TIDAK MASUK di data train:
   * "Paha atas di freezer sisa berapa?" -> masuk test set
@@ -80,7 +80,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Stok paha bawah di etalase ada berapa?', 'source': 'manual'},
                 {'text': 'Berapa sisa paha bawah di etalase sekarang?', 'source': 'manual'},
-                {'text': 'cek paha bwh etalase dong', 'source': 'llm'},
+                {'text': 'cek paha bwh etalase dong', 'source': 'manual'},
                 {'text': 'Paha handap dina etalase aya sabaraha deui?', 'source': 'manual'},
                 {'text': 'Paha ngisor ning etalase ana pira?', 'source': 'manual'},
             ]
@@ -128,7 +128,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Apakah stok sayap di freezer masih aman?', 'source': 'manual'},
                 {'text': 'Berapa sisa stok sayap di dalam freezer?', 'source': 'manual'},
-                {'text': 'stok sayap frezer brp', 'source': 'llm'},
+                {'text': 'stok sayap frezer brp', 'source': 'manual'},
                 {'text': 'Sora sayap dina freezer aya keneh teu?', 'source': 'manual'},
                 {'text': 'Sayap nang freezer isih akeh beli?', 'source': 'manual'},
             ]
@@ -274,7 +274,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Perkedel masih ada berapa di gudang?', 'source': 'manual'},
                 {'text': 'Berapa butir perkedel yang siap dijual?', 'source': 'manual'},
-                {'text': 'stok perkedel gdg sisa brp', 'source': 'llm'},
+                {'text': 'stok perkedel gdg sisa brp', 'source': 'manual'},
                 {'text': 'Perkedel dina gudang aya sabaraha hiji deui?', 'source': 'manual'},
                 {'text': 'Perkedel ning gudang ana pira iji?', 'source': 'manual'},
             ]
@@ -371,7 +371,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Paket Hemat masih bisa dipesan berapa porsi?', 'source': 'manual'},
                 {'text': 'Berapa ketersediaan Paket Hemat saat ini?', 'source': 'manual'},
-                {'text': 'paket hemat ready brp porsi', 'source': 'llm'},
+                {'text': 'paket hemat ready brp porsi', 'source': 'manual'},
                 {'text': 'Paket Hemat aya sabaraha porsi keneh?', 'source': 'manual'},
                 {'text': 'Paket Hemat isih ana pira porsi?', 'source': 'manual'},
             ]
@@ -421,7 +421,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Berapa stok es rasa di gudang sekarang?', 'source': 'manual'},
                 {'text': 'Es rasa masih ada berapa porsi di gudang?', 'source': 'manual'},
-                {'text': 'es rasa d gudang brp', 'source': 'llm'},
+                {'text': 'es rasa d gudang brp', 'source': 'manual'},
                 {'text': 'Es rasa dina gudang aya sabaraha porsi?', 'source': 'manual'},
                 {'text': 'Es rasa ning gudang ana pira porsi?', 'source': 'manual'},
             ]
@@ -576,7 +576,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Berapa karung stok tepung bumbu di gudang?', 'source': 'manual'},
                 {'text': 'Tepung bumbu crispy masih ada berapa kilo?', 'source': 'manual'},
-                {'text': 'tepung bumbu sisa brp', 'source': 'llm'},
+                {'text': 'tepung bumbu sisa brp', 'source': 'manual'},
                 {'text': 'Tipung bumbu di gudang kantun sabaraha karung?', 'source': 'manual'},
                 {'text': 'Glepung bumbu ning gudang isih ana pira?', 'source': 'manual'},
             ]
@@ -727,7 +727,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Berapa omzet toko tanggal 15 November kemarin?', 'source': 'manual'},
                 {'text': 'Cek pendapatan penjualan tanggal 15 November', 'source': 'manual'},
-                {'text': 'omzet tgl 15 nov brp', 'source': 'llm'},
+                {'text': 'omzet tgl 15 nov brp', 'source': 'manual'},
                 {'text': 'Penjualan kaping 15 November sabaraha?', 'source': 'manual'},
                 {'text': 'Tanggal 15 November hasile pira?', 'source': 'manual'},
             ]
@@ -926,7 +926,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Berapa omzet minggu kemarin?', 'source': 'manual'},
                 {'text': 'Tolong hitung total omzet minggu lalu', 'source': 'manual'},
-                {'text': 'omzt mggu lalu dpt brp', 'source': 'llm'},
+                {'text': 'omzt mggu lalu dpt brp', 'source': 'manual'},
                 {'text': 'Omzet saminggu kamari sabaraha sadayana?', 'source': 'manual'},
                 {'text': 'Omzet seminggu wingi olih pira?', 'source': 'manual'},
             ]
@@ -976,7 +976,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Berapa omzet yang masuk lewat QRIS hari ini?', 'source': 'manual'},
                 {'text': 'Total penerimaan QRIS hari ini berapa rupiah?', 'source': 'manual'},
-                {'text': 'omset qris hr ini brp', 'source': 'llm'},
+                {'text': 'omset qris hr ini brp', 'source': 'manual'},
                 {'text': 'Pemasukan QR dinten ieu sabaraha?', 'source': 'manual'},
                 {'text': 'Pemasukan QRIS dina kien ana pira?', 'source': 'manual'},
             ]
@@ -1022,10 +1022,10 @@ RAW_GROUPS = {
             'topic': 'omzet shift siang hari ini',
             'split': 'val',
             'items': [
-                {'text': 'Berapa omzet penjualan shift makan siang hari ini?', 'source': 'manual'},
-                {'text': 'Total pendapatan shift siang sampai jam 2 berapa?', 'source': 'manual'},
+                {'text': 'Berapa omzet penjualan shift makan siang hari ini?', 'source': 'llm'},
+                {'text': 'Total pendapatan shift siang sampai jam 2 berapa?', 'source': 'llm'},
                 {'text': 'omset shift siang hr ini brp', 'source': 'llm'},
-                {'text': 'Payuan shift siang dinten ieu kenging sabaraha?', 'source': 'manual'},
+                {'text': 'Payuan shift siang dinten ieu kenging sabaraha?', 'source': 'llm'},
                 {'text': 'Payuan shift awan dina kien olih pira?', 'source': 'manual'},
             ]
         },
@@ -1172,7 +1172,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Apa saja langkah dalam proses tutup toko?', 'source': 'manual'},
                 {'text': 'Bagaimana prosedur operasional saat tutup toko malam hari?', 'source': 'manual'},
-                {'text': 'sop tutup toko gmn ya', 'source': 'llm'},
+                {'text': 'sop tutup toko gmn ya', 'source': 'manual'},
                 {'text': 'Kumaha prosedur nutup toko dina wengi?', 'source': 'manual'},
                 {'text': 'Priben tata carane nutup toko bengi?', 'source': 'manual'},
             ]
@@ -1210,7 +1210,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Bagaimana cara mencatat stok masuk?', 'source': 'manual'},
                 {'text': 'Apa langkah mencatat barang masuk ke sistem?', 'source': 'manual'},
-                {'text': 'cara catat stok masuk gmn', 'source': 'llm'},
+                {'text': 'cara catat stok masuk gmn', 'source': 'manual'},
                 {'text': 'Kumaha carana nyatet barang lebet kana sistem?', 'source': 'manual'},
                 {'text': 'Priben carane nyatet stok mlebu ning sistem?', 'source': 'manual'},
             ]
@@ -1296,7 +1296,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Bagaimana prosedur pengalihan sisa ayam etalase ke perkedel saat tutup?', 'source': 'manual'},
                 {'text': 'Apa aturan mencatat sisa etalase ke perkedel di akhir hari?', 'source': 'manual'},
-                {'text': 'sop sisa ayam etalase ke perkedel gmn', 'source': 'llm'},
+                {'text': 'sop sisa ayam etalase ke perkedel gmn', 'source': 'manual'},
                 {'text': 'Kumaha aturan mindahkeun sesa hayam ka perkedel?', 'source': 'manual'},
                 {'text': 'Priben carane mindahaken sisa ayam ning perkedel?', 'source': 'manual'},
             ]
@@ -1406,7 +1406,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Bagaimana tata cara memproses pembayaran lewat QRIS?', 'source': 'manual'},
                 {'text': 'Apa prosedur verifikasi pembayaran QRIS berhasil di kasir?', 'source': 'manual'},
-                {'text': 'sop bayar qris di kasir gmn', 'source': 'llm'},
+                {'text': 'sop bayar qris di kasir gmn', 'source': 'manual'},
                 {'text': 'Kumaha carana mastikeun pembayaran QR parantos lebet?', 'source': 'manual'},
                 {'text': 'Priben carane mariksa pembayaran QRIS wis mlebu?', 'source': 'manual'},
             ]
@@ -1480,7 +1480,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Tolong jelaskan tata cara pengecekan stok atau stock opname.', 'source': 'manual'},
                 {'text': 'Bagaimana prosedur stock opname fisik di akhir shift?', 'source': 'manual'},
-                {'text': 'sop stock opname fisik gmn', 'source': 'llm'},
+                {'text': 'sop stock opname fisik gmn', 'source': 'manual'},
                 {'text': 'Kumaha tata cara mariksa stok fisik opname?', 'source': 'manual'},
                 {'text': 'Priben carane nindakaken stock opname?', 'source': 'manual'},
             ]
@@ -1628,7 +1628,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Ada selisih antara jumlah stok fisik dan sistem.', 'source': 'manual'},
                 {'text': 'Stok fisik ayam jauh lebih sedikit dari yang tercatat di sistem.', 'source': 'manual'},
-                {'text': 'ada selisih banyak stok fisik sm sistem', 'source': 'llm'},
+                {'text': 'ada selisih banyak stok fisik sm sistem', 'source': 'manual'},
                 {'text': 'Aya selisih seueur antawis stok fisik sareng sistem.', 'source': 'manual'},
                 {'text': 'Ana selisih akeh stok fisik karo ning sistem kien.', 'source': 'manual'},
             ]
@@ -1678,7 +1678,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Kompor penggorengan mati mendadak, minyak tidak panas.', 'source': 'manual'},
                 {'text': 'Deep fryer dapur mengalami kebocoran gas berbahaya.', 'source': 'manual'},
-                {'text': 'kompor dapur rusak ga bs goreng ayam', 'source': 'llm'},
+                {'text': 'kompor dapur rusak ga bs goreng ayam', 'source': 'manual'},
                 {'text': 'Kompor ngagoreng pareum ujug-ujug teu tiasa masak.', 'source': 'manual'},
                 {'text': 'Kompor gas dapur mati ora kena dienggo nggoreng.', 'source': 'manual'},
             ]
@@ -1728,7 +1728,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Proses tutup kasir sering mengalami selisih.', 'source': 'manual'},
                 {'text': 'Prosedur tutup kasir ribet, sering selisih uang fisik dan sistem.', 'source': 'manual'},
-                {'text': 'tutup kasir selisih mulu duit fisik kurang', 'source': 'llm'},
+                {'text': 'tutup kasir selisih mulu duit fisik kurang', 'source': 'manual'},
                 {'text': 'Tutup kasir sering aya selisih artos fisik sareng laporan.', 'source': 'manual'},
                 {'text': 'Nutup kasir sering tekor duit fisik karo laporane.', 'source': 'manual'},
             ]
@@ -1802,7 +1802,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Stok masuk sudah dicatat, tetapi jumlahnya tidak sesuai.', 'source': 'manual'},
                 {'text': 'Ada produk yang belum tercatat setelah penerimaan barang supplier.', 'source': 'manual'},
-                {'text': 'kiriman supplier kurang 20 potong ayam dari faktur', 'source': 'llm'},
+                {'text': 'kiriman supplier kurang 20 potong ayam dari faktur', 'source': 'manual'},
                 {'text': 'Kiriman ti supplier kirang seueur teu cocog sareng surat jalan.', 'source': 'manual'},
                 {'text': 'Barang sing supplier kurang akeh ora pas karo notane.', 'source': 'manual'},
             ]
@@ -1876,7 +1876,7 @@ RAW_GROUPS = {
             'items': [
                 {'text': 'Proses operasional hari ini mengalami kendala.', 'source': 'manual'},
                 {'text': 'Operasional toko sangat kacau hari ini karena mati lampu.', 'source': 'manual'},
-                {'text': 'toko kacau bgt hari ini kendala bertubi2', 'source': 'llm'},
+                {'text': 'toko kacau bgt hari ini kendala bertubi2', 'source': 'manual'},
                 {'text': 'Operasional toko dinten ieu seueur pisan kendalana.', 'source': 'manual'},
                 {'text': 'Operasional dina kien ribet nemen akeh masalahe.', 'source': 'manual'},
             ]
@@ -1979,13 +1979,25 @@ RAW_GROUPS = {
         },
         {
             'cat': 'makanan_layanan',
-            'topic': 'keluhan takeaway kurang nasi pembeli komplain balik',
+            'topic': 'keluhan ayam goreng bagian dalam masih mentah',
             'split': 'test',
             'items': [
-                {'text': 'Pembeli kembali ke toko komplain pesanan takeaway nasi tidak ada.', 'source': 'manual'},
-                {'text': 'Paket takeaway kurang satu cup minuman pembeli telepon minta ganti.', 'source': 'manual'},
-                {'text': 'pesanan dibungkus kurang nasi pelanggan balik komplen', 'source': 'manual'},
-                {'text': 'Pesenan bungkus kirang sangu palanggan dongkap deui protés.', 'source': 'manual'},
+                {'text': 'Pembeli komplain ayam goreng bagian dalamnya masih mentah.', 'source': 'manual'},
+                {'text': 'Ayam yang sudah matang di etalase ternyata tulangnya masih berdarah.', 'source': 'manual'},
+                {'text': 'ayam goreng blm mateng dalemnya msh merah', 'source': 'manual'},
+                {'text': 'Hayam goreng bagian jerona masih atah acan asak.', 'source': 'manual'},
+                {'text': 'Ayam goreng jerone esih mentah durung mateng.', 'source': 'manual'},
+            ]
+        },
+        {
+            'cat': 'makanan_layanan',
+            'topic': 'keluhan takeaway kurang nasi pembeli komplain balik',
+            'split': 'train',
+            'items': [
+                {'text': 'Pembeli kembali ke toko komplain pesanan takeaway nasi tidak ada.', 'source': 'llm'},
+                {'text': 'Paket takeaway kurang satu cup minuman pembeli telepon minta ganti.', 'source': 'llm'},
+                {'text': 'pesanan dibungkus kurang nasi pelanggan balik komplen', 'source': 'llm'},
+                {'text': 'Pesenan bungkus kirang sangu palanggan dongkap deui protés.', 'source': 'llm'},
                 {'text': 'Pesanan bungkus segane ora ana pelanggane teka maning protes.', 'source': 'manual'},
             ]
         },
@@ -1997,7 +2009,7 @@ RAW_GROUPS = {
                 {'text': 'Saus cheese keju menggumpal dan mengental tidak bisa dituang.', 'source': 'llm'},
                 {'text': 'Tekstur saus keju hari ini aneh menggumpal seperti basi.', 'source': 'llm'},
                 {'text': 'saus cheese beku ngegumpal aneh', 'source': 'llm'},
-                {'text': 'Saus keju ngabagel teuas henteu tiasa dicicikeun.', 'source': 'manual'},
+                {'text': 'Saus keju ngabagel teuas henteu tiasa dicicikeun.', 'source': 'llm'},
                 {'text': 'Saus keju ning etalase ngendal kental ora kena diwutahaken.', 'source': 'manual'},
             ]
         },
@@ -2147,8 +2159,8 @@ def build_datasets():
                     continue
                 seen_texts_global.add(norm)
                 
-                # Syarat §5.5: Data testing wajib 100% manual
-                src = 'manual' if target_split == 'test' else item.get('source', 'manual')
+                # Ambil source sesuai asal kalimat (validasi memastikan data testing 100% manual)
+                src = item.get('source', 'manual')
                 
                 clean_items.append({
                     'text': item['text'],

@@ -510,18 +510,23 @@ TRN0508,GRP158,Pembeli marah-marah karena pesanannya tertukar dengan orang lain.
 TRN0509,GRP158,kasir salah kasih potongan ayam pembeli ngamuk,keluhan,llm
 TRN0510,GRP158,Kasir lepat masihkeun potongan hayam palanggan bendu.,keluhan,llm
 TRN0511,GRP158,Kasir salah ngewani potongan ayam pembeline nesu.,keluhan,manual
-TRN0512,GRP161,Lantai dapur sangat licin staf hampir terpeleset bawa ayam goreng.,keluhan,llm
-TRN0513,GRP161,Tumpahan minyak di lantai dapur belum dipel berbahaya sekali.,keluhan,llm
-TRN0514,GRP161,lantai dapur licin bgt bahaya bwt staf,keluhan,llm
-TRN0515,GRP161,Ubin dapur leueur pisan aya tumpahan minyak bahaya.,keluhan,llm
-TRN0516,GRP161,Jubin dapur lunyu nemen kena tumpahan lenga bahaya.,keluhan,manual
-TRN0517,GRP162,Wastafel cuci tangan mampet air kotor meluap ke lantai toko.,keluhan,llm
-TRN0518,GRP162,Saluran pembuangan tempat cuci piring tersumbat lemak membeku.,keluhan,llm
-TRN0519,GRP162,wastafel mampet air banjir kemana2,keluhan,llm
-TRN0520,GRP162,Tempat ngumbah panangan mampet caina mudal ka ubin.,keluhan,llm
-TRN0521,GRP162,Wastafel buntu banyune bludak ning jubin toko.,keluhan,manual
-TRN0522,GRP163,Kran air di toilet mati pelanggan tidak bisa membersihkan tangan.,keluhan,llm
-TRN0523,GRP163,Toilet toko berbau pesing dan tidak ada air mengalir.,keluhan,llm
-TRN0524,GRP163,toilet kotor air mati pembeli komplain,keluhan,llm
-TRN0525,GRP163,Cai di jamban pareum teu ngocor pisan bau.,keluhan,llm
-TRN0526,GRP163,Banyu ning jeding mati ora ngocor mambu pesing.,keluhan,manual
+TRN0512,GRP160,Pembeli kembali ke toko komplain pesanan takeaway nasi tidak ada.,keluhan,llm
+TRN0513,GRP160,Paket takeaway kurang satu cup minuman pembeli telepon minta ganti.,keluhan,llm
+TRN0514,GRP160,pesanan dibungkus kurang nasi pelanggan balik komplen,keluhan,llm
+TRN0515,GRP160,Pesenan bungkus kirang sangu palanggan dongkap deui protés.,keluhan,llm
+TRN0516,GRP160,Pesanan bungkus segane ora ana pelanggane teka maning protes.,keluhan,manual
+TRN0517,GRP162,Lantai dapur sangat licin staf hampir terpeleset bawa ayam goreng.,keluhan,llm
+TRN0518,GRP162,Tumpahan minyak di lantai dapur belum dipel berbahaya sekali.,keluhan,llm
+TRN0519,GRP162,lantai dapur licin bgt bahaya bwt staf,keluhan,llm
+TRN0520,GRP162,Ubin dapur leueur pisan aya tumpahan minyak bahaya.,keluhan,llm
+TRN0521,GRP162,Jubin dapur lunyu nemen kena tumpahan lenga bahaya.,keluhan,manual
+TRN0522,GRP163,Wastafel cuci tangan mampet air kotor meluap ke lantai toko.,keluhan,llm
+TRN0523,GRP163,Saluran pembuangan tempat cuci piring tersumbat lemak membeku.,keluhan,llm
+TRN0524,GRP163,wastafel mampet air banjir kemana2,keluhan,llm
+TRN0525,GRP163,Tempat ngumbah panangan mampet caina mudal ka ubin.,keluhan,llm
+TRN0526,GRP163,Wastafel buntu banyune bludak ning jubin toko.,keluhan,manual
+TRN0527,GRP164,Kran air di toilet mati pelanggan tidak bisa membersihkan tangan.,keluhan,llm
+TRN0528,GRP164,Toilet toko berbau pesing dan tidak ada air mengalir.,keluhan,llm
+TRN0529,GRP164,toilet kotor air mati pembeli komplain,keluhan,llm
+TRN0530,GRP164,Cai di jamban pareum teu ngocor pisan bau.,keluhan,llm
+TRN0531,GRP164,Banyu ning jeding mati ora ngocor mambu pesing.,keluhan,manual
