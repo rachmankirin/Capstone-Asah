@@ -416,117 +416,116 @@ TRN0414,GRP126,Priben carane ngadepi pelanggan sing komplain langsung?,tanya_sop
 TRN0415,GRP127,sop saring minyak jelantah dapur gmn,tanya_sop,llm
 TRN0416,GRP127,Priben carane nyaring kotoran lenga goreng?,tanya_sop,manual
 TRN0417,GRP131,Sayap ayam di etalase banyak yang gosong dan tidak layak jual.,keluhan,manual
-TRN0418,GRP131,Ayam goreng kloter siang bagian dalamnya masih ada darah kurang matang.,keluhan,manual
-TRN0419,GRP131,ayam gorengnya gosong bnyk yg komplen,keluhan,manual
-TRN0420,GRP131,Hayam goreng dina etalase seueur anu tutung teuing.,keluhan,manual
-TRN0421,GRP131,Ayam goreng ning etalase akeh sing gosong ora payu.,keluhan,manual
-TRN0422,GRP132,Potongan paha bawah dari supplier hari ini sangat kecil tidak layak.,keluhan,llm
-TRN0423,GRP132,Ayam paha bawah ukurannya kecil sekali pembeli merasa rugi.,keluhan,llm
-TRN0424,GRP132,paha bawah kecil bgt kayak ayam kampung,keluhan,llm
-TRN0425,GRP132,Potongan hayam paha handap alit pisan teu pantes didol.,keluhan,llm
-TRN0426,GRP132,Potongan ayam paha ngisor cilik nemen ora pantes didol.,keluhan,manual
-TRN0427,GRP135,Lampu pemanas warmer di etalase mati ayam goreng jadi cepat dingin.,keluhan,llm
-TRN0428,GRP135,Etalase ayam gelap lampu putus pelanggan tidak bisa lihat ayam.,keluhan,llm
-TRN0429,GRP135,lampu warmer etalase mati ayam jd dingin,keluhan,llm
-TRN0430,GRP135,Lampu penghangat dina etalase pareum hayam janten tiis.,keluhan,llm
-TRN0431,GRP135,Lampu warmer ning etalase mati ayame dadi adem.,keluhan,manual
-TRN0432,GRP136,Stop kontak colokan dekat meja kasir berasap bau kabel gosong.,keluhan,llm
-TRN0433,GRP136,Kabel charger tablet kasir mengeluarkan percikan api berbahaya.,keluhan,llm
-TRN0434,GRP136,colokan kasir kebakar asep bau sangit,keluhan,llm
-TRN0435,GRP136,Colokan listrik kasir aya haseup bau kabel kabeuleum.,keluhan,llm
-TRN0436,GRP136,Colokan listrik kasir metu beluk mambu kabel gosong.,keluhan,manual
-TRN0437,GRP139,Ada kendala saat melakukan pencatatan transaksi.,keluhan,manual
-TRN0438,GRP139,Aplikasi POS sering lag dan transaksi tidak tersimpan.,keluhan,manual
-TRN0439,GRP139,aplikasi kasir error gabisa catat transaksi,keluhan,manual
-TRN0440,GRP139,Aplikasi kasir error teu tiasa nyimpen transaksi dinten ieu.,keluhan,manual
-TRN0441,GRP139,Aplikasi kasir macet ora kena nyatet transaksi pelanggan.,keluhan,manual
-TRN0442,GRP140,Pembayaran QRIS pelanggan sukses tapi tidak masuk ke mutasi kasir.,keluhan,manual
-TRN0443,GRP140,Banyak pelanggan komplain saldo QRIS terpotong tapi nota gagal.,keluhan,manual
-TRN0444,GRP140,qris bermasalah mulu duitnya ga masuk,keluhan,manual
-TRN0445,GRP140,Pembayaran QR aya masalah artos henteu lebet kana rekening.,keluhan,manual
-TRN0446,GRP140,QRIS error saldo pembeli wis kepotong tapi nota ora metu.,keluhan,manual
-TRN0447,GRP141,Printer struk kasir mati total tidak bisa cetak nota.,keluhan,llm
-TRN0448,GRP141,Kertas printer kasir macet terus menghambat antrean.,keluhan,llm
-TRN0449,GRP141,printer struk kasir rusak gabisa ngeprint nota,keluhan,llm
-TRN0450,GRP141,Printer nota kasir pareum teu tiasa nyitak struk.,keluhan,llm
-TRN0451,GRP141,Printer kasir macet ora kena nyetak nota struk.,keluhan,manual
-TRN0452,GRP142,Koneksi internet wifi toko terputus aplikasi POS tidak bisa sinkron.,keluhan,llm
-TRN0453,GRP142,Wifi mati total transaksi kasir harus dicatat manual di kertas.,keluhan,llm
-TRN0454,GRP142,wifi toko mati kasir offline gabisa qris,keluhan,llm
-TRN0455,GRP142,Jaringan internet pareum aplikasi kasir henteu jalan.,keluhan,llm
-TRN0456,GRP142,Wifi warung mati aplikasi kasir ora kena sinkron.,keluhan,manual
-TRN0457,GRP145,Stok nugget tidak sesuai dengan data sistem.,keluhan,manual
-TRN0458,GRP145,Nugget di gudang kurang banyak dari yang ada di catatan.,keluhan,manual
-TRN0459,GRP145,nugget gdg minus bnyk ga cocok,keluhan,manual
-TRN0460,GRP145,Nugget di gudang kirang seueur teu cocog sareng data.,keluhan,manual
-TRN0461,GRP145,Nugget ning gudang kurang akeh ora cocok karo data.,keluhan,manual
-TRN0462,GRP147,Ayam mentah dari supplier hari ini bau dan kualitasnya buruk.,keluhan,manual
-TRN0463,GRP147,Daging ayam yang dikirim supplier warnanya membiru tidak segar.,keluhan,manual
-TRN0464,GRP147,ayam supplier bau amis bgt jelek kualitasnya,keluhan,manual
-TRN0465,GRP147,Hayam ti supplier bauna hanyir teu seger pisan.,keluhan,manual
-TRN0466,GRP147,Ayam sing supplier mambune bacin ora seger babar blas.,keluhan,manual
-TRN0467,GRP148,Kardus boks ayam untuk take away habis total tidak bisa bungkus.,keluhan,llm
-TRN0468,GRP148,Kantong plastik kresek habis kasir kebingungan melayani pembeli.,keluhan,llm
-TRN0469,GRP148,dus boks take away abis total gawat,keluhan,llm
-TRN0470,GRP148,Kardus bungkusan seep teu tiasa ngalayanan take away.,keluhan,llm
-TRN0471,GRP148,Dus kardus take away entok kabeh ora kena mbungkus.,keluhan,manual
-TRN0472,GRP151,Nasi di rice cooker terlalu lembek dan cepat bau basi.,keluhan,llm
-TRN0473,GRP151,Pelanggan komplain nasi putihnya berbau apek.,keluhan,llm
-TRN0474,GRP151,nasi basi lembek ga bs dijual,keluhan,llm
-TRN0475,GRP151,Sangu dina magic com kirang sae bau haseum.,keluhan,llm
-TRN0476,GRP151,Sega ning rice cooker mambune mambu ora kena didol.,keluhan,llm
-TRN0477,GRP152,Es teh yang disajikan rasanya tawar banyak pembeli protes.,keluhan,llm
-TRN0478,GRP152,Racikan es teh manis hari ini kemanisan dan pekat sekali.,keluhan,llm
-TRN0479,GRP152,es teh tawar bgt pembeli pd komplen,keluhan,llm
-TRN0480,GRP152,Es teh dinten ieu anta pisan palanggan protes.,keluhan,llm
-TRN0481,GRP152,Es teh dina kien tawa nemen pelanggane komplain.,keluhan,manual
-TRN0482,GRP153,Perkedel buatan staf dapur hancur semua saat digoreng.,keluhan,llm
-TRN0483,GRP153,Adonan perkedel terlalu lembek tidak bisa dibentuk hancur.,keluhan,llm
-TRN0484,GRP153,perkedel ancur pas digoreng buang2 minyak,keluhan,llm
-TRN0485,GRP153,Perkedel ancur sadayana waktos digoreng dina wajan.,keluhan,llm
-TRN0486,GRP153,Perkedele ajur kabeh pas digoreng ning wajan.,keluhan,manual
-TRN0487,GRP154,Ayam goreng kloter pagi terlalu asin banyak pembeli yang komplain.,keluhan,llm
-TRN0488,GRP154,Bumbu marinasi ayam asin sekali sampai pelanggan protes.,keluhan,llm
-TRN0489,GRP154,ayam asin bgt pembeli pd komplen,keluhan,llm
-TRN0490,GRP154,Hayam goreng dinten ieu asin teuing seueur palanggan protés.,keluhan,llm
-TRN0491,GRP154,Ayam goreng kloter esuk asin nemen pembeline padha protes.,keluhan,manual
-TRN0492,GRP155,Daging ayam bagian dalamnya hambar bumbu marinasi tidak meresap.,keluhan,llm
-TRN0493,GRP155,"Bumbu marinasi cuma terasa di kulit, daging ayamnya tawar.",keluhan,llm
-TRN0494,GRP155,bumbu ayam ga meresap hambar bgt,keluhan,llm
-TRN0495,GRP155,Bumbu henteu nyerep kana daging hayamna tawar.,keluhan,llm
-TRN0496,GRP155,Bumbu ora nyerep ning jero daginge tawa.,keluhan,manual
-TRN0497,GRP156,Kulit ayam goreng tidak renyah dan cepat sekali lembek di etalase.,keluhan,llm
-TRN0498,GRP156,Ayam crispy baru digoreng setengah jam sudah alot tidak garing.,keluhan,llm
-TRN0499,GRP156,kulit ayam alot ga crispy pembeli kecewa,keluhan,llm
-TRN0500,GRP156,Kulit hayam henteu garing cepet leuleus dina etalase.,keluhan,llm
-TRN0501,GRP156,Kulit ayam ora renyah gampang lemes ning etalase.,keluhan,manual
-TRN0502,GRP157,Minyak di deep fryer cepat berbusa dan mengeluarkan asap hitam pekat.,keluhan,llm
-TRN0503,GRP157,Minyak goreng gosong dan berbau tengik merusak rasa ayam.,keluhan,llm
-TRN0504,GRP157,minyak fryer bau gosong asep ngebul bgt,keluhan,llm
-TRN0505,GRP157,Minyak ngagoreng bau hangit kedah digentos geura.,keluhan,llm
-TRN0506,GRP157,Lenga ning fryer cepet umbruk metukake beluk ireng.,keluhan,manual
-TRN0507,GRP158,"Kasir salah memberikan potongan ayam, minta dada dikasih paha.",keluhan,llm
-TRN0508,GRP158,Pembeli marah-marah karena pesanannya tertukar dengan orang lain.,keluhan,llm
-TRN0509,GRP158,kasir salah kasih potongan ayam pembeli ngamuk,keluhan,llm
-TRN0510,GRP158,Kasir lepat masihkeun potongan hayam palanggan bendu.,keluhan,llm
-TRN0511,GRP158,Kasir salah ngewani potongan ayam pembeline nesu.,keluhan,manual
-TRN0512,GRP160,Pembeli kembali ke toko komplain pesanan takeaway nasi tidak ada.,keluhan,llm
-TRN0513,GRP160,Paket takeaway kurang satu cup minuman pembeli telepon minta ganti.,keluhan,llm
-TRN0514,GRP160,pesanan dibungkus kurang nasi pelanggan balik komplen,keluhan,llm
-TRN0515,GRP160,Pesenan bungkus kirang sangu palanggan dongkap deui protés.,keluhan,llm
-TRN0516,GRP160,Pesanan bungkus segane ora ana pelanggane teka maning protes.,keluhan,manual
-TRN0517,GRP162,Lantai dapur sangat licin staf hampir terpeleset bawa ayam goreng.,keluhan,llm
-TRN0518,GRP162,Tumpahan minyak di lantai dapur belum dipel berbahaya sekali.,keluhan,llm
-TRN0519,GRP162,lantai dapur licin bgt bahaya bwt staf,keluhan,llm
-TRN0520,GRP162,Ubin dapur leueur pisan aya tumpahan minyak bahaya.,keluhan,llm
-TRN0521,GRP162,Jubin dapur lunyu nemen kena tumpahan lenga bahaya.,keluhan,manual
-TRN0522,GRP163,Wastafel cuci tangan mampet air kotor meluap ke lantai toko.,keluhan,llm
-TRN0523,GRP163,Saluran pembuangan tempat cuci piring tersumbat lemak membeku.,keluhan,llm
-TRN0524,GRP163,wastafel mampet air banjir kemana2,keluhan,llm
-TRN0525,GRP163,Tempat ngumbah panangan mampet caina mudal ka ubin.,keluhan,llm
-TRN0526,GRP163,Wastafel buntu banyune bludak ning jubin toko.,keluhan,manual
-TRN0527,GRP164,Kran air di toilet mati pelanggan tidak bisa membersihkan tangan.,keluhan,llm
-TRN0528,GRP164,Toilet toko berbau pesing dan tidak ada air mengalir.,keluhan,llm
-TRN0529,GRP164,toilet kotor air mati pembeli komplain,keluhan,llm
-TRN0530,GRP164,Cai di jamban pareum teu ngocor pisan bau.,keluhan,llm
-TRN0531,GRP164,Banyu ning jeding mati ora ngocor mambu pesing.,keluhan,manual
+TRN0418,GRP131,ayam gorengnya gosong bnyk yg komplen,keluhan,manual
+TRN0419,GRP131,Hayam goreng dina etalase seueur anu tutung teuing.,keluhan,manual
+TRN0420,GRP131,Ayam goreng ning etalase akeh sing gosong ora payu.,keluhan,manual
+TRN0421,GRP132,Potongan paha bawah dari supplier hari ini sangat kecil tidak layak.,keluhan,llm
+TRN0422,GRP132,Ayam paha bawah ukurannya kecil sekali pembeli merasa rugi.,keluhan,llm
+TRN0423,GRP132,paha bawah kecil bgt kayak ayam kampung,keluhan,llm
+TRN0424,GRP132,Potongan hayam paha handap alit pisan teu pantes didol.,keluhan,llm
+TRN0425,GRP132,Potongan ayam paha ngisor cilik nemen ora pantes didol.,keluhan,manual
+TRN0426,GRP135,Lampu pemanas warmer di etalase mati ayam goreng jadi cepat dingin.,keluhan,llm
+TRN0427,GRP135,Etalase ayam gelap lampu putus pelanggan tidak bisa lihat ayam.,keluhan,llm
+TRN0428,GRP135,lampu warmer etalase mati ayam jd dingin,keluhan,llm
+TRN0429,GRP135,Lampu penghangat dina etalase pareum hayam janten tiis.,keluhan,llm
+TRN0430,GRP135,Lampu warmer ning etalase mati ayame dadi adem.,keluhan,manual
+TRN0431,GRP136,Stop kontak colokan dekat meja kasir berasap bau kabel gosong.,keluhan,llm
+TRN0432,GRP136,Kabel charger tablet kasir mengeluarkan percikan api berbahaya.,keluhan,llm
+TRN0433,GRP136,colokan kasir kebakar asep bau sangit,keluhan,llm
+TRN0434,GRP136,Colokan listrik kasir aya haseup bau kabel kabeuleum.,keluhan,llm
+TRN0435,GRP136,Colokan listrik kasir metu beluk mambu kabel gosong.,keluhan,manual
+TRN0436,GRP139,Ada kendala saat melakukan pencatatan transaksi.,keluhan,manual
+TRN0437,GRP139,Aplikasi POS sering lag dan transaksi tidak tersimpan.,keluhan,manual
+TRN0438,GRP139,aplikasi kasir error gabisa catat transaksi,keluhan,manual
+TRN0439,GRP139,Aplikasi kasir error teu tiasa nyimpen transaksi dinten ieu.,keluhan,manual
+TRN0440,GRP139,Aplikasi kasir macet ora kena nyatet transaksi pelanggan.,keluhan,manual
+TRN0441,GRP140,Pembayaran QRIS pelanggan sukses tapi tidak masuk ke mutasi kasir.,keluhan,manual
+TRN0442,GRP140,Banyak pelanggan komplain saldo QRIS terpotong tapi nota gagal.,keluhan,manual
+TRN0443,GRP140,qris bermasalah mulu duitnya ga masuk,keluhan,manual
+TRN0444,GRP140,Pembayaran QR aya masalah artos henteu lebet kana rekening.,keluhan,manual
+TRN0445,GRP140,QRIS error saldo pembeli wis kepotong tapi nota ora metu.,keluhan,manual
+TRN0446,GRP141,Printer struk kasir mati total tidak bisa cetak nota.,keluhan,llm
+TRN0447,GRP141,Kertas printer kasir macet terus menghambat antrean.,keluhan,llm
+TRN0448,GRP141,printer struk kasir rusak gabisa ngeprint nota,keluhan,llm
+TRN0449,GRP141,Printer nota kasir pareum teu tiasa nyitak struk.,keluhan,llm
+TRN0450,GRP141,Printer kasir macet ora kena nyetak nota struk.,keluhan,manual
+TRN0451,GRP142,Koneksi internet wifi toko terputus aplikasi POS tidak bisa sinkron.,keluhan,llm
+TRN0452,GRP142,Wifi mati total transaksi kasir harus dicatat manual di kertas.,keluhan,llm
+TRN0453,GRP142,wifi toko mati kasir offline gabisa qris,keluhan,llm
+TRN0454,GRP142,Jaringan internet pareum aplikasi kasir henteu jalan.,keluhan,llm
+TRN0455,GRP142,Wifi warung mati aplikasi kasir ora kena sinkron.,keluhan,manual
+TRN0456,GRP145,Stok nugget tidak sesuai dengan data sistem.,keluhan,manual
+TRN0457,GRP145,Nugget di gudang kurang banyak dari yang ada di catatan.,keluhan,manual
+TRN0458,GRP145,nugget gdg minus bnyk ga cocok,keluhan,manual
+TRN0459,GRP145,Nugget di gudang kirang seueur teu cocog sareng data.,keluhan,manual
+TRN0460,GRP145,Nugget ning gudang kurang akeh ora cocok karo data.,keluhan,manual
+TRN0461,GRP147,Ayam mentah dari supplier hari ini bau dan kualitasnya buruk.,keluhan,manual
+TRN0462,GRP147,Daging ayam yang dikirim supplier warnanya membiru tidak segar.,keluhan,manual
+TRN0463,GRP147,ayam supplier bau amis bgt jelek kualitasnya,keluhan,manual
+TRN0464,GRP147,Hayam ti supplier bauna hanyir teu seger pisan.,keluhan,manual
+TRN0465,GRP147,Ayam sing supplier mambune bacin ora seger babar blas.,keluhan,manual
+TRN0466,GRP148,Kardus boks ayam untuk take away habis total tidak bisa bungkus.,keluhan,llm
+TRN0467,GRP148,Kantong plastik kresek habis kasir kebingungan melayani pembeli.,keluhan,llm
+TRN0468,GRP148,dus boks take away abis total gawat,keluhan,llm
+TRN0469,GRP148,Kardus bungkusan seep teu tiasa ngalayanan take away.,keluhan,llm
+TRN0470,GRP148,Dus kardus take away entok kabeh ora kena mbungkus.,keluhan,manual
+TRN0471,GRP151,Nasi di rice cooker terlalu lembek dan cepat bau basi.,keluhan,llm
+TRN0472,GRP151,Pelanggan komplain nasi putihnya berbau apek.,keluhan,llm
+TRN0473,GRP151,nasi basi lembek ga bs dijual,keluhan,llm
+TRN0474,GRP151,Sangu dina magic com kirang sae bau haseum.,keluhan,llm
+TRN0475,GRP151,Sega ning rice cooker mambune mambu ora kena didol.,keluhan,llm
+TRN0476,GRP152,Es teh yang disajikan rasanya tawar banyak pembeli protes.,keluhan,llm
+TRN0477,GRP152,Racikan es teh manis hari ini kemanisan dan pekat sekali.,keluhan,llm
+TRN0478,GRP152,es teh tawar bgt pembeli pd komplen,keluhan,llm
+TRN0479,GRP152,Es teh dinten ieu anta pisan palanggan protes.,keluhan,llm
+TRN0480,GRP152,Es teh dina kien tawa nemen pelanggane komplain.,keluhan,manual
+TRN0481,GRP153,Perkedel buatan staf dapur hancur semua saat digoreng.,keluhan,llm
+TRN0482,GRP153,Adonan perkedel terlalu lembek tidak bisa dibentuk hancur.,keluhan,llm
+TRN0483,GRP153,perkedel ancur pas digoreng buang2 minyak,keluhan,llm
+TRN0484,GRP153,Perkedel ancur sadayana waktos digoreng dina wajan.,keluhan,llm
+TRN0485,GRP153,Perkedele ajur kabeh pas digoreng ning wajan.,keluhan,manual
+TRN0486,GRP154,Ayam goreng kloter pagi terlalu asin banyak pembeli yang komplain.,keluhan,llm
+TRN0487,GRP154,Bumbu marinasi ayam asin sekali sampai pelanggan protes.,keluhan,llm
+TRN0488,GRP154,ayam asin bgt pembeli pd komplen,keluhan,llm
+TRN0489,GRP154,Hayam goreng dinten ieu asin teuing seueur palanggan protés.,keluhan,llm
+TRN0490,GRP154,Ayam goreng kloter esuk asin nemen pembeline padha protes.,keluhan,manual
+TRN0491,GRP155,Daging ayam bagian dalamnya hambar bumbu marinasi tidak meresap.,keluhan,llm
+TRN0492,GRP155,"Bumbu marinasi cuma terasa di kulit, daging ayamnya tawar.",keluhan,llm
+TRN0493,GRP155,bumbu ayam ga meresap hambar bgt,keluhan,llm
+TRN0494,GRP155,Bumbu henteu nyerep kana daging hayamna tawar.,keluhan,llm
+TRN0495,GRP155,Bumbu ora nyerep ning jero daginge tawa.,keluhan,manual
+TRN0496,GRP156,Kulit ayam goreng tidak renyah dan cepat sekali lembek di etalase.,keluhan,llm
+TRN0497,GRP156,Ayam crispy baru digoreng setengah jam sudah alot tidak garing.,keluhan,llm
+TRN0498,GRP156,kulit ayam alot ga crispy pembeli kecewa,keluhan,llm
+TRN0499,GRP156,Kulit hayam henteu garing cepet leuleus dina etalase.,keluhan,llm
+TRN0500,GRP156,Kulit ayam ora renyah gampang lemes ning etalase.,keluhan,manual
+TRN0501,GRP157,Minyak di deep fryer cepat berbusa dan mengeluarkan asap hitam pekat.,keluhan,llm
+TRN0502,GRP157,Minyak goreng gosong dan berbau tengik merusak rasa ayam.,keluhan,llm
+TRN0503,GRP157,minyak fryer bau gosong asep ngebul bgt,keluhan,llm
+TRN0504,GRP157,Minyak ngagoreng bau hangit kedah digentos geura.,keluhan,llm
+TRN0505,GRP157,Lenga ning fryer cepet umbruk metukake beluk ireng.,keluhan,manual
+TRN0506,GRP158,"Kasir salah memberikan potongan ayam, minta dada dikasih paha.",keluhan,llm
+TRN0507,GRP158,Pembeli marah-marah karena pesanannya tertukar dengan orang lain.,keluhan,llm
+TRN0508,GRP158,kasir salah kasih potongan ayam pembeli ngamuk,keluhan,llm
+TRN0509,GRP158,Kasir lepat masihkeun potongan hayam palanggan bendu.,keluhan,llm
+TRN0510,GRP158,Kasir salah ngewani potongan ayam pembeline nesu.,keluhan,manual
+TRN0511,GRP160,Pembeli kembali ke toko komplain pesanan takeaway nasi tidak ada.,keluhan,llm
+TRN0512,GRP160,Paket takeaway kurang satu cup minuman pembeli telepon minta ganti.,keluhan,llm
+TRN0513,GRP160,pesanan dibungkus kurang nasi pelanggan balik komplen,keluhan,llm
+TRN0514,GRP160,Pesenan bungkus kirang sangu palanggan dongkap deui protés.,keluhan,llm
+TRN0515,GRP160,Pesanan bungkus segane ora ana pelanggane teka maning protes.,keluhan,manual
+TRN0516,GRP162,Lantai dapur sangat licin staf hampir terpeleset bawa ayam goreng.,keluhan,llm
+TRN0517,GRP162,Tumpahan minyak di lantai dapur belum dipel berbahaya sekali.,keluhan,llm
+TRN0518,GRP162,lantai dapur licin bgt bahaya bwt staf,keluhan,llm
+TRN0519,GRP162,Ubin dapur leueur pisan aya tumpahan minyak bahaya.,keluhan,llm
+TRN0520,GRP162,Jubin dapur lunyu nemen kena tumpahan lenga bahaya.,keluhan,manual
+TRN0521,GRP163,Wastafel cuci tangan mampet air kotor meluap ke lantai toko.,keluhan,llm
+TRN0522,GRP163,Saluran pembuangan tempat cuci piring tersumbat lemak membeku.,keluhan,llm
+TRN0523,GRP163,wastafel mampet air banjir kemana2,keluhan,llm
+TRN0524,GRP163,Tempat ngumbah panangan mampet caina mudal ka ubin.,keluhan,llm
+TRN0525,GRP163,Wastafel buntu banyune bludak ning jubin toko.,keluhan,manual
+TRN0526,GRP164,Kran air di toilet mati pelanggan tidak bisa membersihkan tangan.,keluhan,llm
+TRN0527,GRP164,Toilet toko berbau pesing dan tidak ada air mengalir.,keluhan,llm
+TRN0528,GRP164,toilet kotor air mati pembeli komplain,keluhan,llm
+TRN0529,GRP164,Cai di jamban pareum teu ngocor pisan bau.,keluhan,llm
+TRN0530,GRP164,Banyu ning jeding mati ora ngocor mambu pesing.,keluhan,manual

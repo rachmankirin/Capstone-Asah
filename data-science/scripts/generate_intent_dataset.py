@@ -1639,7 +1639,6 @@ RAW_GROUPS = {
             'split': 'train',
             'items': [
                 {'text': 'Sayap ayam di etalase banyak yang gosong dan tidak layak jual.', 'source': 'manual'},
-                {'text': 'Ayam goreng kloter siang bagian dalamnya masih ada darah kurang matang.', 'source': 'manual'},
                 {'text': 'ayam gorengnya gosong bnyk yg komplen', 'source': 'manual'},
                 {'text': 'Hayam goreng dina etalase seueur anu tutung teuing.', 'source': 'manual'},
                 {'text': 'Ayam goreng ning etalase akeh sing gosong ora payu.', 'source': 'manual'},

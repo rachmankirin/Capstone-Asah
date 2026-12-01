@@ -44,7 +44,7 @@ Dataset seed disimulasikan untuk tanggal **22 November 2026 (Minggu)** sesuai ca
 Dataset teks intent disusun untuk melatih dan mengevaluasi model klasifikasi pesan owner chatbot (`AI-04`, Meiza) serta tuning guardrail out-of-scope (`AI-09`), sesuai ketentuan `docs/intent-definition.md` §5–§7.
 
 ### 1. File Dataset
-- `datasets/intent_train.csv` (531 baris; `manual`: 292, `llm`: 239): Data latih 4 intent (`cek_stok_potongan`: 160, `cek_omzet`: 144, `tanya_sop`: 112, `keluhan`: 115, rasio 1.43x).
+- `datasets/intent_train.csv` (530 baris; `manual`: 291, `llm`: 239): Data latih 4 intent (`cek_stok_potongan`: 160, `cek_omzet`: 144, `tanya_sop`: 112, `keluhan`: 114, rasio 1.43x).
 - `datasets/intent_val.csv` (135 baris; `manual`: 127, `llm`: 8): Data validasi tuning hyperparameter & threshold guardrail (`cek_stok_potongan`: 30, `cek_omzet`: 35, `tanya_sop`: 35, `keluhan`: 35).
 - `datasets/intent_test.csv` (136 baris, **100% manual**): Data uji evaluasi performa model classifier (`cek_stok_potongan`: 33, `cek_omzet`: 34, `tanya_sop`: 34, `keluhan`: 35).
 - `datasets/oos_val.csv` (25 baris, `manual`: 25): Kalimat out-of-scope untuk tuning threshold penolakan guardrail.
