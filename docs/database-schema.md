@@ -555,6 +555,20 @@ Ditulis job batch DS (keputusan D5), dibaca FS-11.
 PK: `(forecast_date, product_id, model_version)`.
 Index: `stock_forecasts(forecast_date)`.
 
+### 5.15 `stock_batch_refs` (infrastruktur idempotensi batch)
+
+Bukan tabel bisnis — buku catatan idempotensi untuk fungsi batch stok (§7.7). Paritas dengan `transactions.client_ref` (§5.5): satu `client_ref` = satu batch diproses, retry jaringan tidak menggandakan stok.
+
+| Kolom | Tipe | Null | Keterangan |
+| --- | --- | --- | --- |
+| `client_ref` | `uuid` | not null | PK; dikirim frontend per submit (`crypto.randomUUID()`) |
+| `batch_type` | `text` | not null | check: `masuk`, `goreng`, `produksi_perkedel` |
+| `actor` | `uuid` | not null | → `profiles.id` |
+| `result` | `jsonb` | not null default `{}` | hasil batch tersimpan; dikembalikan dengan `deduplicated: true` saat ref sama datang lagi |
+| `created_at` | `timestamptz` | not null default now() | |
+
+RLS aktif tanpa policy (deny-all, §9.1); grant hanya `service_role`. Buku ini dibersihkan bersama data demo (dataset `is_dummy`), bukan ledger historis.
+
 ---
 
 ## 6. DDL ringkas
@@ -575,6 +589,15 @@ Urutan migrasi (satu file per nomor di `backend/supabase/migrations/`):
 | `0010_functions.sql` | fungsi stok, transaksi, tutup toko, void (§7) |
 | `0011_views.sql` | view DS dan dasbor (§8) |
 | `0012_rls.sql` | RLS, grant, dan pembuatan baris `stock_balances` + `stock_thresholds` untuk semua kombinasi produk × lokasi (§9.3) |
+| `0013_ds_roles.sql` | role `ds_reader`/`ds_writer` + grant select view (§9.1.1) |
+| `0014_hardening.sql` | gate role di dalam fungsi, void milik sendiri, batas panjang teks, fingerprint `client_ref`, revoke default privileges |
+| `0015_hardening_insider.sql` | kunci silang opname↔toko (N-1), `fn_assert_active`, gate staf dapur, koreksi owner-only, pemisahan `fn_move_stock_internal` |
+| `0016_stock_atomicity.sql` | `fn_stock_in_batch`/`fn_fry_batch`/`fn_perkedel_production_batch` — batch = satu transaksi (§7.7) |
+| `0017_store_session_recovery.sql` | buka-ulang sesi lintas hari (recovery) |
+| `0018_strict_store_closing.sql` | tutup toko strict: sisa etalase wajib = saldo DB (`qty_sisa`), draft wajib selesai |
+| `0019_reconcile_hardening_and_stock.sql` | rekonsiliasi 0014–0018 + revoke ACL ulang seluruh fungsi |
+| `0020_void_transaction_role_guard.sql` | void: kasir miliknya + hanya `salah_input` (tegaskan ulang) |
+| `0021_post_close_guard_and_batch_idempotency.sql` | `STORE_CLOSED` untuk void/cancel-ojol milik sesi tanggal tertutup; tabel `stock_batch_refs` (idempotensi batch, §5.15); duplikat produk ditolak di fry/produksi |
 
 Contoh bentuk tabel inti:
 
@@ -784,8 +807,9 @@ Algoritma:
 7. Bila `payment_status = 'pending'` (QR belum lunas, status `draft`): `loss_amount = total` juga, karena barang sudah keluar dan tidak bisa dijual ulang. `payment_status` diubah `failed`.
 8. **Stok tidak dipulihkan.** Tidak ada movement `jual` balik, tidak ada penambahan saldo. Ini keputusan bisnis, bukan kelalaian — lihat `open-questions` D2 bila ternyata ada kasus barang belum keluar.
 9. Transaksi `cancelled` **dikecualikan** dari `v_daily_sales`, laporan omzet, dan EDA; muncul di `v_cancelled_transactions` dan `v_daily_losses`.
+10. **Sejak 0021 — guard sesi (`STORE_CLOSED`):** void hanya sah bila ada sesi berstatus `open` yang `business_date`-nya sama dengan tanggal bisnis transaksi (WIB) — relasi sesi↔transaksi memakai definisi tanggal yang sama dengan `fn_close_store` (§7.6). Void milik sesi tanggal tertutup ditolak `STORE_CLOSED`. Alasannya (temuan audit #1): `total_omzet` sesi dibekukan saat close, sementara laporan harian dihitung ulang dari tabel — void pasca-close membuat angka yang sudah disetor divergensi permanen dari laporan tanpa jejak. Komplain esok hari bukan alasan void; jalurnya koreksi/laporan owner.
 
-Konsekuensi yang harus tampil di UI kasir: dialog void **memaksa kasir memilih kode alasan dan mengetik alasan**, lalu menampilkan peringatan eksplisit *"Stok tidak kembali dan selisihnya ditanggung kasir"* sebelum konfirmasi. Tombol konfirmasi nonaktif sampai kedua kolom terisi. Kasir hanya melihat pilihan `salah_input`; pilihan lain hanya muncul untuk owner.
+Konsekuensi yang harus tampil di UI kasir: dialog void **memaksa kasir memilih kode alasan dan mengetik alasan**, lalu menampilkan peringatan eksplisit *"Stok tidak kembali dan selisihnya ditanggung kasir"* sebelum konfirmasi. Tombol konfirmasi nonaktif sampai kedua kolom terisi. Kasir hanya melihat pilihan `salah_input`; pilihan lain hanya muncul untuk owner. **Dan sejak integrasi guard 0021: tombol void dinonaktifkan untuk transaksi milik sesi tanggal tertutup** (guard dua lapis: UI menolak sebelum kirim, DB menolak bila lolos).
 
 ### 7.2.3 Pembatalan pesanan ojol/COD
 
@@ -969,7 +993,31 @@ Tidak ada `STORE_ALREADY_CLOSED`: toko boleh buka lagi di hari yang sama, karena
 
 Karena owner juga boleh menutup toko, `fn_close_store` menerima `p_actor` bertipe apa pun selama role-nya `kasir` atau `owner`; pengecekan role dilakukan backend.
 
+**Sejak 0018 (strict closing, hasil review FS-07):** aturan toleransi selisih di atas **dicabut**. Penutupan kini menolak bila laporan fisik ≠ saldo DB: `qty_sisa` wajib sama persis dengan saldo etalase (`VALIDATION_ERROR: stok fisik berbeda; koreksi oleh owner terlebih dahulu`), semua stok etalase — termasuk produk nonaktif — wajib dilaporkan, produk duplikat di payload ditolak, dan transaksi `draft` pada tanggal sesi wajib selesai dulu. Alasannya: selisih yang ditoleransi saat close (0010) membuat `total_omzet` tercatat dari data yang belum diverifikasi; koreksi stok memang wewenang owner (N-4), jadi selisih dibereskan **sebelum** tutup buku, bukan di dalamnya. `hasil_perkedel` juga tidak lagi diterima saat close — produksi dicatat lewat Persediaan (batch §7.7). Versi 0019 merekonsiliasi fungsi ini dengan seluruh hardening 0014–0015.
+
 **Yang tidak dicatat di sini:** sisa ayam yang **dibuang** (bukan dijadikan perkedel). Aturan PRD menyebut sisa tidak dibuang, jadi tidak ada jalur untuk itu; kalau ternyata ada, gunakan `fn_correct_stock` dengan alasan.
+
+---
+
+### 7.7 Fungsi batch stok dan idempotensi (`fn_stock_in_batch`, `fn_fry_batch`, `fn_perkedel_production_batch`)
+
+Ditambahkan 0016 (atomicity batch) dan direkonsiliasi 0019; idempotensi ditambahkan 0021. Ketiganya menjawab temuan audit OWASP A04: `stock.service.ts` versi awal memanggil `fn_move_stock` per item di luar transaksi, sehingga kegagalan di tengah batch menyisakan stok setengah tercatat, dan retry jaringan menggandakan mutasi.
+
+```sql
+fn_stock_in_batch(p_actor uuid, p_items jsonb, p_note text, p_client_ref uuid default null) returns jsonb
+fn_fry_batch(p_actor uuid, p_items jsonb, p_note text, p_client_ref uuid default null)     returns jsonb
+fn_perkedel_production_batch(p_actor uuid, p_items jsonb, p_note text, p_client_ref uuid default null) returns jsonb
+```
+
+Aturan yang ditegakkan (semua di dalam fungsi):
+
+1. **Satu RPC = satu transaksi** — kegagalan di tengah batch membatalkan seluruh batch; tidak ada partial write.
+2. **Idempotensi** (`0021`, tabel `stock_batch_refs` §5.15): `client_ref` sama diproses tepat sekali; permintaan ulang mengembalikan hasil tersimpan + `deduplicated: true` tanpa menyentuh stok. `p_client_ref` berdefault `null` hanya demi kompatibilitas pemanggil lama selama masa transisi frontend.
+3. **`client_ref` wajib di lapisan backend** (Joi) — retry dengan ref sama tidak menggandakan stok, paritas dengan `transactions.client_ref` (§5.5).
+4. **Duplikat `product_id` dalam `items` ditolak** `VALIDATION_ERROR` — seragam di ketiga fungsi (0021 menambahkan cek ini ke `fn_fry_batch` dan `fn_perkedel_production_batch`, yang sebelumnya hanya ada di stock-in).
+5. Bentuk movement tetap lewat `fn_move_stock` (§7.1), jadi seluruh gate role, bentuk §5.4.1, dan penulisan ledger tidak terduplikasi.
+
+`fn_stock_in_batch` juga satu-satunya jalur yang boleh memicu `fn_log_perkedel_allocation` dalam satu batch dengan `masuk` (invariant `qty + alokasi_perkedel = total_potong` dicek di sini, bukan di backend).
 
 ---
 
