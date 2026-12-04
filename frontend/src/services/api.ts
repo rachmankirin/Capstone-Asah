@@ -23,8 +23,9 @@ function refreshAccessToken(): Promise<string> {
   }
   const promise = (async () => {
     try {
-      const response = await refreshClient.post<ApiResponse<RefreshResult>>('/auth/refresh', {
-        refresh_token: current.refresh_token,
+      // Refresh token berpindah lewat cookie HttpOnly — tidak perlu body.
+      const response = await refreshClient.post<ApiResponse<RefreshResult>>('/auth/refresh', {}, {
+        withCredentials: true,
       });
       const result = response.data.data;
       if (!applyRefresh(result, generation)) throw new Error('Sesi telah berubah.');

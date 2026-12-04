@@ -76,7 +76,7 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 | 409 | STOCK_INSUFFICIENT | Aksi akan membuat saldo negatif |
 | 409 | TOTAL_MISMATCH | Total database ≠ total dikonfirmasi kasir |
 | 409 | OPNAME_LOCKED | Mengubah sesi opname yang sudah terkunci |
-| 409 | STORE_CLOSED | Transaksi baru untuk tanggal yang sudah ditutup |
+| 409 | STORE_CLOSED | Transaksi baru untuk tanggal yang sudah ditutup; **void/cancel-ojol transaksi milik sesi tanggal yang sudah ditutup** |
 | 409 | STORE_NOT_OPEN | Membuka opname di luar kondisi yang sah |
 | 409 | STORE_ALREADY_OPEN | Membuka toko padahal masih ada sesi `open` |
 | 409 | STORE_ALREADY_CLOSED | Menutup toko yang sesinya sudah `closed` |
@@ -94,8 +94,16 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 ```jsonc
 // POST /auth/login
 { "email": "owner-seed@madani.local", "password": "..." }
-// → { "success": true, "data": { "access_token", "refresh_token", "expires_in",
+// → { "success": true, "data": { "access_token", "expires_in",
 //      "token_type": "bearer", "user": { "id", "nama", "role" } } }
+//   + Set-Cookie: madani_rt=<refresh token> (HttpOnly, SameSite=Lax, Secure di produksi,
+//     path /api/v1/auth). Refresh token TIDAK dikirim di body — frontend tidak menyimpannya.
+
+// POST /auth/refresh
+{} // body kosong; refresh token dibaca dari cookie HttpOnly (body refresh_token masih
+   // diterima untuk kompatibilitas klien lama)
+// → { "success": true, "data": { "access_token", "expires_in", "token_type": "bearer" } }
+//   + Set-Cookie: madani_rt=<refresh token baru (rotasi)>
 
 // POST /transactions (kasir)
 {
@@ -112,7 +120,13 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 //      "available_paket", "deduplicated": false } }
 
 // POST /stock/in (staf dapur) — invariant: qty + alokasi_perkedel = total_potong
-{ "items": [ { "product_id": "<uuid>", "qty": 400, "alokasi_perkedel": 100, "total_potong": 500 } ], "note": "belanja pagi" }
+// client_ref WAJIB: retry dengan ref sama → deduplicated: true (stok tidak dobel).
+{ "client_ref": "<uuid v4, baru per submit>",
+  "items": [ { "product_id": "<uuid>", "qty": 400, "alokasi_perkedel": 100, "total_potong": 500 } ], "note": "belanja pagi" }
+
+// POST /stock/fry dan POST /stock/perkedel-production — client_ref wajib,
+// duplikat product_id dalam items ditolak 400.
+{ "client_ref": "<uuid v4>", "items": [ { "product_id": "<uuid>", "qty": 10 } ] }
 
 // POST /store/close (kasir)
 { "sisa_etalase": [ { "product_id": "<uuid>", "qty_sisa": 3 } ],

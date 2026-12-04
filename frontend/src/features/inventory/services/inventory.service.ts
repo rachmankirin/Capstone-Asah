@@ -30,10 +30,16 @@ export async function saveStock(action: Action, body: object) {
     correction: '/stock/corrections',
     threshold: '/stock/thresholds'
   };
+  // Idempotensi batch: satu client_ref per submit — retry jaringan tidak
+  // menggandakan stok. Koreksi dan threshold tidak berbatch.
+  const isBatch = action === 'in' || action === 'fry' || action === 'production';
+  const payload = isBatch
+    ? { ...body, client_ref: crypto.randomUUID() }
+    : body;
   if (action === 'threshold')
-    await api.put(paths[action], body);
+    await api.put(paths[action], payload);
   else
-    await api.post(paths[action], body);
+    await api.post(paths[action], payload);
 }
 export function errorMessage(e: unknown) {
   if (isAxiosError(e))

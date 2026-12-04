@@ -1,5 +1,7 @@
 import type { AuthUser, LoginResult, RefreshResult } from '../features/auth/types/auth.types';
 
+// Access token disimpan di sini; refresh token berpindah lewat cookie HttpOnly
+// milik backend dan tidak pernah disimpan oleh skrip.
 export type Session = LoginResult & { expiresAt: number };
 const KEY = 'madani_session';
 const listeners = new Set<() => void>();
@@ -10,7 +12,7 @@ function restore(): Session | null {
     const raw = sessionStorage.getItem(KEY);
     if (!raw) return null;
     const value = JSON.parse(raw) as Session;
-    if (!value.access_token || !value.refresh_token || !value.user?.id) return null;
+    if (!value.access_token || !value.user?.id) return null;
     // Sesi lama tanpa expiresAt akan diperbarui pada request berikutnya.
     return { ...value, expiresAt: Number.isFinite(value.expiresAt) ? value.expiresAt : 0 };
   } catch { return null; }

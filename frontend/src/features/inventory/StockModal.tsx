@@ -1,6 +1,6 @@
 import InventorySelect from '../../components/ui/Select';
 import { useState, useEffect, useRef } from 'react';
-import { X, LoaderCircle, Info, Minus, Plus } from 'lucide-react';
+import { X, LoaderCircle, Minus, Plus } from 'lucide-react';
 import type { Action, Product, Stock, Location } from './types/inventory.types';
 import { labels } from './types/inventory.types';
 import api from '../../services/api';

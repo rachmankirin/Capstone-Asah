@@ -13,6 +13,8 @@ const router = Router();
 const KATEGORI_LOKASI = ['freezer', 'etalase', 'gudang'];
 
 const stockInSchema = Joi.object({
+  // Idempotensi batch: retry dengan client_ref sama tidak menggandakan stok.
+  client_ref: Joi.string().uuid().required(),
   items: Joi.array()
     .items(
       Joi.object({
@@ -28,6 +30,8 @@ const stockInSchema = Joi.object({
 });
 
 const frySchema = Joi.object({
+  // Idempotensi batch: retry dengan client_ref sama tidak menggandakan mutasi.
+  client_ref: Joi.string().uuid().required(),
   items: Joi.array()
     .items(
       Joi.object({
@@ -77,18 +81,18 @@ router.get('/', validate({ query: Joi.object({ location: Joi.string().valid(...K
 });
 
 router.post('/in', requireRole('staf_dapur', 'owner'), validate({ body: stockInSchema }), async (req, res) => {
-  const body = req.validated!.body as { items: Parameters<typeof stockService.stockIn>[1]; note?: string | null };
-  ok(res, await stockService.stockIn(req.auth!.id, body.items, body.note || null), 201);
+  const body = req.validated!.body as { client_ref: string; items: Parameters<typeof stockService.stockIn>[1]; note?: string | null };
+  ok(res, await stockService.stockIn(req.auth!.id, body.items, body.note || null, body.client_ref), 201);
 });
 
 router.post('/fry', requireRole('staf_dapur', 'owner'), validate({ body: frySchema }), async (req, res) => {
-  const body = req.validated!.body as { items: { product_id: string; qty: number }[]; note?: string | null };
-  ok(res, await stockService.fry(req.auth!.id, body.items, body.note || null), 201);
+  const body = req.validated!.body as { client_ref: string; items: { product_id: string; qty: number }[]; note?: string | null };
+  ok(res, await stockService.fry(req.auth!.id, body.items, body.note || null, body.client_ref), 201);
 });
 
 router.post('/perkedel-production', requireRole('staf_dapur', 'owner'), validate({ body: frySchema }), async (req, res) => {
-  const body = req.validated!.body as { items: { product_id: string; qty: number }[]; note?: string | null };
-  ok(res, await stockService.perkedelProduction(req.auth!.id, body.items, body.note || null), 201);
+  const body = req.validated!.body as { client_ref: string; items: { product_id: string; qty: number }[]; note?: string | null };
+  ok(res, await stockService.perkedelProduction(req.auth!.id, body.items, body.note || null, body.client_ref), 201);
 });
 
 router.put('/thresholds', requireRole('owner'), validate({ body: thresholdsSchema }), async (req, res) => {

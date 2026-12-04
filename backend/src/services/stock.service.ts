@@ -10,18 +10,21 @@ export interface StockInItem {
 }
 
 // Satu RPC = satu transaksi database; kegagalan membatalkan seluruh batch.
+// client_ref membuat batch idempoten: retry dengan ref sama tidak menggandakan stok.
 export async function stockIn(
   actorId: string,
   items: StockInItem[],
   note: string | null,
-): Promise<{ diisi: unknown[] }> {
+  clientRef: string,
+): Promise<{ diisi: unknown[]; deduplicated?: boolean }> {
   const { data, error } = await supabaseAdmin().rpc('fn_stock_in_batch', {
     p_actor: actorId,
     p_items: items,
     p_note: note,
+    p_client_ref: clientRef,
   });
   if (error) throw error;
-  return data as { diisi: unknown[] };
+  return data as { diisi: unknown[]; deduplicated?: boolean };
 }
 
 // Satu RPC = satu transaksi database; kegagalan membatalkan seluruh batch.
@@ -29,14 +32,16 @@ export async function fry(
   actorId: string,
   items: { product_id: string; qty: number }[],
   note: string | null,
-): Promise<{ digoreng: number }> {
+  clientRef: string,
+): Promise<{ digoreng: number; deduplicated?: boolean }> {
   const { data, error } = await supabaseAdmin().rpc('fn_fry_batch', {
     p_actor: actorId,
     p_items: items,
     p_note: note,
+    p_client_ref: clientRef,
   });
   if (error) throw error;
-  return data as { digoreng: number };
+  return data as { digoreng: number; deduplicated?: boolean };
 }
 
 // Satu RPC = satu transaksi database; kegagalan membatalkan seluruh batch.
@@ -44,14 +49,16 @@ export async function perkedelProduction(
   actorId: string,
   items: { product_id: string; qty: number }[],
   note: string | null,
-): Promise<{ diproduksi: number }> {
+  clientRef: string,
+): Promise<{ diproduksi: number; deduplicated?: boolean }> {
   const { data, error } = await supabaseAdmin().rpc('fn_perkedel_production_batch', {
     p_actor: actorId,
     p_items: items,
     p_note: note,
+    p_client_ref: clientRef,
   });
   if (error) throw error;
-  return data as { diproduksi: number };
+  return data as { diproduksi: number; deduplicated?: boolean };
 }
 
 export async function stockByLocation(location?: string) {

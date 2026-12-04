@@ -16,8 +16,14 @@ const attempts = new Map<string, { count: number; lockedUntil: number | null }>(
 const MAX_ATTEMPTS = 5;
 const LOCKOUT_MS = 15 * 60 * 1000;
 
+// Supabase Auth mencocokkan email case-insensitive; key throttle juga harus
+// dinormalisasi agar variasi kapital tidak menghindari lockout per-akun.
+function normalizeKey(key: string): string {
+  return key.trim().toLowerCase();
+}
+
 export function assertNotLocked(key: string): void {
-  const entry = attempts.get(key);
+  const entry = attempts.get(normalizeKey(key));
   if (!entry?.lockedUntil) return;
   if (Date.now() < entry.lockedUntil) {
     const sisaDetik = Math.ceil((entry.lockedUntil - Date.now()) / 1000);
@@ -27,20 +33,21 @@ export function assertNotLocked(key: string): void {
     );
   }
   // Lockout sudah lewat — mulai dari nol.
-  attempts.delete(key);
+  attempts.delete(normalizeKey(key));
 }
 
 export function recordFailure(key: string): void {
-  const entry = attempts.get(key);
+  const kunci = normalizeKey(key);
+  const entry = attempts.get(kunci);
 
   // Lockout sebelumnya sudah lewat — mulai dari nol.
   if (entry?.lockedUntil && Date.now() >= entry.lockedUntil) {
-    attempts.set(key, { count: 1, lockedUntil: null });
+    attempts.set(kunci, { count: 1, lockedUntil: null });
     return;
   }
 
   if (!entry) {
-    attempts.set(key, { count: 1, lockedUntil: null });
+    attempts.set(kunci, { count: 1, lockedUntil: null });
     return;
   }
 
@@ -48,11 +55,11 @@ export function recordFailure(key: string): void {
   if (entry.count >= MAX_ATTEMPTS) {
     entry.lockedUntil = Date.now() + LOCKOUT_MS;
   }
-  attempts.set(key, entry);
+  attempts.set(kunci, entry);
 }
 
 export function clearAttempts(key: string): void {
-  attempts.delete(key);
+  attempts.delete(normalizeKey(key));
 }
 
 export function resetAll(): void {

@@ -1,3 +1,4 @@
+import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express from 'express';
 import helmet from 'helmet';
@@ -20,9 +21,12 @@ export function createApp() {
       origin: env.CORS_ORIGIN.split(',')
         .map((s) => s.trim())
         .filter(Boolean),
-      credentials: false,
+      // Refresh token berpindah lewat cookie HttpOnly antara origin frontend
+      // dan API; kredensial wajib dan origin tetap allowlist ketat.
+      credentials: true,
     }),
   );
+  app.use(cookieParser());
   app.use(express.json({ limit: '1mb' }));
   app.use(
     pinoHttp({

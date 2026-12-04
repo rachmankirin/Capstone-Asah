@@ -21,14 +21,11 @@ export const authService = {
     return response.data.data;
   },
 
-  async refresh(refreshToken: string): Promise<RefreshResult> {
-    const response = await api.post<ApiResponse<RefreshResult>>(
-      '/auth/refresh',
-      {
-        refresh_token: refreshToken,
-      }
-    );
-
+  async refresh(): Promise<RefreshResult> {
+    // Refresh token berpindah lewat cookie HttpOnly — tidak dikirim skrip.
+    const response = await api.post<ApiResponse<RefreshResult>>('/auth/refresh', {}, {
+      withCredentials: true,
+    });
     return response.data.data;
   },
 
