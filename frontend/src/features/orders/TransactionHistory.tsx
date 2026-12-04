@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { MoreVertical, Search } from 'lucide-react';
 import Pagination from '../../components/ui/Pagination';
-import { formatRupiah, getOrderStatus, ORDER_STATUS_LABELS } from './orders.utils';
+import { formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, wibDate } from './orders.utils';
 import type { TransactionHistoryItem, OrderDisplayStatus } from './types/orders.types';
 export const statusColor: Record<OrderDisplayStatus, string> = {
   pending: 'bg-brand-soft text-brand',
@@ -10,6 +10,7 @@ export const statusColor: Record<OrderDisplayStatus, string> = {
   cancelled: 'bg-red-50 text-red-700',
   unknown: 'bg-gray-100 text-gray-600'
 };
+const VOID_CLOSED_HINT = 'Sesi tanggal transaksi ini sudah ditutup — pembatalan hanya melalui laporan owner.';
 type Props = {
   rows: TransactionHistoryItem[];
   history: TransactionHistoryItem[];
@@ -20,6 +21,7 @@ type Props = {
   size: number;
   disabled: boolean;
   owner: boolean;
+  activeBusinessDate: string;
   onFilter: (v: OrderDisplayStatus | 'all') => void;
   onSearch: (v: string) => void;
   onPage: (v: number) => void;
@@ -35,7 +37,7 @@ export default function TransactionHistory(p: Props) {
   const time = (t: TransactionHistoryItem) => new Date(t.created_at).toLocaleTimeString('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit' });
   const items = (t: TransactionHistoryItem) => t.transaction_items.filter(i => !i.parent_item_id).map(i => `${p.names.get(i.product_id) ?? i.product_id.slice(0, 8)} × ${i.qty}`).join(', ');
   function actions(t: TransactionHistoryItem) {
-    const s = getOrderStatus(t); const payable = s === 'pending' || s === 'failed'; const cancellable = t.status === 'draft' || t.status === 'confirmed'; const loss = p.owner && t.status === 'cancelled' && t.loss_bearer === 'kasir' && Number(t.loss_amount) > 0 && !t.loss_settled_at; const extra = cancellable || loss || payable; return <div className="relative flex items-center gap-2">
+    const s = getOrderStatus(t); const payable = s === 'pending' || s === 'failed'; const cancellable = t.status === 'draft' || t.status === 'confirmed'; const sessionClosed = cancellable && wibDate(new Date(t.created_at)) !== p.activeBusinessDate; const loss = p.owner && t.status === 'cancelled' && t.loss_bearer === 'kasir' && Number(t.loss_amount) > 0 && !t.loss_settled_at; const extra = cancellable || loss || payable; return <div className="relative flex items-center gap-2">
       <button
         type="button"
         disabled={p.disabled && payable}
@@ -79,7 +81,8 @@ export default function TransactionHistory(p: Props) {
                   >Detail transaksi</button>}
                 {cancellable
                   && <button
-                    disabled={p.disabled}
+                    disabled={p.disabled || sessionClosed}
+                    title={sessionClosed ? VOID_CLOSED_HINT : undefined}
                     className="block w-full rounded p-2 text-left text-xs text-red-700 hover:bg-red-50 disabled:opacity-50"
                     onClick={() => {
                       setMenu(null);

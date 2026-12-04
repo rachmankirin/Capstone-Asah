@@ -137,7 +137,8 @@ export default function OrdersPage() {
         if (isAxiosError(e) && e.response && [400, 401, 403, 404, 422].includes(e.response.status))
           setRetry(null);
         throw e;
-      } setRetry(null); setCart([]); setNote(''); setChannel('offline'); setMethod('tunai'); reload(); const t = result.transaction; if (getOrderStatus(t) === 'confirmed') {
+      } setRetry(null); setCart([]); setNote(''); setChannel('offline'); setMethod('tunai'); reload(); if (result.deduplicated)
+        setNotice('Pesanan sudah pernah tercatat sebelumnya — tidak ada transaksi baru yang dibuat.'); const t = result.transaction; if (getOrderStatus(t) === 'confirmed') {
         setPayment(false);
         setSuccess(t);
       }
@@ -335,6 +336,7 @@ export default function OrdersPage() {
         size={historySize}
         disabled={busy || loading || !!error || !!retry}
         owner={user?.role === 'owner'}
+        activeBusinessDate={store?.sesi?.business_date ?? wibDate()}
         onFilter={chooseFilter}
         onSearch={v => {
           setHistorySearch(v);
@@ -371,6 +373,7 @@ export default function OrdersPage() {
           ojol={cancel.ojol}
           busy={busy}
           error={actionError}
+          activeBusinessDate={store?.sesi?.business_date ?? wibDate()}
           onClose={() => setCancel(null)}
           onSubmit={(code: CancelReason, reason, platform) => {
             void run(async () => {
