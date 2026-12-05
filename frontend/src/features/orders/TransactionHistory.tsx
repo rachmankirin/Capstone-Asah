@@ -3,7 +3,8 @@ import { MoreVertical, Search } from 'lucide-react';
 import Pagination from '../../components/ui/Pagination';
 import { formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, wibDate } from './orders.utils';
 import type { TransactionHistoryItem, OrderDisplayStatus } from './types/orders.types';
-export const statusColor: Record<OrderDisplayStatus, string> = {
+// Konsumen selalu import dari file ini sendiri; tidak diekspor agar fast refresh tetap sah.
+const statusColor: Record<OrderDisplayStatus, string> = {
   pending: 'bg-brand-soft text-brand',
   failed: 'bg-amber-50 text-amber-800',
   confirmed: 'bg-green-50 text-green-700',

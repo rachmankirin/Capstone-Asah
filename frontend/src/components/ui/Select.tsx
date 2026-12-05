@@ -10,17 +10,22 @@ export default function InventorySelect({ value, onChange, options, label, disab
 }) {
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState<Position | null>(null);
+  const [host, setHost] = useState<HTMLElement | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const id = useId();
   const visible = open && !disabled;
-  const host = visible ? trigger.current?.closest('dialog') ?? document.body : null;
 
   function toggle() {
     if (open) { setOpen(false); return; }
     setPosition(null);
     setOpen(true);
   }
+
+  // Host portal dibaca di effect, bukan saat render — akses ref saat render dilarang.
+  useEffect(() => {
+    if (visible) setHost(trigger.current?.closest('dialog') ?? document.body);
+  }, [visible]);
 
   useEffect(() => {
     if (!visible) return;

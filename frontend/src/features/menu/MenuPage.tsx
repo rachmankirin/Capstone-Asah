@@ -232,7 +232,7 @@ export default function MenuPage() {
         productId = created.id;
       }
     } catch (error) {
-      throw new Error(getMenuError(error));
+      throw new Error(getMenuError(error), { cause: error });
     }
 
     // Simpan minimum stok secara terpisah.
@@ -311,7 +311,7 @@ export default function MenuPage() {
         accessToken,
       );
     } catch (error) {
-      throw new Error(getMenuError(error));
+      throw new Error(getMenuError(error), { cause: error });
     }
 
     handleCloseMenuModal();
@@ -359,7 +359,7 @@ export default function MenuPage() {
         id = created.id;
       }
     } catch (error) {
-      throw new Error(getMenuError(error));
+      throw new Error(getMenuError(error), { cause: error });
     }
     try {
       await updatePackageRecipe(id, item.items.map(component => ({
@@ -382,7 +382,7 @@ export default function MenuPage() {
   async function handleDeletePackage(item: MenuPackage): Promise<void> {
     if (!accessToken) throw new Error('Sesi login tidak tersedia.');
     try { await deleteProduct(item.id, accessToken); }
-    catch (error) { throw new Error(getMenuError(error)); }
+    catch (error) { throw new Error(getMenuError(error), { cause: error }); }
     handleClosePackageModal();
     setNotice({ type: 'success', message: `Paket "${item.nama}" berhasil dihapus.` });
     handleReload();
