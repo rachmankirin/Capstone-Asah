@@ -10,12 +10,14 @@ Menampilkan:
 """
 
 import os
+import sys
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
 import streamlit as st
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from data_loader import (
     CHICKEN_CUTS,
     CUT_NAMES,
@@ -106,21 +108,23 @@ if db_views is not None:
     v_hf = db_views["v_hourly_frying"]
     v_hs = db_views["v_hourly_sales"]
     v_perk = db_views["v_perkedel_ratio"]
-    v_fc = db_views["stock_forecasts"]
 
     c1, c2, c3 = st.columns(3)
     c1.metric("Hari Tercatat", f"{len(v_daily)}")
     c2.metric("Total Omzet", f"Rp{v_daily['total_omzet'].sum():,.0f}" if not v_daily.empty else "Rp0")
-    c3.metric("Total Transaksi", f"{int(v_daily['total_transaksi'].sum()):,}" if not v_daily.empty else "0")
+    c3.metric("Total Transaksi", f"{int(v_daily['jumlah_transaksi'].sum()):,}" if not v_daily.empty else "0")
 
-    t_db1, t_db2, t_db3 = st.tabs(["Jam Sibuk (v_hourly_*)", "Perkedel (v_perkedel_ratio)", "Prediksi (stock_forecasts)"])
+    t_db1, t_db2, t_db3 = st.tabs(["Jam Sibuk (v_hourly_*)", "Perkedel (v_perkedel_ratio)", "Prediksi (CSV DS-08)"])
     with t_db1:
+        st.caption("Catatan: `v_hourly_sales` dan `v_hourly_frying` memakai `product_id` (UUID) sesuai hak akses `ds_reader`.")
         st.dataframe(v_hs, use_container_width=True)
         st.dataframe(v_hf, use_container_width=True)
     with t_db2:
         st.dataframe(v_perk, use_container_width=True)
     with t_db3:
-        st.dataframe(v_fc, use_container_width=True)
+        _, _, fc_local = load_default_datasets()
+        st.caption("Prediksi kebutuhan stok (`DS-08`) dimuat dari CSV lokal karena `ds_reader` hanya memiliki akses `SELECT` ke view `v_*`.")
+        st.dataframe(fc_local, use_container_width=True)
     st.stop()
 
 # ==============================================================================
@@ -201,16 +205,15 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs([
 
 with tab1:
     st.subheader("Perbandingan Mutasi Goreng vs Penjualan Ayam per Jam (WIB)")
-    sell_c_mov = mov_f[(mov_f["type"] == "jual") & (mov_f["product_kode"].isin(CHICKEN_CUTS))]
     hours = list(range(7, 21))
     h_fry = fry_f.groupby("jam")["qty"].sum() / n_days
-    h_sell = sell_c_mov.groupby("jam")["qty"].sum() / n_days
+    h_sell = leaf_chicken.groupby("jam")["qty"].sum() / n_days
 
     fig, ax = plt.subplots(figsize=(11, 4.2))
     x = np.arange(len(hours))
     w = 0.38
     ax.bar(x - w / 2, [h_fry.get(h, 0.0) for h in hours], width=w, label="Goreng (Freezer -> Etalase)", color="#e67e22")
-    ax.bar(x + w / 2, [h_sell.get(h, 0.0) for h in hours], width=w, label="Terjual (Etalase -> Pelanggan)", color="#2980b9")
+    ax.bar(x + w / 2, [h_sell.get(h, 0.0) for h in hours], width=w, label="Terjual (Transaksi Terfilter)", color="#2980b9")
     ax.set_xticks(x)
     ax.set_xticklabels([f"{h:02d}:00" for h in hours])
     ax.set_ylabel("Rata-rata Potong / Hari")
@@ -219,6 +222,7 @@ with tab1:
     st.pyplot(fig)
     plt.close(fig)
 
+    st.caption("Catatan: Filter kanal memengaruhi KPI, penjualan per jam, dan grafik berbasis transaksi; mutasi stok (`goreng` dan `perkedel`) bersifat lintas kanal.")
     st.info(
         "**Rekomendasi Baseline Jadwal Goreng (DS-07):** "
         "Kloter 1 **07:30 WIB** (~19%), Kloter 2 **10:30–10:45 WIB** (~28%, puncak makan siang), "

@@ -23,6 +23,13 @@ CUT_NAMES = {
     'ayam-paha-bwh': 'Paha Bawah',
     'ayam-dada-bwh': 'Dada Bawah',
 }
+PAKET_CUT_MAP = {
+    'pkt-besar-dada': 'ayam-dada-atas',
+    'pkt-besar-paha': 'ayam-paha-atas',
+    'pkt-hemat-pahabwh': 'ayam-paha-bwh',
+    'pkt-hemat-dadabwh': 'ayam-dada-bwh',
+    'pkt-sayap': 'ayam-sayap',
+}
 
 REQUIRED_TX_COLS = {
     'transaction_kode', 'waktu', 'item_kode', 'product_kode', 'produk',
@@ -171,9 +178,14 @@ def filter_transactions(
         mask &= tx_df['channel'].isin(selected_channels)
     filtered = tx_df[mask].copy()
     if selected_cuts:
-        # Pertahankan transaksi yang memuat potongan terpilih atau semua baris non-potongan bila relevan
+        # Saring potongan ayam dan induk paket yang relevan agar omzet paket tidak ikut terbawa saat potongan tidak dipilih
+        allowed_pkgs = {pk for pk, cut in PAKET_CUT_MAP.items() if cut in selected_cuts}
+        is_cut = filtered['product_kode'].isin(CHICKEN_CUTS)
+        is_pkg = filtered['product_kode'].isin(PAKET_CUT_MAP.keys())
         filtered = filtered[
-            (~filtered['product_kode'].isin(CHICKEN_CUTS)) | (filtered['product_kode'].isin(selected_cuts))
+            (~is_cut & ~is_pkg)
+            | (filtered['product_kode'].isin(selected_cuts))
+            | (filtered['product_kode'].isin(allowed_pkgs))
         ]
     return filtered
 
@@ -199,8 +211,8 @@ def filter_movements(
 
 def load_views_from_database(db_url: str) -> dict[str, pd.DataFrame]:
     """
-    Membaca view analitik (v_daily_sales, v_hourly_sales, v_hourly_frying, v_perkedel_ratio)
-    dan tabel stock_forecasts langsung dari PostgreSQL/Supabase menggunakan DS_DATABASE_URL.
+    Membaca 4 view analitik (v_daily_sales, v_hourly_sales, v_hourly_frying, v_perkedel_ratio)
+    dari PostgreSQL/Supabase menggunakan DS_DATABASE_URL (role ds_reader).
     """
     if not db_url or not db_url.strip():
         raise DataValidationError("DS_DATABASE_URL kosong. Isi connection string PostgreSQL terlebih dahulu.")
@@ -213,14 +225,12 @@ def load_views_from_database(db_url: str) -> dict[str, pd.DataFrame]:
 
     views = {}
     queries = {
-        'v_daily_sales': "SELECT * FROM v_daily_sales ORDER BY business_date;",
-        'v_hourly_sales': "SELECT * FROM v_hourly_sales ORDER BY hour_wib;",
-        'v_hourly_frying': "SELECT * FROM v_hourly_frying ORDER BY hour_wib;",
-        'v_perkedel_ratio': "SELECT * FROM v_perkedel_ratio ORDER BY business_date;",
-        'stock_forecasts': (
-            "SELECT sf.forecast_date, p.kode AS product_kode, sf.predicted_qty, sf.model_version "
-            "FROM stock_forecasts sf JOIN products p ON p.id = sf.product_id "
-            "ORDER BY sf.forecast_date, p.kode;"
+        'v_daily_sales': "SELECT tanggal, jumlah_transaksi, total_omzet, is_dummy FROM v_daily_sales ORDER BY tanggal;",
+        'v_hourly_sales': "SELECT tanggal, jam, product_id, qty, omzet, is_dummy FROM v_hourly_sales ORDER BY tanggal, jam;",
+        'v_hourly_frying': "SELECT tanggal, jam, product_id, qty_goreng, is_dummy FROM v_hourly_frying ORDER BY tanggal, jam;",
+        'v_perkedel_ratio': (
+            "SELECT tanggal, qty_alokasi_potong, qty_sisa_tutup, qty_produksi_perkedel, is_dummy "
+            "FROM v_perkedel_ratio ORDER BY tanggal;"
         ),
     }
     try:

@@ -81,6 +81,8 @@ class TestDashboardDataLoader(unittest.TestCase):
         self.assertTrue((tx_f["channel"] == "offline").all())
         cuts_in_tx = set(tx_f["product_kode"].unique()) & {"ayam-dada-atas", "ayam-paha-atas", "ayam-sayap", "ayam-paha-bwh", "ayam-dada-bwh"}
         self.assertEqual(cuts_in_tx, {"ayam-dada-atas"})
+        pkgs_in_tx = {p for p in tx_f["product_kode"].unique() if str(p).startswith("pkt-")}
+        self.assertTrue(pkgs_in_tx.issubset({"pkt-besar-dada"}))
 
         mov_f = filter_movements(
             mov,

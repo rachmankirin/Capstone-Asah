@@ -77,13 +77,13 @@ Dataset seed disimulasikan untuk tanggal **22 November 2026 (Minggu)** sesuai ca
 
 ### 1. File & Cara Menjalankan
 - Aplikasi Streamlit: `dashboard/app.py` dan modul pemuat/validasi `dashboard/data_loader.py`.
-- Dependensi: `dashboard/requirements.txt` (`cd data-science/dashboard && pip install -r requirements.txt && streamlit run app.py` → port `8501`).
-- Unit test validasi & filter: `python -m unittest discover -s data-science/dashboard/tests -v` (6/6 lolos).
+- Dependensi: `dashboard/requirements.txt` (termasuk `psycopg[binary]` untuk mode database; jalankan `cd data-science/dashboard && pip install -r requirements.txt && streamlit run app.py` → port `8501`).
+- Unit test validasi & filter: `python -m unittest discover -s data-science/dashboard/tests -v` (6/6 lolos) + uji headless `AppTest`.
 
 ### 2. Fitur Utama
-- **3 Sumber Data:** Dataset demo 1 bulan (`DS-07`/`DS-08`), unggah file CSV kustom, serta koneksi database opsional lewat `DS_DATABASE_URL` (membaca view `v_daily_sales`, `v_hourly_sales`, `v_hourly_frying`, `v_perkedel_ratio`, dan `stock_forecasts`).
+- **3 Sumber Data:** Dataset demo 1 bulan (`DS-07`/`DS-08`), unggah file CSV kustom, serta koneksi database opsional lewat `DS_DATABASE_URL` (membaca view `v_daily_sales`, `v_hourly_sales`, `v_hourly_frying`, `v_perkedel_ratio` dengan kolom `tanggal`, `jam`, `jumlah_transaksi` sesuai migrasi `0011_views.sql`; prediksi stok tetap dari CSV karena role `ds_reader` hanya membaca view `v_*`).
 - **Validasi Ketat Unggahan CSV:** Menolak file kosong, file tanpa baris data, kolom wajib hilang/salah, nilai non-numerik, serta `qty <= 0` atau `subtotal < 0` dengan pesan error spesifik.
-- **Filter Interaktif & KPI:** Filter rentang tanggal, jenis potongan ayam, kanal transaksi (`offline`/`ojol`/`whatsapp`), dan toggle data dummy (`is_dummy`).
+- **Filter Interaktif & KPI:** Filter rentang tanggal, jenis potongan ayam (ikut menyaring induk paket yang relevan), kanal transaksi (`offline`/`ojol`/`whatsapp` — memengaruhi KPI, tren penjualan, dan penjualan per jam transaksi; mutasi stok `goreng`/`perkedel` bersifat lintas kanal), dan toggle data dummy (`is_dummy`).
 
 ---
 
