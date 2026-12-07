@@ -161,7 +161,7 @@ def simulate_month(start_date=date(2026, 11, 1), num_days=30):
                 'pkt-hemat-dadabwh': max(2, base_pkg + random.randint(-1, 2)),
                 'pkt-sayap':         max(1, int(round(2.5 * factor))),
             }
-            perkedel_sold_target = max(6, int(round(14 * factor + random.randint(-2, 3))))
+            perkedel_sold_target = max(14, int(round(32 * factor + random.randint(-2, 3))))
             nasi_satuan_target = max(8, int(round(16 * factor + random.randint(-3, 4))))
             sides_target = {
                 'side-fries': max(1, int(round(4 * factor))),
@@ -256,6 +256,7 @@ def simulate_month(start_date=date(2026, 11, 1), num_days=30):
 
     # Langkah 3: Simulasikan kronologis setiap hari
     mov_seq = 1
+    running_perkedel_saldo = 0
     for plan in daily_plans:
         d = plan['date']
         d_str = d.strftime('%Y-%m-%d')
@@ -320,6 +321,11 @@ def simulate_month(start_date=date(2026, 11, 1), num_days=30):
                 })
 
         prod_pagi = 25 if plan['is_22nov'] else max(12, int(round(total_alokasi_pagi * 1.65)))
+        available_perkedel_today = running_perkedel_saldo + prod_pagi
+        if not plan['is_22nov']:
+            plan['perkedel_sold_target'] = min(plan['perkedel_sold_target'], available_perkedel_today)
+        else:
+            assert plan['perkedel_sold_target'] <= available_perkedel_today, "Perkedel 22 Nov tidak cukup"
         day_movements.append({
             'time': datetime(d.year, d.month, d.day, 7, 25, 0, tzinfo=WIB),
             'product_kode': 'side-perkedel',
@@ -405,10 +411,13 @@ def simulate_month(start_date=date(2026, 11, 1), num_days=30):
                         'note': slot_labels[k_idx],
                     })
 
-        # 3D. Buat transaksi penjualan di dalam 5 rentang waktu (setelah masing-masing kloter goreng)
+        # 3D. Buat transaksi penjualan di dalam 5 rentang waktu (jam operasional >= 08:00 WIB)
         slot_end_hm = [(10, 30), (12, 30), (16, 0), (18, 0), (20, 0)]
         for s_idx in range(5):
-            t_start = fry_times[s_idx] + timedelta(minutes=5)
+            if s_idx == 0:
+                t_start = datetime(d.year, d.month, d.day, 8, 0, 0, tzinfo=WIB)
+            else:
+                t_start = fry_times[s_idx] + timedelta(minutes=5)
             eh, em = slot_end_hm[s_idx]
             t_end = datetime(d.year, d.month, d.day, eh, em, 0, tzinfo=WIB)
             if t_end <= t_start:
@@ -568,7 +577,25 @@ def simulate_month(start_date=date(2026, 11, 1), num_days=30):
                             'note': 'Penjualan kasir',
                         })
 
-        # 3E. Tutup Toko (20:30 WIB): Sisa etalase ke perkedel -> produksi malam (20:35 WIB)
+        # 3E. Koreksi sisa perkedel harian tidak terjual (20:25 WIB) sebelum tutup toko
+        perkedel_leftover = available_perkedel_today - plan['perkedel_sold_target']
+        if perkedel_leftover > 0:
+            day_movements.append({
+                'time': datetime(d.year, d.month, d.day, 20, 25, 0, tzinfo=WIB),
+                'product_kode': 'side-perkedel',
+                'type': 'koreksi',
+                'from_location': 'gudang',
+                'to_location': '',
+                'qty': perkedel_leftover,
+                'transaction_kode': '',
+                'created_by': 'kasir-seed',
+                'reason': 'Penghapusan sisa perkedel harian tidak terjual',
+                'closing_session_date': '',
+                'closing_session_no': '',
+                'note': 'Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang',
+            })
+
+        # 3F. Tutup Toko (20:30 WIB): Sisa etalase ke perkedel -> produksi malam (20:35 WIB)
         total_sisa_malam = sum(plan['sisa_malam_target'].values())
         for c, qty in plan['sisa_malam_target'].items():
             if qty > 0:
@@ -588,6 +615,7 @@ def simulate_month(start_date=date(2026, 11, 1), num_days=30):
                 })
 
         prod_malam = 30 if plan['is_22nov'] else max(6, int(round(total_sisa_malam * 1.55)))
+        running_perkedel_saldo = prod_malam
         day_movements.append({
             'time': datetime(d.year, d.month, d.day, 20, 35, 0, tzinfo=WIB),
             'product_kode': 'side-perkedel',
@@ -610,7 +638,8 @@ def simulate_month(start_date=date(2026, 11, 1), num_days=30):
             'produksi_perkedel': 2,
             'goreng': 3,
             'jual': 4,
-            'sisa_ke_perkedel': 5,
+            'koreksi': 5,
+            'sisa_ke_perkedel': 6,
         }
         day_movements.sort(key=lambda m: (m['time'], type_order.get(m['type'], 9)))
         for m in day_movements:
@@ -643,9 +672,13 @@ def validate_month(tx_rows, mov_rows):
     assert len(item_kodes) == len(set(item_kodes)), "Ada item_kode ganda!"
     assert len(mov_kodes) == len(set(mov_kodes)), "Ada movement_kode ganda!"
 
-    # 2. Cek semua is_dummy = TRUE
+    # 2. Cek semua is_dummy = TRUE & jam operasional penjualan (08:00 - 20:30 WIB)
     assert all(r['is_dummy'] == 'TRUE' for r in tx_rows), "Ada baris transaksi bukan dummy!"
     assert all(r['is_dummy'] == 'TRUE' for r in mov_rows), "Ada baris mutasi bukan dummy!"
+    for r in tx_rows:
+        hh = int(r['waktu'][11:13])
+        assert 8 <= hh <= 20, f"Transaksi di luar jam operasional (08:00-20:30): {r['waktu']}"
+    print("[PASS] Seluruh transaksi berada dalam jam operasional (08:00–20:00 WIB).")
 
     # 3. Cek 22 Nov 2026 rekonsiliasi
     nov22_chicken = Counter()
@@ -697,10 +730,12 @@ def validate_month(tx_rows, mov_rows):
         assert balances[(c, 'etalase')] == 0, f"Saldo etalase {c} akhir {current_day} != 0"
     print("[PASS] Saldo non-negatif di setiap detik sepanjang 30 hari & saldo etalase tutup toko selalu 0.")
 
-    # 5. Rekonsiliasi ledger
+    # 5. Rekonsiliasi ledger & saldo akhir perkedel tidak menumpuk
     for key in set(balances.keys()) | set(total_in.keys()) | set(total_out.keys()):
         assert balances[key] == total_in[key] - total_out[key], f"Selisih ledger pada {key}"
-    print("[PASS] Rekonsiliasi ledger (total_in - total_out == saldo_akhir) = 0 untuk semua produk & lokasi.")
+    perkedel_end = balances[('side-perkedel', 'gudang')]
+    assert perkedel_end < 50, f"Saldo akhir perkedel menumpuk: {perkedel_end}"
+    print(f"[PASS] Rekonsiliasi ledger = 0 untuk semua produk & lokasi (saldo akhir perkedel 30 Nov: {perkedel_end} buah).")
 
     # Ringkasan
     total_tx = len({r['transaction_kode'] for r in tx_rows})
