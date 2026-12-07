@@ -336,6 +336,15 @@ Query opsional: `product_id`, `location`. Tanpa filter, `items` memuat **semua p
 
 **Label intent final (AI-01, review H-04 24 Nov):** `cek_stok_potongan`, `cek_omzet`, `tanya_sop`, `keluhan`. Nama `cek_stok_potongan` dipertahankan karena tertulis di skenario uji Project Plan bagian F, tetapi **cakupannya semua produk aktif** (potongan ayam, paket, nasi, perkedel, minuman, es krim, `lainnya`) di lokasi yang sah untuk kategorinya: `potongan_ayam` di freezer/etalase, kategori lain di gudang, paket dari `v_paket_availability`.
 
+**Catatan setup AI-03 (menunggu review FS–AI):**
+
+- `GET /`: endpoint diagnostik dasar FastAPI.
+- Request: tanpa parameter.
+- Response HTTP 200: `{"message": "MFC AI Service is running"}`.
+- Hanya untuk pemeriksaan bahwa aplikasi berjalan, bukan pemeriksaan kesehatan Gemini, Ollama, atau model intent.
+- Tidak menggantikan endpoint `/health` pada AI-08.
+- Endpoint ini hanya digunakan untuk pemeriksaan dasar ketersediaan FastAPI pada tahap AI-03, bukan untuk pemrosesan chatbot atau integrasi fitur bisnis.
+
 | Kasus | `intent` | `source` | Jawaban |
 | --- | --- | --- | --- |
 | Ditolak guardrail (topik di luar toko, sapaan, gaji, opname, kerugian/void, prediksi stok, jam sibuk) | `out_of_scope` | `out_of_scope` | Penolakan sopan; dihitung untuk uji AI-09 |
