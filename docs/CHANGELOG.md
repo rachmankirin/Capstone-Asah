@@ -10,6 +10,8 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 2 · 27 Nov–3 Des 2026
 
+- 2026-12-07 · [DS-08] Pipeline prediksi kebutuhan stok harian (`predict_stock_daily.py`), notebook eksperimen `DS-08_prediksi_stok_harian.ipynb` + 2 grafik evaluasi (split berbasis waktu 8–23 Nov train vs 24–30 Nov test; feature engineering lag/rolling memangkas MAE Ridge 50,5% dari 6,59 ke 3,26 / MAPE 2,97%), dan output prediksi 1–7 Des 2026 (`stock_forecasts_202612_w1.csv`, `ridge-v1`) · README, data-science/README, data-dictionary, CHANGELOG
+
 - 2026-12-07 · [DS-07] Generator & dataset dummy 1 bulan (1–30 Nov 2026: 20.130 baris transaksi dalam jam buka 08:00–20:00 WIB, 19.810 mutasi stok termasuk koreksi sisa perkedel harian, saldo non-negatif & rekonsiliasi 0, menggantikan seed 22 Nov untuk impor demo multi-hari) serta notebook EDA `DS-07_eda_operasional_madani.ipynb` (eksekusi lengkap + 4 visualisasi) menjawab Q1 (baseline jadwal 5 kloter goreng), Q2 (tren potongan; Paket Besar 49,7% dari 537 paket / ~2,9% total ayam terjual), dan Q3 (rasio sisa etalase 2,62% → perkedel) · README, data-science/README, data-dictionary, CHANGELOG
 
 - 2026-12-04 · [FS-07] Dokumen: `database-schema.md` disinkronkan dengan migrasi 0013–0021 (tabel migrasi, `stock_batch_refs` §5.15, fungsi batch §7.7, guard `STORE_CLOSED` di §7.2.2, strict closing 0018 di §7.6) · docs/database-schema.md
