@@ -6,6 +6,8 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 2 · 27 Nov–3 Des 2026
 
+- 2026-12-07 · [DS-07] Generator & dataset dummy 1 bulan (1–30 Nov 2026: 19.708 baris transaksi, 19.359 mutasi stok, saldo non-negatif & rekonsiliasi 0, 22 Nov konsisten 796 ayam + 51 minuman) serta notebook EDA `DS-07_eda_operasional_madani.ipynb` + 4 visualisasi menjawab Q1 (jam sibuk & rekomendasi 5 kloter goreng), Q2 (tren potongan & Paket Besar 49,7%), dan Q3 (rasio sisa etalase 2,62% → perkedel) · README, data-science/README, data-dictionary, CHANGELOG
+
 - 2026-12-04 · [FS-07] Dokumen: `database-schema.md` disinkronkan dengan migrasi 0013–0021 (tabel migrasi, `stock_batch_refs` §5.15, fungsi batch §7.7, guard `STORE_CLOSED` di §7.2.2, strict closing 0018 di §7.6) · docs/database-schema.md
 
 - 2026-12-04 · [FS-07] Frontend menyusul guard backend: tombol void/cancel-ojol dimatikan untuk transaksi milik sesi tanggal tertutup (hint di menu aksi + peringatan merah di VoidTransactionModal, guard dua lapis sesuai `STORE_CLOSED`); notifikasi `deduplicated: true` saat transaksi terdeteksi sudah pernah tercatat; hapus `menu.mock.ts` yang tidak lagi dipakai · frontend/src/features/orders (OrdersPage.tsx, TransactionHistory.tsx, VoidTransactionModal.tsx)
