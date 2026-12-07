@@ -588,7 +588,7 @@ def simulate_month(start_date=date(2026, 11, 1), num_days=30):
                 'to_location': '',
                 'qty': perkedel_leftover,
                 'transaction_kode': '',
-                'created_by': 'kasir-seed',
+                'created_by': 'owner-seed',  # fn_correct_stock hanya untuk owner
                 'reason': 'Penghapusan sisa perkedel harian tidak terjual',
                 'closing_session_date': '',
                 'closing_session_no': '',

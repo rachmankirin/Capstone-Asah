@@ -172,7 +172,7 @@ File: `stock_movements_20261122.csv` (seed 1 hari DS-03) dan `stock_movements_20
 | `to_location` | varchar(20) | Ya | `etalase` | `freezer`, `etalase`, `gudang`; pihak luar dikosongkan |
 | `qty` | integer | Tidak | `25` | `qty > 0`, selalu nilai mutlak |
 | `transaction_kode` | varchar(32) | Ya | `TRX-20261122-001` | Wajib bila `type = 'jual'`; kosong untuk tipe lain |
-| `created_by` | varchar(50) | Tidak | `staf_dapur-seed` | Akun seed: `staf_dapur-seed` (masuk, goreng, alokasi perkedel, **produksi_perkedel pagi**) atau `kasir-seed` (jual, sisa_ke_perkedel, **produksi_perkedel malam** via `fn_close_store`). Keduanya dibuat FS di Supabase Auth + `profiles` (V3) |
+| `created_by` | varchar(50) | Tidak | `staf_dapur-seed` | Akun seed: `staf_dapur-seed` (masuk, goreng, alokasi perkedel, **produksi_perkedel pagi**), `kasir-seed` (jual, sisa_ke_perkedel, **produksi_perkedel malam** via `fn_close_store`), atau `owner-seed` (**koreksi**, karena `fn_correct_stock` hanya untuk owner). Ketiganya dibuat FS di Supabase Auth + `profiles` lewat `backend/supabase/seed/seed_users.mjs` (V3) |
 | `reason` | text | Ya | `Selisih fisik opname` | Wajib bila `type = 'koreksi'` (V3) |
 | `closing_session_date` | date | Ya | `2026-11-22` | Wajib bila `type = 'sisa_ke_perkedel'`; bersama `closing_session_no` menunjuk satu baris `closing_sessions` (V3) |
 | `closing_session_no` | integer | Ya | `1` | Urutan siklus buka–tutup di tanggal itu (`closing_sessions.session_no`); wajib bila `closing_session_date` terisi |

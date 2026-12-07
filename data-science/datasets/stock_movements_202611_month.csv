@@ -1317,7 +1317,7 @@ MOV-202611-01315,2026-11-02 19:58:01+07,ayam-dada-bwh,jual,etalase,,1,TRX-202611
 MOV-202611-01316,2026-11-02 19:58:25+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261102-258,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-01317,2026-11-02 19:58:25+07,ayam-dada-atas,jual,etalase,,1,TRX-20261102-258,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-01318,2026-11-02 19:58:50+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261102-259,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-01319,2026-11-02 20:25:00+07,side-perkedel,koreksi,gudang,,13,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-01319,2026-11-02 20:25:00+07,side-perkedel,koreksi,gudang,,13,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-01320,2026-11-02 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,3,,kasir-seed,,2026-11-02,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-01321,2026-11-02 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-02,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-01322,2026-11-02 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-02,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -1853,7 +1853,7 @@ MOV-202611-01851,2026-11-03 19:58:58+07,ayam-sayap,jual,etalase,,1,TRX-20261103-
 MOV-202611-01852,2026-11-03 19:58:58+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261103-277,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-01853,2026-11-03 19:58:59+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261103-278,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-01854,2026-11-03 19:58:59+07,side-nugget,jual,gudang,,1,TRX-20261103-278,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-01855,2026-11-03 20:25:00+07,side-perkedel,koreksi,gudang,,28,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-01855,2026-11-03 20:25:00+07,side-perkedel,koreksi,gudang,,28,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-01856,2026-11-03 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-03,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-01857,2026-11-03 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,1,,kasir-seed,,2026-11-03,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-01858,2026-11-03 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-03,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -2455,7 +2455,7 @@ MOV-202611-02453,2026-11-04 19:51:46+07,ayam-dada-bwh,jual,etalase,,1,TRX-202611
 MOV-202611-02454,2026-11-04 19:57:42+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261104-310,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-02455,2026-11-04 19:57:42+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261104-310,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-02456,2026-11-04 19:59:34+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261104-311,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-02457,2026-11-04 20:25:00+07,side-perkedel,koreksi,gudang,,18,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-02457,2026-11-04 20:25:00+07,side-perkedel,koreksi,gudang,,18,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-02458,2026-11-04 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-04,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-02459,2026-11-04 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-04,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-02460,2026-11-04 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-04,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -3067,7 +3067,7 @@ MOV-202611-03065,2026-11-05 19:58:14+07,ayam-dada-bwh,jual,etalase,,1,TRX-202611
 MOV-202611-03066,2026-11-05 19:58:14+07,ayam-sayap,jual,etalase,,1,TRX-20261105-315,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-03067,2026-11-05 19:58:14+07,ayam-paha-atas,jual,etalase,,1,TRX-20261105-315,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-03068,2026-11-05 19:59:08+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261105-316,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-03069,2026-11-05 20:25:00+07,side-perkedel,koreksi,gudang,,20,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-03069,2026-11-05 20:25:00+07,side-perkedel,koreksi,gudang,,20,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-03070,2026-11-05 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,3,,kasir-seed,,2026-11-05,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-03071,2026-11-05 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,3,,kasir-seed,,2026-11-05,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-03072,2026-11-05 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-05,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -3784,7 +3784,7 @@ MOV-202611-03782,2026-11-06 19:58:59+07,ayam-paha-atas,jual,etalase,,1,TRX-20261
 MOV-202611-03783,2026-11-06 19:59:57+07,ayam-paha-atas,jual,etalase,,1,TRX-20261106-382,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-03784,2026-11-06 19:59:57+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261106-382,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-03785,2026-11-06 19:59:57+07,eskrim-cup,jual,gudang,,1,TRX-20261106-382,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-03786,2026-11-06 20:25:00+07,side-perkedel,koreksi,gudang,,9,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-03786,2026-11-06 20:25:00+07,side-perkedel,koreksi,gudang,,9,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-03787,2026-11-06 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-06,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-03788,2026-11-06 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-06,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-03789,2026-11-06 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-06,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -4612,7 +4612,7 @@ MOV-202611-04610,2026-11-07 19:58:14+07,ayam-dada-bwh,jual,etalase,,1,TRX-202611
 MOV-202611-04611,2026-11-07 19:59:18+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261107-431,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-04612,2026-11-07 19:59:18+07,ayam-paha-atas,jual,etalase,,1,TRX-20261107-431,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-04613,2026-11-07 19:59:18+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261107-431,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-04614,2026-11-07 20:25:00+07,side-perkedel,koreksi,gudang,,8,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-04614,2026-11-07 20:25:00+07,side-perkedel,koreksi,gudang,,8,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-04615,2026-11-07 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-07,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-04616,2026-11-07 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-07,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-04617,2026-11-07 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,3,,kasir-seed,,2026-11-07,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -5422,7 +5422,7 @@ MOV-202611-05420,2026-11-08 19:55:10+07,ayam-paha-bwh,jual,etalase,,1,TRX-202611
 MOV-202611-05421,2026-11-08 19:56:24+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261108-426,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-05422,2026-11-08 19:58:13+07,ayam-dada-atas,jual,etalase,,1,TRX-20261108-427,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-05423,2026-11-08 19:58:13+07,ayam-dada-bwh,jual,etalase,,2,TRX-20261108-427,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-05424,2026-11-08 20:25:00+07,side-perkedel,koreksi,gudang,,9,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-05424,2026-11-08 20:25:00+07,side-perkedel,koreksi,gudang,,9,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-05425,2026-11-08 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-08,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-05426,2026-11-08 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,3,,kasir-seed,,2026-11-08,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-05427,2026-11-08 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-08,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -5905,7 +5905,7 @@ MOV-202611-05903,2026-11-09 19:59:27+07,side-perkedel,jual,gudang,,1,TRX-2026110
 MOV-202611-05904,2026-11-09 19:59:58+07,ayam-sayap,jual,etalase,,1,TRX-20261109-245,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-05905,2026-11-09 19:59:58+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261109-245,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-05906,2026-11-09 19:59:58+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261109-245,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-05907,2026-11-09 20:25:00+07,side-perkedel,koreksi,gudang,,31,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-05907,2026-11-09 20:25:00+07,side-perkedel,koreksi,gudang,,31,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-05908,2026-11-09 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,3,,kasir-seed,,2026-11-09,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-05909,2026-11-09 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-09,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-05910,2026-11-09 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-09,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -6478,7 +6478,7 @@ MOV-202611-06476,2026-11-10 19:57:53+07,ayam-sayap,jual,etalase,,1,TRX-20261110-
 MOV-202611-06477,2026-11-10 19:59:54+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261110-299,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-06478,2026-11-10 19:59:54+07,ayam-dada-atas,jual,etalase,,1,TRX-20261110-299,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-06479,2026-11-10 19:59:54+07,kms-tblpet,jual,gudang,,1,TRX-20261110-299,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-06480,2026-11-10 20:25:00+07,side-perkedel,koreksi,gudang,,13,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-06480,2026-11-10 20:25:00+07,side-perkedel,koreksi,gudang,,13,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-06481,2026-11-10 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-10,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-06482,2026-11-10 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,1,,kasir-seed,,2026-11-10,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-06483,2026-11-10 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,3,,kasir-seed,,2026-11-10,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -7090,7 +7090,7 @@ MOV-202611-07088,2026-11-11 19:54:52+07,side-nasi,jual,gudang,,1,TRX-20261111-32
 MOV-202611-07089,2026-11-11 19:54:52+07,ayam-dada-atas,jual,etalase,,1,TRX-20261111-328,kasir-seed,,,,Penjualan komponen paket pkt-besar-dada,TRUE
 MOV-202611-07090,2026-11-11 19:59:12+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261111-329,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-07091,2026-11-11 19:59:12+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261111-329,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-07092,2026-11-11 20:25:00+07,side-perkedel,koreksi,gudang,,22,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-07092,2026-11-11 20:25:00+07,side-perkedel,koreksi,gudang,,22,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-07093,2026-11-11 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-11,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-07094,2026-11-11 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-11,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-07095,2026-11-11 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-11,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -7694,7 +7694,7 @@ MOV-202611-07692,2026-11-12 19:52:42+07,side-nasi,jual,gudang,,1,TRX-20261112-30
 MOV-202611-07693,2026-11-12 19:56:45+07,ayam-paha-bwh,jual,etalase,,2,TRX-20261112-309,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-07694,2026-11-12 19:58:48+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261112-310,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-07695,2026-11-12 19:58:48+07,side-perkedel,jual,gudang,,1,TRX-20261112-310,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-07696,2026-11-12 20:25:00+07,side-perkedel,koreksi,gudang,,23,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-07696,2026-11-12 20:25:00+07,side-perkedel,koreksi,gudang,,23,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-07697,2026-11-12 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-12,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-07698,2026-11-12 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,3,,kasir-seed,,2026-11-12,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-07699,2026-11-12 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-12,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -8420,7 +8420,7 @@ MOV-202611-08418,2026-11-13 19:56:28+07,ayam-paha-bwh,jual,etalase,,1,TRX-202611
 MOV-202611-08419,2026-11-13 19:56:28+07,ayam-paha-atas,jual,etalase,,1,TRX-20261113-384,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-08420,2026-11-13 19:56:50+07,ayam-paha-atas,jual,etalase,,1,TRX-20261113-385,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-08421,2026-11-13 19:56:50+07,ayam-dada-atas,jual,etalase,,2,TRX-20261113-385,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-08422,2026-11-13 20:25:00+07,side-perkedel,koreksi,gudang,,9,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-08422,2026-11-13 20:25:00+07,side-perkedel,koreksi,gudang,,9,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-08423,2026-11-13 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-13,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-08424,2026-11-13 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,3,,kasir-seed,,2026-11-13,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-08425,2026-11-13 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-13,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -9233,7 +9233,7 @@ MOV-202611-09231,2026-11-14 19:59:31+07,ayam-paha-atas,jual,etalase,,1,TRX-20261
 MOV-202611-09232,2026-11-14 19:59:31+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261114-449,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-09233,2026-11-14 19:59:31+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261114-449,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-09234,2026-11-14 19:59:48+07,ayam-paha-atas,jual,etalase,,1,TRX-20261114-450,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-09235,2026-11-14 20:25:00+07,side-perkedel,koreksi,gudang,,16,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-09235,2026-11-14 20:25:00+07,side-perkedel,koreksi,gudang,,16,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-09236,2026-11-14 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-14,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-09237,2026-11-14 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-14,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-09238,2026-11-14 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-14,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -10044,7 +10044,7 @@ MOV-202611-10042,2026-11-15 19:58:20+07,ayam-dada-bwh,jual,etalase,,2,TRX-202611
 MOV-202611-10043,2026-11-15 19:58:20+07,ayam-sayap,jual,etalase,,1,TRX-20261115-429,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-10044,2026-11-15 19:58:20+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261115-429,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-10045,2026-11-15 19:58:55+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261115-430,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-10046,2026-11-15 20:25:00+07,side-perkedel,koreksi,gudang,,7,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-10046,2026-11-15 20:25:00+07,side-perkedel,koreksi,gudang,,7,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-10047,2026-11-15 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-15,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-10048,2026-11-15 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-15,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-10049,2026-11-15 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-15,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -10562,7 +10562,7 @@ MOV-202611-10560,2026-11-16 19:56:35+07,ayam-paha-atas,jual,etalase,,1,TRX-20261
 MOV-202611-10561,2026-11-16 19:56:35+07,ayam-dada-atas,jual,etalase,,1,TRX-20261116-264,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-10562,2026-11-16 19:59:22+07,ayam-dada-atas,jual,etalase,,1,TRX-20261116-265,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-10563,2026-11-16 19:59:22+07,ayam-dada-bwh,jual,etalase,,2,TRX-20261116-265,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-10564,2026-11-16 20:25:00+07,side-perkedel,koreksi,gudang,,19,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-10564,2026-11-16 20:25:00+07,side-perkedel,koreksi,gudang,,19,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-10565,2026-11-16 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-16,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-10566,2026-11-16 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,3,,kasir-seed,,2026-11-16,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-10567,2026-11-16 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-16,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -11110,7 +11110,7 @@ MOV-202611-11108,2026-11-17 19:52:02+07,ayam-paha-bwh,jual,etalase,,1,TRX-202611
 MOV-202611-11109,2026-11-17 19:53:48+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261117-308,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-11110,2026-11-17 19:58:17+07,ayam-paha-atas,jual,etalase,,1,TRX-20261117-309,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-11111,2026-11-17 19:58:37+07,ayam-dada-atas,jual,etalase,,1,TRX-20261117-310,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-11112,2026-11-17 20:25:00+07,side-perkedel,koreksi,gudang,,19,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-11112,2026-11-17 20:25:00+07,side-perkedel,koreksi,gudang,,19,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-11113,2026-11-17 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-17,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-11114,2026-11-17 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-17,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-11115,2026-11-17 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-17,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -11698,7 +11698,7 @@ MOV-202611-11696,2026-11-18 19:51:52+07,ayam-paha-bwh,jual,etalase,,1,TRX-202611
 MOV-202611-11697,2026-11-18 19:53:04+07,ayam-paha-bwh,jual,etalase,,2,TRX-20261118-316,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-11698,2026-11-18 19:58:50+07,ayam-dada-atas,jual,etalase,,2,TRX-20261118-317,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-11699,2026-11-18 19:58:50+07,side-nasi,jual,gudang,,1,TRX-20261118-317,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-11700,2026-11-18 20:25:00+07,side-perkedel,koreksi,gudang,,14,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-11700,2026-11-18 20:25:00+07,side-perkedel,koreksi,gudang,,14,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-11701,2026-11-18 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-18,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-11702,2026-11-18 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-18,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-11703,2026-11-18 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-18,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -12336,7 +12336,7 @@ MOV-202611-12334,2026-11-19 19:57:10+07,side-perkedel,jual,gudang,,1,TRX-2026111
 MOV-202611-12335,2026-11-19 19:57:15+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261119-338,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-12336,2026-11-19 19:57:15+07,ayam-dada-atas,jual,etalase,,2,TRX-20261119-338,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-12337,2026-11-19 19:57:15+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261119-338,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-12338,2026-11-19 20:25:00+07,side-perkedel,koreksi,gudang,,12,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-12338,2026-11-19 20:25:00+07,side-perkedel,koreksi,gudang,,12,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-12339,2026-11-19 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-19,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-12340,2026-11-19 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-19,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-12341,2026-11-19 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-19,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -13033,7 +13033,7 @@ MOV-202611-13031,2026-11-20 19:59:26+07,ayam-paha-atas,jual,etalase,,1,TRX-20261
 MOV-202611-13032,2026-11-20 19:59:35+07,ayam-dada-atas,jual,etalase,,1,TRX-20261120-384,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-13033,2026-11-20 19:59:35+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261120-384,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-13034,2026-11-20 19:59:52+07,ayam-dada-bwh,jual,etalase,,2,TRX-20261120-385,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-13035,2026-11-20 20:25:00+07,side-perkedel,koreksi,gudang,,15,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-13035,2026-11-20 20:25:00+07,side-perkedel,koreksi,gudang,,15,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-13036,2026-11-20 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-20,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-13037,2026-11-20 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-20,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-13038,2026-11-20 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-20,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -13816,7 +13816,7 @@ MOV-202611-13814,2026-11-21 19:59:45+07,ayam-paha-bwh,jual,etalase,,1,TRX-202611
 MOV-202611-13815,2026-11-21 19:59:45+07,ayam-paha-atas,jual,etalase,,1,TRX-20261121-419,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-13816,2026-11-21 19:59:52+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261121-420,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-13817,2026-11-21 19:59:52+07,ayam-dada-atas,jual,etalase,,1,TRX-20261121-420,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-13818,2026-11-21 20:25:00+07,side-perkedel,koreksi,gudang,,11,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-13818,2026-11-21 20:25:00+07,side-perkedel,koreksi,gudang,,11,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-13819,2026-11-21 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,3,,kasir-seed,,2026-11-21,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-13820,2026-11-21 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-21,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-13821,2026-11-21 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-21,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -14646,7 +14646,7 @@ MOV-202611-14644,2026-11-22 19:58:56+07,ayam-sayap,jual,etalase,,1,TRX-20261122-
 MOV-202611-14645,2026-11-22 19:58:56+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261122-444,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-14646,2026-11-22 19:58:56+07,ayam-paha-bwh,jual,etalase,,2,TRX-20261122-444,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-14647,2026-11-22 19:59:17+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261122-445,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-14648,2026-11-22 20:25:00+07,side-perkedel,koreksi,gudang,,35,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-14648,2026-11-22 20:25:00+07,side-perkedel,koreksi,gudang,,35,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-14649,2026-11-22 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-22,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-14650,2026-11-22 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-22,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-14651,2026-11-22 20:30:00+07,ayam-paha-bwh,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-22,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -15128,7 +15128,7 @@ MOV-202611-15126,2026-11-23 19:50:43+07,ayam-paha-bwh,jual,etalase,,1,TRX-202611
 MOV-202611-15127,2026-11-23 19:50:43+07,ayam-sayap,jual,etalase,,1,TRX-20261123-248,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-15128,2026-11-23 19:52:10+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261123-249,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-15129,2026-11-23 19:58:34+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261123-250,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-15130,2026-11-23 20:25:00+07,side-perkedel,koreksi,gudang,,23,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-15130,2026-11-23 20:25:00+07,side-perkedel,koreksi,gudang,,23,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-15131,2026-11-23 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-23,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-15132,2026-11-23 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,3,,kasir-seed,,2026-11-23,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-15133,2026-11-23 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,3,,kasir-seed,,2026-11-23,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -15680,7 +15680,7 @@ MOV-202611-15678,2026-11-24 19:58:49+07,ayam-sayap,jual,etalase,,1,TRX-20261124-
 MOV-202611-15679,2026-11-24 19:59:08+07,ayam-paha-atas,jual,etalase,,1,TRX-20261124-295,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-15680,2026-11-24 19:59:08+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261124-295,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-15681,2026-11-24 19:59:08+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261124-295,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-15682,2026-11-24 20:25:00+07,side-perkedel,koreksi,gudang,,16,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-15682,2026-11-24 20:25:00+07,side-perkedel,koreksi,gudang,,16,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-15683,2026-11-24 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-24,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-15684,2026-11-24 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-24,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-15685,2026-11-24 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-24,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -16269,7 +16269,7 @@ MOV-202611-16267,2026-11-25 19:58:09+07,side-perkedel,jual,gudang,,1,TRX-2026112
 MOV-202611-16268,2026-11-25 19:58:48+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261125-303,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-16269,2026-11-25 19:58:48+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261125-303,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-16270,2026-11-25 19:58:48+07,ayam-dada-atas,jual,etalase,,1,TRX-20261125-303,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-16271,2026-11-25 20:25:00+07,side-perkedel,koreksi,gudang,,15,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-16271,2026-11-25 20:25:00+07,side-perkedel,koreksi,gudang,,15,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-16272,2026-11-25 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,3,,kasir-seed,,2026-11-25,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-16273,2026-11-25 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-25,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-16274,2026-11-25 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-25,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -16915,7 +16915,7 @@ MOV-202611-16913,2026-11-26 19:58:34+07,side-fries,jual,gudang,,1,TRX-20261126-3
 MOV-202611-16914,2026-11-26 19:58:40+07,ayam-paha-atas,jual,etalase,,1,TRX-20261126-354,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-16915,2026-11-26 19:59:27+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261126-355,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-16916,2026-11-26 19:59:27+07,ayam-paha-bwh,jual,etalase,,2,TRX-20261126-355,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-16917,2026-11-26 20:25:00+07,side-perkedel,koreksi,gudang,,19,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-16917,2026-11-26 20:25:00+07,side-perkedel,koreksi,gudang,,19,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-16918,2026-11-26 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-26,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-16919,2026-11-26 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-26,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-16920,2026-11-26 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-26,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -17617,7 +17617,7 @@ MOV-202611-17615,2026-11-27 19:56:15+07,ayam-paha-atas,jual,etalase,,1,TRX-20261
 MOV-202611-17616,2026-11-27 19:57:52+07,ayam-paha-atas,jual,etalase,,1,TRX-20261127-381,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-17617,2026-11-27 19:58:04+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261127-382,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-17618,2026-11-27 19:59:46+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261127-383,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-17619,2026-11-27 20:25:00+07,side-perkedel,koreksi,gudang,,22,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-17619,2026-11-27 20:25:00+07,side-perkedel,koreksi,gudang,,22,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-17620,2026-11-27 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,3,,kasir-seed,,2026-11-27,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-17621,2026-11-27 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,3,,kasir-seed,,2026-11-27,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-17622,2026-11-27 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-27,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -18444,7 +18444,7 @@ MOV-202611-18442,2026-11-28 19:56:51+07,ayam-dada-atas,jual,etalase,,1,TRX-20261
 MOV-202611-18443,2026-11-28 19:56:51+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261128-434,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-18444,2026-11-28 19:59:14+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261128-435,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-18445,2026-11-28 19:59:14+07,ayam-dada-atas,jual,etalase,,1,TRX-20261128-435,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-18446,2026-11-28 20:25:00+07,side-perkedel,koreksi,gudang,,13,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-18446,2026-11-28 20:25:00+07,side-perkedel,koreksi,gudang,,13,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-18447,2026-11-28 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,3,,kasir-seed,,2026-11-28,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-18448,2026-11-28 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-28,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-18449,2026-11-28 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-28,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -19283,7 +19283,7 @@ MOV-202611-19281,2026-11-29 19:58:41+07,ayam-dada-bwh,jual,etalase,,1,TRX-202611
 MOV-202611-19282,2026-11-29 19:58:46+07,ayam-sayap,jual,etalase,,1,TRX-20261129-459,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-19283,2026-11-29 19:59:30+07,ayam-paha-bwh,jual,etalase,,1,TRX-20261129-460,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-19284,2026-11-29 19:59:30+07,side-nugget,jual,gudang,,1,TRX-20261129-460,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-19285,2026-11-29 20:25:00+07,side-perkedel,koreksi,gudang,,17,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-19285,2026-11-29 20:25:00+07,side-perkedel,koreksi,gudang,,17,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-19286,2026-11-29 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-29,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-19287,2026-11-29 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,4,,kasir-seed,,2026-11-29,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-19288,2026-11-29 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,5,,kasir-seed,,2026-11-29,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
@@ -19802,7 +19802,7 @@ MOV-202611-19800,2026-11-30 19:57:54+07,ayam-dada-bwh,jual,etalase,,1,TRX-202611
 MOV-202611-19801,2026-11-30 19:57:54+07,ayam-dada-atas,jual,etalase,,1,TRX-20261130-276,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-19802,2026-11-30 19:57:54+07,ayam-sayap,jual,etalase,,1,TRX-20261130-276,kasir-seed,,,,Penjualan kasir,TRUE
 MOV-202611-19803,2026-11-30 19:59:47+07,ayam-dada-bwh,jual,etalase,,1,TRX-20261130-277,kasir-seed,,,,Penjualan kasir,TRUE
-MOV-202611-19804,2026-11-30 20:25:00+07,side-perkedel,koreksi,gudang,,26,,kasir-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
+MOV-202611-19804,2026-11-30 20:25:00+07,side-perkedel,koreksi,gudang,,26,,owner-seed,Penghapusan sisa perkedel harian tidak terjual,,,Koreksi akhir hari agar perkedel harian tidak menumpuk di gudang,TRUE
 MOV-202611-19805,2026-11-30 20:30:00+07,ayam-dada-atas,sisa_ke_perkedel,etalase,,3,,kasir-seed,,2026-11-30,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-19806,2026-11-30 20:30:00+07,ayam-paha-atas,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-30,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
 MOV-202611-19807,2026-11-30 20:30:00+07,ayam-sayap,sisa_ke_perkedel,etalase,,2,,kasir-seed,,2026-11-30,1,Pengalihan sisa ayam matang etalase ke perkedel saat tutup toko,TRUE
