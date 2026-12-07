@@ -61,24 +61,28 @@ Sumber: wawancara dengan pengelola UMKM pada 18 Oktober 2026.
 
 Web app mobile-first untuk tiga pengguna: **Staf Dapur/Gudang**, **Kasir**, dan **Owner**.
 
+Status per 7 Des 2026:
+
 | Fitur | Jenis | Path | Status |
 | --- | --- | --- | --- |
-| Authentication berbasis role | Wajib | FS | Belum |
-| Manajemen stok dua tahap (Freezer → Etalase) + alokasi perkedel | Wajib | FS | Belum |
-| POS kasir dengan pengurangan stok otomatis | Wajib | FS | Belum |
-| Stock opname terkunci | Wajib | FS | Belum |
-| Dashboard penjualan | Wajib | FS | Belum |
-| Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Belum |
-| Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Belum |
-| Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Belum |
-| Chatbot RAG untuk SOP toko | Tambahan | AI | Belum |
+| Authentication berbasis role | Wajib | FS | Selesai |
+| Manajemen stok dua tahap (Freezer → Etalase) + alokasi perkedel | Wajib | FS | Selesai |
+| POS kasir dengan pengurangan stok otomatis | Wajib | FS | Selesai |
+| Stock opname terkunci | Wajib | FS | Selesai |
+| Dashboard penjualan | Wajib | FS | Berjalan: endpoint laporan selesai, halaman menyusul |
+| Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Berjalan: setup AI service selesai, model intent sedang direview, endpoint belum |
+| Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Berjalan: validasi dan error backend selesai, failover AI belum |
+| Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Selesai; rekomendasi masih baseline dari data dummy |
+| Chatbot RAG untuk SOP toko | Tambahan | AI | Belum; ChromaDB sudah disiapkan |
 | Sentiment analysis ulasan | Tambahan | AI | Belum |
 | Dasbor analisis interaktif | Tambahan | DS | Belum |
 | Prediksi kebutuhan stok harian | Tambahan | DS | Belum |
-| Peringatan stok menipis | Tambahan | FS | Belum |
+| Peringatan stok menipis | Tambahan | FS | Selesai; nilai batas minimum menunggu Mas Fawad |
 | Payment gateway (QR) | Tambahan | FS | Belum |
 
 **Alur utama:** input stok freezer → mutasi goreng ke etalase → transaksi kasir → stock opname terkunci → owner memantau lewat dashboard dan chatbot.
+
+Owner dapat mengoreksi beberapa saldo stok produk sekaligus berdasarkan hitung fisik. Staf Dapur dan Owner mencatat pemakaian bahan serta jumlah perkedel yang benar-benar dihasilkan. Ledger bahan menyimpan alokasi, sisa goreng, pemakaian, dan koreksi Owner. Saldo lintas hari dihitung dari mutasi operasional, termasuk saldo awal hasil hitung fisik. [Prosedur saldo awal](docs/database-schema.md#fs-06--ledger-bahan-perkedel-dan-koreksi-persediaan)
 
 **Di luar scope:** chatbot pemesanan pelanggan di WhatsApp, jadwal shift dan payroll, resep/HPP/data finansial keluarga, pengadaan perangkat keras.
 
@@ -110,7 +114,7 @@ flowchart TD
 | Lapisan | Teknologi |
 | --- | --- |
 | Frontend | React 19.3.1, Vite 8.1.4, Tailwind 4.3.3, Axios 1.21.0 |
-| Backend | Express.js, Joi |
+| Backend | Express 5, TypeScript, Joi, Vitest |
 | Database & auth | Supabase (PostgreSQL, Auth) |
 | AI service | FastAPI, Python 3.10+, Pydantic, ChromaDB, Gemini API, Ollama sebagai cadangan ([TODO] model terpilih) |
 | Data science | Python, [TODO] library, Streamlit |
@@ -160,8 +164,8 @@ Salin `.env.example` menjadi `.env` di tiap folder lalu isi nilainya (backend bu
 | --- | --- | --- | --- |
 | Harga jual dan estimasi pengeluaran stok | Pengelola Madani Fried Chicken | Primer (estimasi) | Catatan rekap 22 Nov 2026 dari Mas Fawad |
 | Transaksi harian (`transactions_20261122.csv`) | Dibuat tim DS (`scripts/generate_seed_20261122.py`) | **Dummy** | 823 baris item transaksi merekonsiliasi 796 potong ayam + 51 minuman sesuai rekap 22 Nov, dilengkapi 20 transaksi paket untuk pengujian FS-07 |
-| Mutasi stok (`stock_movements_20261122.csv`) | Dibuat tim DS (`scripts/generate_seed_20261122.py`) | **Dummy** | 812 mutasi stok kronologis (masuk supplier, 5 kloter goreng mulai 07:30, jual, alokasi/produksi/sisa perkedel, stok awal produk lain aman); saldo non-negatif dan ledger konsisten di simulasi generator |
-| Transaksi & mutasi stok bulanan (`transactions_202611_month.csv`, `stock_movements_202611_month.csv`) | Dibuat tim DS (`scripts/generate_dataset_month.py`) | **Dummy** | Simulasi 30 hari penuh (1–30 Nov 2026): 20.130 baris item (10.541 transaksi) dan 19.810 mutasi stok untuk EDA DS-07 & prediksi DS-08; hari Minggu 22 Nov tetap merekonsiliasi 796 ayam + 51 minuman + 20 paket (menggantikan file 22 Nov bila diimpor ke demo multi-hari) |
+| Mutasi stok (`stock_movements_20261122.csv`) | Dibuat tim DS (`scripts/generate_seed_20261122.py`) | **Dummy** | 811 mutasi stok kronologis (masuk supplier, 5 kloter goreng mulai 07:30, jual, alokasi/produksi pagi/sisa perkedel, stok awal produk lain aman); saldo non-negatif dan ledger konsisten di simulasi generator |
+| Transaksi & mutasi stok bulanan (`transactions_202611_month.csv`, `stock_movements_202611_month.csv`) | Dibuat tim DS (`scripts/generate_dataset_month.py`) | **Dummy** | Simulasi 30 hari penuh (1–30 Nov 2026): 20.130 baris item (10.541 transaksi) dan 19.780 mutasi stok untuk EDA DS-07 & prediksi DS-08; hari Minggu 22 Nov tetap merekonsiliasi 796 ayam + 51 minuman + 20 paket (menggantikan file 22 Nov bila diimpor ke demo multi-hari) |
 | Dataset intent (`intent_train.csv`, `intent_val.csv`, `intent_test.csv`, `oos_val.csv`, `oos_test.csv`) | Tim DS & AI (`scripts/generate_intent_dataset.py`, acuan `docs/intent-definition.md`) | **Manual / Sintetis** | 801 baris teks 4 intent (`cek_stok_potongan`, `cek_omzet`, `tanya_sop`, `keluhan`) split ~66/17/17 per `group_id` (~62/19/19 untuk `tanya_sop` dan `keluhan` karena minimum 30 per val/test) dengan stratifikasi sub-topik (train 530, val 135, test 136, test 100% manual) + 60 baris out-of-scope (val 25, test 35). Dilengkapi variasi formal, informal, typo, singkatan, Sunda, dan Jawa Serang. Bebas duplikat dan tanpa kebocoran data |
 | Dataset sentimen ulasan | [TODO] | [TODO] | [TODO] |
 
@@ -216,7 +220,7 @@ Analisis dilakukan pada dataset operasional dummy 1 bulan (`1–30 Nov 2026`, no
    ![Tren Penjualan Harian](data-science/notebooks/figures/fig2_tren_harian_potongan.png)
    ![Komposisi Potongan & Paket](data-science/notebooks/figures/fig3_komposisi_potongan_paket.png)
 
-3. **Rasio sisa ayam untuk perkedel (Q3):** Dari total **18.912 potong** ayam yang digoreng selama 30 hari, sisa etalase saat tutup toko pukul 20:30 WIB rata-rata hanya **16,5 potong/hari** (**2,62%** dari total goreng, total 496 potong) dan seluruhnya dialihkan menjadi perkedel (`sisa_ke_perkedel`). Bersama 292 potong alokasi pagi (`alokasi_perkedel`), tercatat **1.251 buah perkedel** diproduksi (rasio konversi **1,59 buah perkedel per potong ayam**); sebanyak **730 buah (58,4%)** terjual ke pelanggan, **502 buah (40,1%)** dicatat sebagai `koreksi` penghapusan sisa harian agar stok gudang tidak menumpuk (saldo akhir 30 Nov: 19 buah).
+3. **Rasio sisa ayam untuk perkedel (Q3):** Dari total **18.912 potong** ayam yang digoreng selama 30 hari, sisa etalase saat tutup toko pukul 20:30 WIB rata-rata hanya **16,5 potong/hari** (**2,62%** dari total goreng, total 496 potong) dan seluruhnya masuk saldo bahan perkedel (`sisa_ke_perkedel`). Staf dapur memproduksi perkedel setiap pagi dari potongan mentah hari itu ditambah sisa goreng kemarin: dari **776 potong bahan terpakai** (292 mentah + 484 sisa goreng) tercatat **1.232 buah perkedel** (rasio konversi **1,59 buah perkedel per potong ayam**); sisa goreng 30 Nov (12 potong) masih menjadi saldo bahan. Sebanyak **730 buah (59,3%)** terjual ke pelanggan dan **502 buah (40,7%)** dihapus lewat `koreksi` sisa harian agar stok gudang tidak menumpuk. Porsi buangan ini asumsi generator; bila data asli menunjukkan angka serupa, produksi pagi sebaiknya dikurangi mengikuti rata-rata perkedel terjual per hari.
 
    ![Rasio Sisa Ayam ke Perkedel](data-science/notebooks/figures/fig4_rasio_perkedel.png)
 
@@ -237,8 +241,8 @@ Evaluasi dilakukan berbasis waktu pada penjualan harian 5 potongan ayam (`transa
 
 - **Fitur & pengaruh feature engineering:** Penambahan fitur lag dan rata-rata bergulir (`lag_1`, `lag_7`, `rolling_mean_3`, `rolling_mean_7` yang dihitung memakai `shift(1)` tanpa kebocoran masa depan) memangkas **MAE Ridge Regression sebesar 50,5%** (dari 6,59 menjadi 3,26 potong/hari).
 - **Pembagian data:** berbasis waktu (train 8–23 Nov, test 24–30 Nov 2026) untuk mencegah kebocoran data masa depan.
-- **Model terpilih dan alasannya:** **Ridge Regression (Fitur Lengkap, `ridge-v1`)** dipilih sebagai model ML utama karena mencatat MAE terendah di antara model terlatih (3,26 potong/hari; MAPE 2,97%), lebih tahan overfitting pada data latih berukuran kecil (80 observasi) dibanding tree ensemble, serta mampu menggabungkan sinyal tren jangka pendek dan kalender ketika data riil UMKM bertambah. (`Baseline Lag-7` mencatat MAE 2,97 karena pola simulasi 30 hari sangat periodik mingguan.)
-- **Keterbatasan:** Dilatih pada data simulasi dummy 30 hari (`is_dummy = TRUE`) tanpa variasi hari libur/promo/cuaca; proyeksi 7 hari ke depan (`stock_forecasts_202612_w1.csv`) memakai prediksi rekursif sehingga rentan akumulasi galat pada horizon lebih panjang.
+- **Model terpilih dan alasannya:** **Ridge Regression (Fitur Lengkap, `ridge-v1`)** dipilih sebagai model ML utama berdasarkan skor MAE terendah di test set (3,26 potong/hari; MAPE 2,97% untuk evaluasi 1 hari, dan **MAE 3,24 / RMSE 4,15 / MAPE 2,97%** pada evaluasi berantai 7 hari; pemilihan berdasarkan skor test masih wajar pada 80 baris latih). Model ini lebih tahan overfitting dibanding tree ensemble pada sampel kecil dan siap menggabungkan tren serta kalender ketika data riil UMKM bertambah. (`Baseline Lag-7` mencatat MAE 2,97 karena pola simulasi 30 hari sangat periodik mingguan.)
+- **Keterbatasan:** Dilatih pada data simulasi dummy 30 hari tanpa variasi hari libur/promo/cuaca; karena tabel `stock_forecasts` tidak memiliki kolom `is_dummy`, output `stock_forecasts_202612_w1.csv` hanya diimpor ke **project demo** (bukan produksi), dan proyeksi 7 hari ke depan memakai prediksi berantai yang berpotensi mengakumulasi galat pada horizon lebih panjang.
 
 ## 9. Model AI dan chatbot
 

@@ -43,7 +43,7 @@ def build_daily_dataset(tx_path: str) -> pd.DataFrame:
     df = df.sort_values(['product_kode', 'tanggal']).reset_index(drop=True)
 
     # Fitur kalender
-    df['day_of_week'] = df['tanggal'].dt.weekday
+    df['day_of_week'] = df['tanggal'].dt.day_of_week
     df['is_weekend'] = df['day_of_week'].isin([5, 6]).astype(int)
     df['is_friday'] = (df['day_of_week'] == 4).astype(int)
 
@@ -154,6 +154,50 @@ def evaluate_models(df: pd.DataFrame):
     return res_df, train_df, test_df, preds_map, full_feats
 
 
+def evaluate_recursive_test(df: pd.DataFrame, train_df: pd.DataFrame, test_df: pd.DataFrame, full_feats: list[str]) -> dict:
+    """Evaluasi berantai (recursive 7-day forecast) pada minggu test 24–30 Nov 2026."""
+    model = Ridge(alpha=1.0)
+    model.fit(train_df[full_feats], train_df['actual_qty'].values)
+
+    cutoff = pd.Timestamp('2026-11-24')
+    history = {
+        cut: df[(df['product_kode'] == cut) & (df['tanggal'] < cutoff)].sort_values('tanggal')['actual_qty'].tolist()
+        for cut in CHICKEN_CUTS
+    }
+    cut_cols = sorted([c for c in full_feats if c.startswith('cut_')])
+    test_dates = sorted(test_df['tanggal'].unique())
+
+    y_true_all, y_pred_all = [], []
+    for f_date in test_dates:
+        dow = f_date.day_of_week
+        is_wknd = int(dow in (5, 6))
+        is_fri = int(dow == 4)
+        for cut in CHICKEN_CUTS:
+            hist = history[cut]
+            row = {
+                'day_of_week': dow,
+                'is_weekend': is_wknd,
+                'is_friday': is_fri,
+                'lag_1': hist[-1],
+                'lag_7': hist[-7],
+                'rolling_mean_3': float(np.mean(hist[-3:])),
+                'rolling_mean_7': float(np.mean(hist[-7:])),
+            }
+            for cc in cut_cols:
+                row[cc] = 1 if cc == f'cut_{cut}' else 0
+            pred_q = max(0.0, float(model.predict(pd.DataFrame([row])[full_feats])[0]))
+            actual_q = float(test_df[(test_df['tanggal'] == f_date) & (test_df['product_kode'] == cut)]['actual_qty'].iloc[0])
+            history[cut].append(pred_q)
+            y_true_all.append(actual_q)
+            y_pred_all.append(pred_q)
+
+    return {
+        'mae': mean_absolute_error(y_true_all, y_pred_all),
+        'rmse': root_mean_squared_error(y_true_all, y_pred_all),
+        'mape_pct': mape(y_true_all, y_pred_all),
+    }
+
+
 def forecast_next_7_days(df: pd.DataFrame, full_feats: list[str], model_name: str):
     """Latih ulang model terpilih pada seluruh data Nov (8–30 Nov) & prediksi 1–7 Des 2026."""
     model_df = df.dropna(subset=['lag_7', 'rolling_mean_7']).copy()
@@ -180,7 +224,7 @@ def forecast_next_7_days(df: pd.DataFrame, full_feats: list[str], model_name: st
     forecast_rows = []
     for step in range(1, 8):
         f_date = last_date + timedelta(days=step)
-        dow = f_date.weekday()
+        dow = f_date.day_of_week
         is_wknd = int(dow in (5, 6))
         is_fri = int(dow == 4)
 
@@ -208,7 +252,6 @@ def forecast_next_7_days(df: pd.DataFrame, full_feats: list[str], model_name: st
                 'product_kode': cut,
                 'predicted_qty': f"{qty_rounded:.2f}",
                 'model_version': version,
-                'is_dummy': 'TRUE',
             })
 
     return pd.DataFrame(forecast_rows)
@@ -227,7 +270,9 @@ def main():
 
     ml_models = res_df[res_df['model'] != 'Baseline (Lag-7)']
     best_ml_model = ml_models.iloc[0]['model']
-    print(f"\nModel ML terpilih (MAE terendah di antara model terlatih): {best_ml_model}")
+    rec_metrics = evaluate_recursive_test(df, train_df, test_df, full_feats)
+    print(f"\nEvaluasi berantai 7 hari (Ridge Fitur Lengkap): MAE={rec_metrics['mae']:.2f}, RMSE={rec_metrics['rmse']:.2f}, MAPE={rec_metrics['mape_pct']:.2f}%")
+    print(f"Model ML terpilih (MAE terendah di antara model terlatih): {best_ml_model}")
 
     fc_df = forecast_next_7_days(df, full_feats, best_ml_model)
     assert fc_df.isna().sum().sum() == 0, "Ada missing value pada output prediksi!"
