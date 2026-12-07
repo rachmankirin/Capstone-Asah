@@ -6,13 +6,17 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 3 · 4–10 Des 2026
 
-- 2026-12-07 · [DS-07] Alur perkedel di seed disamakan dengan aplikasi: produksi perkedel malam oleh `kasir-seed` (31 baris, ditolak sejak migrasi 0018 dan aturan role `fn_move_stock`) diganti produksi pagi oleh `staf_dapur-seed` dari potongan mentah hari itu + sisa goreng kemarin (`used_cut`/`used_left` di `note`), sisa goreng terakhir tetap jadi saldo bahan; transaksi tidak berubah (rekonsiliasi 22 Nov tetap 796 ayam + 51 minuman); mutasi 22 Nov 811 baris dan bulanan 19.780 baris; Q3 diperbarui (1.232 buah dari 776 potong bahan, rasio 1,59, terjual 59,3%) · data-science/scripts, data-science/datasets, notebook DS-07, README, data-science/README, data-dictionary v1.2.3
+- 2026-12-07 · [DS-07] Alur perkedel di seed disamakan dengan aplikasi: produksi perkedel malam oleh `kasir-seed` (31 baris, ditolak sejak migrasi 0018 dan aturan role `fn_move_stock`) diganti produksi pagi oleh `staf_dapur-seed` dari potongan mentah hari itu + sisa goreng kemarin (`used_cut`/`used_left` di `note`), sisa goreng terakhir tetap jadi saldo bahan; transaksi tidak berubah (rekonsiliasi 22 Nov tetap 796 ayam + 51 minuman); mutasi 22 Nov 811 baris dan bulanan 19.780 baris; Q3 diperbarui (1.232 buah dari 776 potong bahan, rasio 1,59, terjual 59,3%); status stok dua tahap di README jadi Selesai setelah #23 · data-science/scripts, data-science/datasets, notebook DS-07, README, data-science/README, data-dictionary v1.2.3
+
+- 2026-12-07 · [FS-06] Koreksi stok batch dan ledger bahan perkedel non-dummy dengan saldo awal hasil hitung fisik; validasi Joi dan paket uji Postman tanpa kredensial · README, user-guide, system-design, api-contract, database-schema, open-questions, migrasi 0022, pengujian FS-06.
+
+- 2026-12-07 · [docs] Status fitur README diperbarui per 7 Des (auth, stok dua tahap, POS, stock opname, peringatan stok, data wrangling + EDA selesai; dashboard, AI service, model intent, failover berjalan); tech stack backend dilengkapi (Express 5, TypeScript, Vitest); entri DS-07 dipindah ke Minggu 3 sesuai tanggal merge · README, CHANGELOG
 
 - 2026-12-07 · [AI-03] Setup FastAPI, integrasi Gemini API (Gemini 3.5 Flash-Lite), eksplorasi Ollama Qwen3 4B Instruct, benchmark latency dan memori, setup ChromaDB dengan retrieval 3/3 skenario dummy, automated testing 6/6 passed, dan dokumentasi endpoint diagnostik · ai-service/README.md, docs/system-design.md
 
-## Minggu 2 · 27 Nov–3 Des 2026
-
 - 2026-12-07 · [DS-07] Generator & dataset dummy 1 bulan (1–30 Nov 2026: 20.130 baris transaksi dalam jam buka 08:00–20:00 WIB, 19.810 mutasi stok termasuk koreksi sisa perkedel harian, saldo non-negatif & rekonsiliasi 0, menggantikan seed 22 Nov untuk impor demo multi-hari) serta notebook EDA `DS-07_eda_operasional_madani.ipynb` (eksekusi lengkap + 4 visualisasi) menjawab Q1 (baseline jadwal 5 kloter goreng), Q2 (tren potongan; Paket Besar 49,7% dari 537 paket / ~2,9% total ayam terjual), dan Q3 (rasio sisa etalase 2,62% → perkedel) · README, data-science/README, data-dictionary, CHANGELOG
+
+## Minggu 2 · 27 Nov–3 Des 2026
 
 - 2026-12-04 · [FS-07] Dokumen: `database-schema.md` disinkronkan dengan migrasi 0013–0021 (tabel migrasi, `stock_batch_refs` §5.15, fungsi batch §7.7, guard `STORE_CLOSED` di §7.2.2, strict closing 0018 di §7.6) · docs/database-schema.md
 
