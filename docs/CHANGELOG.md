@@ -6,6 +6,8 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 3 · 4–10 Des 2026
 
+- 2026-12-07 · [DS-07] Alur perkedel di seed disamakan dengan aplikasi: produksi perkedel malam oleh `kasir-seed` (31 baris, ditolak sejak migrasi 0018 dan aturan role `fn_move_stock`) diganti produksi pagi oleh `staf_dapur-seed` dari potongan mentah hari itu + sisa goreng kemarin (`used_cut`/`used_left` di `note`), sisa goreng terakhir tetap jadi saldo bahan; transaksi tidak berubah (rekonsiliasi 22 Nov tetap 796 ayam + 51 minuman); mutasi 22 Nov 811 baris dan bulanan 19.780 baris; Q3 diperbarui (1.232 buah dari 776 potong bahan, rasio 1,59, terjual 59,3%) · data-science/scripts, data-science/datasets, notebook DS-07, README, data-science/README, data-dictionary v1.2.3
+
 - 2026-12-07 · [AI-03] Setup FastAPI, integrasi Gemini API (Gemini 3.5 Flash-Lite), eksplorasi Ollama Qwen3 4B Instruct, benchmark latency dan memori, setup ChromaDB dengan retrieval 3/3 skenario dummy, automated testing 6/6 passed, dan dokumentasi endpoint diagnostik · ai-service/README.md, docs/system-design.md
 
 ## Minggu 2 · 27 Nov–3 Des 2026
