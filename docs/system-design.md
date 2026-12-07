@@ -329,21 +329,13 @@ Query opsional: `product_id`, `location`. Tanpa filter, `items` memuat **semua p
 
 | Method | Path | Request | Response | Tugas PRD |
 | --- | --- | --- | --- | --- |
+| GET | / | — | `{message}`; diagnostik dasar, bukan pengganti `/health` | AI-03 |
 | GET | /health | — | status service, Gemini API, dan SLM | AI-08 |
 | POST | /predict-intent | `{text}` | `{intent, confidence}` | AI-05 |
 | POST | /chat | `{text, user_role}` | `{intent, confidence, answer, source, fallback}` | AI-06, AI-07 |
 | POST | /analyze-sentiment | `{text}` | `{label, confidence}` | AI-10 |
 
 **Label intent final (AI-01, review H-04 24 Nov):** `cek_stok_potongan`, `cek_omzet`, `tanya_sop`, `keluhan`. Nama `cek_stok_potongan` dipertahankan karena tertulis di skenario uji Project Plan bagian F, tetapi **cakupannya semua produk aktif** (potongan ayam, paket, nasi, perkedel, minuman, es krim, `lainnya`) di lokasi yang sah untuk kategorinya: `potongan_ayam` di freezer/etalase, kategori lain di gudang, paket dari `v_paket_availability`.
-
-**Catatan setup AI-03 (menunggu review FS–AI):**
-
-- `GET /`: endpoint diagnostik dasar FastAPI.
-- Request: tanpa parameter.
-- Response HTTP 200: `{"message": "MFC AI Service is running"}`.
-- Hanya untuk pemeriksaan bahwa aplikasi berjalan, bukan pemeriksaan kesehatan Gemini, Ollama, atau model intent.
-- Tidak menggantikan endpoint `/health` pada AI-08.
-- Endpoint ini hanya digunakan untuk pemeriksaan dasar ketersediaan FastAPI pada tahap AI-03, bukan untuk pemrosesan chatbot atau integrasi fitur bisnis.
 
 | Kasus | `intent` | `source` | Jawaban |
 | --- | --- | --- | --- |

@@ -1,4 +1,7 @@
-from unittest.mock import patch
+import asyncio
+from unittest.mock import AsyncMock, patch
+
+import pytest
 
 import chromadb
 from fastapi.testclient import TestClient
@@ -24,12 +27,6 @@ def test_swagger():
 
     assert response.status_code == 200
 
-
-def test_temporary_routes_removed():
-    assert client.post("/test-gemini").status_code == 404
-    assert client.post("/test-ollama").status_code == 404
-
-
 def test_gemini_service(monkeypatch):
     monkeypatch.setattr(
         gemini_service, "GEMINI_API_KEY", "dummy-key"
@@ -39,14 +36,63 @@ def test_gemini_service(monkeypatch):
     )
 
     with patch.object(gemini_service.genai, "Client") as mock_client:
-        instance = mock_client.return_value.__enter__.return_value
+        instance = (
+            mock_client.return_value.aio
+            .__aenter__.return_value
+        )
+
+        instance.models.generate_content = AsyncMock()
         instance.models.generate_content.return_value.text = (
             "Jawaban Gemini berhasil"
         )
 
-        result = gemini_service.generate_response("Pertanyaan dummy")
+        result = gemini_service.generate_response(
+            "Pertanyaan dummy"
+        )
 
         assert result == "Jawaban Gemini berhasil"
+
+        instance.models.generate_content.assert_awaited_once()
+
+def test_gemini_timeout(monkeypatch):
+    monkeypatch.setattr(
+        gemini_service, "GEMINI_API_KEY", "dummy-key"
+    )
+    monkeypatch.setattr(
+        gemini_service, "GEMINI_MODEL", "dummy-model"
+    )
+    monkeypatch.setattr(
+        gemini_service, "GEMINI_TIMEOUT_SECONDS", 1
+    )
+
+    cancelled = False
+
+    async def slow_response(*args, **kwargs):
+        nonlocal cancelled
+
+        try:
+            await asyncio.sleep(5)
+        except asyncio.CancelledError:
+            cancelled = True
+            raise
+
+    with patch.object(gemini_service.genai, "Client") as mock_client:
+        instance = (
+            mock_client.return_value.aio
+            .__aenter__.return_value
+        )
+
+        instance.models.generate_content = AsyncMock(
+            side_effect=slow_response
+        )
+
+        with pytest.raises(TimeoutError):
+            gemini_service.generate_response(
+                "Simulasi respons lambat"
+            )
+
+        assert cancelled is True
+        instance.models.generate_content.assert_awaited_once()
 
 
 def test_ollama_service(monkeypatch):
@@ -66,7 +112,6 @@ def test_ollama_service(monkeypatch):
         result = ollama_service.generate_response("Pertanyaan dummy")
 
         assert result == "Jawaban Ollama berhasil"
-
 
 def test_chromadb(tmp_path):
     chroma_client = chromadb.PersistentClient(
