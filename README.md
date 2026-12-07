@@ -261,16 +261,238 @@ Evaluasi dilakukan berbasis waktu pada penjualan harian 5 potongan ayam (`transa
 
 ### Dataset dan keseimbangan kelas
 
-[TODO: jumlah data per intent (train/test), penanganan jika tidak seimbang.]
+Dataset intent disediakan oleh tim Data Science melalui tugas DS-05 (H-06) dengan mengacu pada [definisi intent](docs/intent-definition.md).
+
+Dataset mencakup empat kelas intent dengan variasi bahasa formal, informal, singkatan, typo, bahasa Sunda, dan bahasa Jawa Serang.
+
+| Dataset | Jumlah Data | Kegunaan |
+| --- | ---: | --- |
+| Training | 530 | Pelatihan model |
+| Validation | 135 | Pemilihan konfigurasi dan evaluasi model |
+| Testing | 136 | Evaluasi akhir |
+| OOS Validation | 25 | Pengembangan dan evaluasi guardrail |
+| OOS Testing | 35 | Evaluasi akhir guardrail |
+| **Total** | **861** | |
+
+Distribusi kelas pada training dan validation set:
+
+| Intent | Training | Validation |
+| --- | ---: | ---: |
+| `cek_stok_potongan` | 160 | 30 |
+| `cek_omzet` | 144 | 35 |
+| `tanya_sop` | 112 | 35 |
+| `keluhan` | 114 | 35 |
+| **Total** | **530** | **135** |
+
+Pembagian dataset dilakukan berdasarkan `group_id` untuk mencegah kebocoran pola kalimat antar-split.
+
+Tahapan pengolahan data meliputi:
+
+- Exploratory Data Analysis (EDA).
+- Pemeriksaan missing values dan duplikasi.
+- Pemeriksaan distribusi kelas dan sumber data.
+- Normalisasi lowercase dan whitespace.
+- Pemeriksaan data leakage berdasarkan `group_id`.
+- Ekstraksi fitur menggunakan TF-IDF.
+- Penanganan ketidakseimbangan kelas menggunakan class weighting.
+
+Dataset testing tidak digunakan untuk pelatihan, pemilihan model, optimasi threshold, maupun pengembangan domain checking.
 
 ### Perbandingan model intent
 
-| Model / konfigurasi | Accuracy | F1 (macro) | Waktu inferensi | Catatan |
-| --- | --- | --- | --- | --- |
-| [TODO model 1] | | | | |
-| [TODO model 2] | | | | |
+Eksperimen dilakukan menggunakan training dan validation set yang sama dengan metrik Accuracy, Macro-F1, dan Recall Keluhan.
 
-**Model terpilih dan alasannya:** [TODO]. **Peningkatan kinerja** (augmentasi / tuning) dan pengaruhnya: [TODO].
+| Eksperimen | Model / Konfigurasi | Accuracy | Macro-F1 | Recall Keluhan |
+| --- | --- | ---: | ---: | ---: |
+| E01 | Logistic Regression + Word TF-IDF | 87,41% | 86,51% | 57,14% |
+| E02 | Multinomial Naive Bayes + Word TF-IDF | 76,30% | 73,87% | 31,43% |
+| E03 | Logistic Regression + Balanced Class Weight | 88,89% | 88,25% | 62,86% |
+| E04 | Logistic Regression + Hyperparameter Tuning | 89,63% | 89,09% | 65,71% |
+| E05 | Logistic Regression + Character TF-IDF | 91,11% | 90,81% | 71,43% |
+| E06 | Logistic Regression + Hybrid TF-IDF | 91,11% | 90,65% | 68,57% |
+| **E08** | **Character TF-IDF + Custom Class Weight** | **94,07%** | **93,95%** | **85,71%** |
+| E10 | Logistic Regression + Sigmoid Calibration | 91,11% | 90,81% | 71,43% |
+
+Eksperimen E07 digunakan untuk menentukan pengali bobot kelas keluhan melalui Stratified Group K-Fold Cross-Validation.
+
+Eksperimen E09 mengevaluasi penggunaan tambahan sample weighting berdasarkan sumber data. Pendekatan tersebut tidak diadopsi pada kandidat hasil revisi.
+
+Waktu inferensi melalui endpoint FastAPI belum dievaluasi pada tahap ini dan akan diukur bersama pengujian AI-05.
+
+#### Pemilihan kandidat model
+
+Model E08 dipertahankan sebagai kandidat utama karena:
+
+- Memiliki Accuracy dan Macro-F1 tertinggi pada perbandingan validation set di atas.
+- Memberikan recall keluhan yang lebih baik dibandingkan baseline dan model terkalibrasi E10.
+- Character-level TF-IDF membantu mengenali variasi singkatan, typo, dan bahasa daerah.
+- Custom class weighting meningkatkan kemampuan model dalam mengenali intent keluhan.
+- Menggunakan pipeline machine learning yang dapat dijalankan tanpa LLM untuk klasifikasi intent.
+
+Dibandingkan baseline E01, kandidat E08 meningkatkan:
+
+- Accuracy dari 87,41% menjadi 94,07%.
+- Macro-F1 dari 86,51% menjadi 93,95%.
+- Recall keluhan dari 57,14% menjadi 85,71%.
+
+Pemilihan kandidat masih bersifat sementara karena target recall keluhan minimal 90% belum terpenuhi pada validation set.
+
+#### Konfigurasi kandidat model hasil revisi
+
+| Parameter | Konfigurasi |
+| --- | --- |
+| Eksperimen | E08 |
+| Algoritma | Logistic Regression |
+| Feature Extraction | TF-IDF |
+| Analyzer | `char_wb` |
+| N-gram Range | `(3, 5)` |
+| Lowercase | `True` |
+| C | 5 |
+| Max Iteration | 1000 |
+| Random State | 42 |
+| Class Weight | Custom Class Weight |
+| Keluhan Weight Multiplier | 4.0 |
+| Probability Calibration | Tidak diterapkan |
+| Guardrail Threshold | 0.39 |
+| PRD Confidence Reference | > 80% |
+| Domain Checking | V2 |
+| Confidence Margin | Analisis saja |
+| Python | 3.11.9 |
+| Status | Revised Candidate |
+
+### Evaluasi probability calibration
+
+Probability calibration dievaluasi menggunakan `CalibratedClassifierCV` dengan metode sigmoid dan lima fold berbasis `group_id`.
+
+Kalibrasi dilakukan menggunakan training set tanpa melibatkan validation set maupun testing set dalam proses fitting.
+
+| Metrik | E08 tanpa kalibrasi | E10 Sigmoid Calibration |
+| --- | ---: | ---: |
+| Accuracy | 94,07% | 91,11% |
+| Macro-F1 | 93,95% | 90,81% |
+| Precision Keluhan | 96,77% | 100,00% |
+| Recall Keluhan | 85,71% | 71,43% |
+| Log Loss | 0.2742 | 0.2668 |
+| Multiclass Brier Score | 0.1203 | 0.1392 |
+| Mean Confidence | 79,39% | 84,95% |
+| Mean OOS Confidence | 55,82% | 66,89% |
+| Prediksi Benar dengan Confidence > 80% | 60,00% | 71,85% |
+
+Kalibrasi sigmoid meningkatkan rata-rata confidence dan menurunkan Log Loss, tetapi menurunkan Macro-F1 dan recall keluhan serta meningkatkan Brier Score.
+
+Rata-rata confidence pada pesan out-of-scope juga meningkat setelah kalibrasi.
+
+Berdasarkan pertimbangan tersebut, kalibrasi sigmoid tidak diterapkan pada kandidat hasil revisi. Model E08 tetap digunakan karena lebih baik dalam mempertahankan recall keluhan.
+
+### Evaluasi guardrail out-of-scope
+
+Guardrail dikembangkan untuk menangani pesan di luar cakupan empat intent tanpa menjadikan `out_of_scope` sebagai kelas kelima pada proses training classifier.
+
+Mengacu pada `intent-definition.md` §6.2 dan §8.2, confidence di atas 80% merupakan kriteria pelaporan PRD AI-04, bukan threshold penolakan guardrail.
+
+Threshold guardrail ditentukan menggunakan validation set dengan target false rejection pesan valid maksimal 5%.
+
+Evaluasi dilakukan terhadap 71 kandidat threshold pada rentang 0.25–0.95 dengan interval 0.01.
+
+Threshold 0.39 dipilih dengan mempertimbangkan false rejection, effective recall keluhan, dan kemampuan menolak pesan out-of-scope.
+
+#### Perbandingan strategi guardrail
+
+| Metrik | Threshold 0.80 | Threshold 0.39 | Domain V2 | Domain V2 + Threshold 0.39 |
+| --- | ---: | ---: | ---: | ---: |
+| Coverage | 60,00% | 98,52% | 99,26% | 97,78% |
+| False Rejection Rate | 40,00% | 1,48% | 0,74% | 2,22% |
+| Accepted Accuracy | 100,00% | 94,74% | 94,03% | 94,70% |
+| Effective Recall Keluhan | 40,00% | 85,71% | 85,71% | 85,71% |
+| OOS Rejection Rate | 88,00% | 20,00% | 100,00% | 100,00% |
+
+Konfigurasi kandidat guardrail menggunakan kombinasi:
+
+1. Confidence threshold sebesar 0.39.
+2. Pemeriksaan domain berbasis aturan (Domain Checking V2).
+
+Pemeriksaan domain mempertimbangkan cakupan operasional toko dan kategori pertanyaan yang tidak didukung, sesuai definisi intent.
+
+Pertanyaan mengenai produk yang belum terdaftar, kombinasi produk-lokasi yang tidak sesuai, dan periode omzet yang belum didukung tidak langsung dianggap sebagai out-of-scope.
+
+Hasil evaluasi kombinasi guardrail:
+
+- 132 dari 135 pesan valid diterima.
+- 3 dari 135 pesan valid ditolak.
+- 25 dari 25 pesan OOS validation ditolak.
+- Tidak ada keluhan yang ditolak oleh kombinasi guardrail.
+- 30 dari 35 keluhan berhasil diklasifikasikan dengan benar.
+
+Hasil tersebut merupakan evaluasi pengembangan pada validation set, bukan hasil pengujian akhir AI-09.
+
+### Evaluasi confidence berdasarkan PRD AI-04
+
+Confidence di atas 80% dilaporkan secara terpisah dari threshold guardrail.
+
+| Intent | Total Validation | Prediksi Benar dengan Confidence > 80% | Persentase |
+| --- | ---: | ---: | ---: |
+| `cek_omzet` | 35 | 26 | 74,29% |
+| `cek_stok_potongan` | 30 | 19 | 63,33% |
+| `keluhan` | 35 | 14 | 40,00% |
+| `tanya_sop` | 35 | 22 | 62,86% |
+| **Total** | **135** | **81** | **60,00%** |
+
+Seluruh 81 prediksi dengan confidence di atas 80% pada validation set diklasifikasikan dengan benar.
+
+Namun, hasil tersebut tidak berarti seluruh prediksi model memiliki accuracy 100%.
+
+### Pencapaian target evaluasi model intent
+
+| Metrik | Target | Hasil Validation | Status |
+| --- | --- | ---: | --- |
+| Classifier Macro-F1 | >= 85% | 93,95% | Terpenuhi |
+| Classifier Recall Keluhan | >= 90% | 85,71% | Belum terpenuhi |
+| False Rejection Rate | <= 5% | 2,22% | Terpenuhi |
+| OOS Validation Rejection | 100% (eksploratif) | 100,00% | Terpenuhi pada validation |
+
+Target evaluasi akhir akan diperiksa kembali menggunakan testing set setelah konfigurasi model dan guardrail dikunci.
+
+### Keterbatasan model intent
+
+- Dataset masih didominasi data manual dan sintetis, belum merepresentasikan penggunaan chatbot oleh owner secara langsung.
+- Distribusi sumber data training dan validation berbeda. Sebanyak 73 dari 114 data training keluhan berasal dari LLM, sedangkan 127 dari 135 data validation dibuat secara manual.
+- Recall keluhan masih berada di bawah target minimal 90%.
+- Kesalahan klasifikasi keluhan terutama berkaitan dengan pola selisih stok fisik dan sistem, kerusakan kemasan produk, serta kendala prosedur tutup kasir.
+- Penambahan variasi data keluhan manual perlu dikoordinasikan dengan tim Data Science melalui DS-05.
+- Confidence model tanpa kalibrasi tidak dapat langsung dianggap sebagai probabilitas ketepatan prediksi.
+- Domain checking berbasis aturan masih dapat mengalami kesalahan pada variasi bahasa dan topik yang belum terwakili.
+- Cakupan prosedur stock opname perlu diselaraskan dengan tim terkait agar tidak bertentangan dengan aturan out-of-scope.
+- Confidence margin dianalisis untuk mengetahui ambiguitas klasifikasi, tetapi belum diterapkan sebagai aturan penolakan tambahan.
+- Pertanyaan lanjutan yang bergantung pada konteks percakapan sebelumnya belum dievaluasi.
+- Pemilihan model, threshold, dan pengembangan domain checking menggunakan validation set sehingga hasil evaluasinya berpotensi optimistis.
+
+### Notebook pengembangan model intent
+
+| Notebook | Keterangan |
+| --- | --- |
+| [01_intent_eda.ipynb](ai-service/notebooks/01_intent_eda.ipynb) | Exploratory Data Analysis dan pemeriksaan dataset |
+| [02_intent_preprocessing.ipynb](ai-service/notebooks/02_intent_preprocessing.ipynb) | Preprocessing dan pemeriksaan data leakage |
+| [03_intent_model_training.ipynb](ai-service/notebooks/03_intent_model_training.ipynb) | Training, evaluasi model, probability calibration, dan revisi guardrail |
+
+Notebook dijalankan menggunakan Python 3.11.9 pada virtual environment `ai-service/.venv`.
+
+Library utama yang digunakan meliputi pandas, NumPy, scikit-learn, Matplotlib, dan Seaborn.
+
+Urutan menjalankan notebook:
+
+1. Aktifkan virtual environment AI service.
+2. Pilih kernel Python dari virtual environment tersebut.
+3. Jalankan notebook EDA.
+4. Jalankan notebook preprocessing.
+5. Jalankan notebook model training dan evaluasi.
+
+### Status pengembangan AI-04
+
+Pengembangan dan evaluasi kandidat model pada validation set telah dilakukan.
+
+Final testing menggunakan `intent_test.csv` dan `oos_test.csv` akan dilakukan setelah konfigurasi dikunci.
+
+Export model dan penetapan versi dependensi akan dilakukan setelah evaluasi akhir, dengan mempertimbangkan kompatibilitas integrasi AI-05.
 
 ### Chatbot RAG
 
