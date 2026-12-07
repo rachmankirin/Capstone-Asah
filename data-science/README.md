@@ -73,6 +73,20 @@ Dataset seed disimulasikan untuk tanggal **22 November 2026 (Minggu)** sesuai ca
 
 ---
 
+## Dasbor Analisis Interaktif Streamlit (DS-09)
+
+### 1. File & Cara Menjalankan
+- Aplikasi Streamlit: `dashboard/app.py` dan modul pemuat/validasi `dashboard/data_loader.py`.
+- Dependensi: `dashboard/requirements.txt` (`cd data-science/dashboard && pip install -r requirements.txt && streamlit run app.py` → port `8501`).
+- Unit test validasi & filter: `python -m unittest discover -s data-science/dashboard/tests -v` (6/6 lolos).
+
+### 2. Fitur Utama
+- **3 Sumber Data:** Dataset demo 1 bulan (`DS-07`/`DS-08`), unggah file CSV kustom, serta koneksi database opsional lewat `DS_DATABASE_URL` (membaca view `v_daily_sales`, `v_hourly_sales`, `v_hourly_frying`, `v_perkedel_ratio`, dan `stock_forecasts`).
+- **Validasi Ketat Unggahan CSV:** Menolak file kosong, file tanpa baris data, kolom wajib hilang/salah, nilai non-numerik, serta `qty <= 0` atau `subtotal < 0` dengan pesan error spesifik.
+- **Filter Interaktif & KPI:** Filter rentang tanggal, jenis potongan ayam, kanal transaksi (`offline`/`ojol`/`whatsapp`), dan toggle data dummy (`is_dummy`).
+
+---
+
 ## Dataset Intent Chatbot & Out-of-Scope (DS-05 / H-06)
 
 Dataset teks intent disusun untuk melatih dan mengevaluasi model klasifikasi pesan owner chatbot (`AI-04`, Meiza) serta tuning guardrail out-of-scope (`AI-09`), sesuai ketentuan `docs/intent-definition.md` §5–§7.
