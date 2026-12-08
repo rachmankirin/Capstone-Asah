@@ -4,20 +4,34 @@ AI service Madani Fried Chicken menggunakan FastAPI untuk
 mendukung klasifikasi intent, routing chatbot, RAG dokumen SOP,
 dan sentiment analysis.
 
+
 ## Status pengembangan
 
-Tahap AI-03 mencakup setup environment, FastAPI, Gemini API,
-eksplorasi Ollama SLM cadangan, dan ChromaDB.
+Tahap AI-03 mencakup setup environment, FastAPI, Gemini API, eksplorasi Ollama SLM cadangan, dan ChromaDB.
 
 Komponen dasar telah diuji secara lokal.
 
-Revisi AI-03 mencakup penerapan pembatas waktu aplikasi
-Gemini sesuai keputusan C1, pembaruan dokumentasi endpoint
-diagnostik, serta penambahan pengujian timeout Gemini.
+Revisi AI-03 mencakup penerapan pembatas waktu aplikasi Gemini sesuai keputusan C1, pembaruan dokumentasi endpoint diagnostik, serta penambahan pengujian timeout Gemini.
 
-Implementasi classifier intent, routing chatbot, RAG lengkap,
-guardrails, failover otomatis, dan deployment dilakukan pada
-tahap pengembangan berikutnya.
+Tahap AI-04 mencakup pengembangan dan evaluasi model klasifikasi empat intent, preprocessing, perbandingan model, hyperparameter tuning, class weighting, probability calibration, serta eksplorasi guardrail out-of-scope.
+
+Berdasarkan hasil review AI-04, dilakukan pengembangan tambahan berupa:
+
+- Audit overfitting Domain Checking V2.
+- Pengembangan Domain Checking V3.
+- Eksplorasi Hybrid Guardrail.
+- Implementasi Dynamic Product Context.
+- Implementasi Shared Asynchronous Backend Client.
+- Mapping sinonim produk.
+- Penanganan overlap nama produk dan paket.
+- Unit testing dan mock HTTP testing.
+
+Shared Backend Client dan Dynamic Product Context telah lulus 47 automated test.
+
+Model klasifikasi intent masih dalam tahap pengembangan. Konfigurasi model belum dikunci, final testing belum dilakukan, dan model belum diekspor atau diintegrasikan ke endpoint FastAPI.
+
+Routing chatbot, integrasi backend aktual, RAG lengkap, guardrail produksi, failover otomatis, dan deployment dilanjutkan pada tahap pengembangan berikutnya.
+
 
 ## Tech Stack
 
@@ -43,6 +57,9 @@ sehingga tidak memerlukan instalasi dependency tambahan.
 
 ## Struktur folder
 
+
+## Struktur folder
+
 ```text
 ai-service/
 ├── app/
@@ -53,13 +70,21 @@ ai-service/
 │   │   └── __init__.py
 │   └── services/
 │       ├── __init__.py
+│       ├── backend_client.py
 │       ├── gemini_service.py
-│       └── ollama_service.py
+│       ├── ollama_service.py
+│       └── product_context_service.py
 ├── models/
+├── notebooks/
+│   ├── 01_intent_eda.ipynb
+│   ├── 02_intent_preprocessing.ipynb
+│   └── 03_intent_model_training.ipynb
 ├── sop_docs/
 ├── tests/
 │   ├── check_chroma.py
+│   ├── test_backend_client.py
 │   ├── test_config.py
+│   ├── test_product_context.py
 │   └── test_setup.py
 ├── .env.example
 ├── requirements.txt
@@ -67,13 +92,14 @@ ai-service/
 └── README.md
 ```
 
-- `models/`: artefak model kecil; model besar lewat
-  GitHub Releases.
+- `app/services/`: modul pendukung AI service.
+- `models/`: artefak model kecil; model besar melalui GitHub Releases.
+- `notebooks/`: eksperimen pengembangan classifier dan guardrail AI-04.
 - `sop_docs/`: dokumen SOP sumber RAG.
-- `chroma_db/`: database lokal yang dapat dibangun ulang
-  dari dokumen SOP setelah pipeline ingestion tersedia.
+- `chroma_db/`: database lokal yang dapat dibangun ulang dari dokumen SOP setelah pipeline ingestion tersedia.
 - `tests/`: pengujian dasar dan automated testing.
 - `.env`, `.venv/`, dan `chroma_db/` tidak di-commit.
+
 
 ## Prasyarat
 
@@ -743,6 +769,214 @@ yang sebelumnya telah tersedia.
 Pengujian ini tidak melakukan validasi ulang koneksi
 langsung ke Gemini API maupun layanan Ollama.
 
+
+## Revisi AI-04: Shared Backend Client dan Dynamic Product Context
+
+Dynamic Product Context dikembangkan sebagai tindak lanjut review AI-04 untuk menghilangkan ketergantungan terhadap daftar nama produk permanen pada pemeriksaan domain.
+
+Classifier intent tetap menentukan label berdasarkan teks pertanyaan pengguna.
+
+Katalog produk backend digunakan sebagai konteks pendukung pemeriksaan stok dan routing, bukan sebagai fitur training classifier.
+
+### Shared Backend Client
+
+Lokasi implementasi:
+
+`app/services/backend_client.py`
+
+Modul menyediakan asynchronous HTTP client yang dapat digunakan kembali untuk integrasi endpoint internal backend pada AI-06.
+
+| Fungsi | Kegunaan |
+| --- | --- |
+| `normalize_backend_url(backend_url)` | Normalisasi base URL backend |
+| `create_backend_client(backend_url, internal_service_token, timeout_ms=2000, transport=None)` | Membuat asynchronous HTTP client |
+
+Konfigurasi HTTP client:
+
+| Parameter | Konfigurasi |
+| --- | --- |
+| HTTP Library | HTTPX |
+| Client | `httpx.AsyncClient` |
+| API Prefix | `/api/v1/` |
+| Authentication | Bearer Internal Service Token |
+| Default HTTP Timeout | 2000 ms |
+| Retry Otomatis | Tidak diterapkan |
+| Follow Redirects | False |
+| Mock Transport | Didukung |
+
+HTTP client menggunakan header `Authorization: Bearer <INTERNAL_SERVICE_TOKEN>` dan `Accept: application/json`.
+
+URL backend, token internal, dan timeout diterima melalui parameter fungsi.
+
+Tidak terdapat API key, token asli, atau URL backend aktual yang ditulis secara permanen pada source code.
+
+HTTP timeout 2 detik berlaku pada operasi jaringan HTTPX dan belum merupakan pembatas total waktu keseluruhan request.
+
+Validasi environment, lifecycle client, batas total waktu request, dan kebijakan retry sesuai kontrak akan diselesaikan pada AI-06.
+
+### Dynamic Product Context
+
+Lokasi implementasi:
+
+`app/services/product_context_service.py`
+
+Modul mengambil katalog produk melalui endpoint:
+
+`GET /api/v1/internal/stock-summary`
+
+Request dilakukan tanpa filter produk dan lokasi.
+
+Nama produk dan paket diperoleh dari:
+
+- `data.items[].product_name`
+- `data.paket_availability[].paket_nama`
+
+Ekstraksi tidak menyaring produk berdasarkan nilai `qty` atau `track_stock`, sehingga produk tanpa pencatatan stok tetap dapat dikenali.
+
+Fungsi yang tersedia:
+
+| Fungsi | Kegunaan |
+| --- | --- |
+| `normalize_product_context(text)` | Normalisasi kapitalisasi dan whitespace |
+| `extract_dynamic_product_context(stock_response)` | Validasi respons dan ekstraksi katalog |
+| `build_product_variants(name)` | Membentuk variasi nama berdasarkan alias |
+| `match_dynamic_product_context(text, product_names)` | Pencocokan nama produk dan paket |
+| `fetch_dynamic_product_context(client)` | Mengambil katalog secara asynchronous |
+
+Fungsi `fetch_dynamic_product_context()` menerima shared backend client dan dijalankan menggunakan `await`.
+
+### Mapping Sinonim Produk
+
+Mapping sinonim mengacu pada contoh variasi nama produk dalam `docs/intent-definition.md`.
+
+| Sinonim | Nama Standar |
+| --- | --- |
+| pahas | paha atas |
+| paha ats | paha atas |
+| paha luhur | paha atas |
+
+Kamus sinonim hanya digunakan untuk membantu pencocokan bahasa.
+
+Sinonim tidak menambahkan produk baru ke katalog dan hanya menghasilkan kandidat berdasarkan produk yang tersedia pada respons backend.
+
+### Penanganan Overlap Nama Produk
+
+Pencocokan menggunakan:
+
+- Trim.
+- Casefold.
+- Normalisasi whitespace.
+- Word boundary.
+- Longest match.
+- Prioritas nama aktual terhadap alias pada span yang sama.
+
+Apabila nama produk merupakan bagian dari nama paket yang lebih panjang pada posisi teks yang sama, nama terpanjang diprioritaskan.
+
+Apabila produk dan paket disebut secara terpisah, keduanya tetap dapat dikenali.
+
+Mapping alias yang ambigu dan menghasilkan beberapa kandidat memerlukan penanganan klarifikasi pada tahap routing AI-06.
+
+### Penanganan Error
+
+| Kondisi | Perilaku Modul |
+| --- | --- |
+| Respons backend valid | Mengembalikan katalog produk |
+| Katalog kosong yang valid | Mengembalikan daftar kosong |
+| Produk tidak ditemukan | Tidak menghasilkan kandidat produk |
+| HTTP error | Meneruskan HTTPStatusError |
+| Backend timeout | Meneruskan timeout exception tanpa retry |
+| Respons backend tidak valid | Menghasilkan ValueError |
+
+Kegagalan backend tidak disamakan dengan katalog kosong atau produk yang tidak terdaftar.
+
+Kegagalan backend maupun produk yang tidak ditemukan tidak secara otomatis menyebabkan pesan pengguna diklasifikasikan sebagai out-of-scope.
+
+Pemetaan error menjadi respons chatbot dilakukan pada tahap integrasi AI-06.
+
+### Automated Testing AI-04
+
+File pengujian:
+
+- `tests/test_backend_client.py`
+- `tests/test_product_context.py`
+
+Jalankan dari folder `ai-service/` menggunakan virtual environment aktif:
+
+```powershell
+python -m pytest tests/test_backend_client.py tests/test_product_context.py -v
+```
+
+Hasil pengujian pada 8 Desember 2026:
+
+| Kelompok Pengujian | Jumlah | Lulus | Gagal |
+| --- | ---: | ---: | ---: |
+| Shared Backend Client | 14 | 14 | 0 |
+| Dynamic Product Context dan Mock HTTP | 21 | 21 | 0 |
+| Sinonim dan Overlap | 12 | 12 | 0 |
+| **Total** | **47** | **47** | **0** |
+
+Ringkasan:
+
+```text
+47 passed in 0.21s
+```
+
+Pengujian mencakup:
+
+- Normalisasi base URL.
+- Validasi URL backend.
+- Validasi token internal.
+- Validasi konfigurasi timeout.
+- Autentikasi HTTP.
+- Request stock-summary tanpa filter.
+- Timeout tanpa retry.
+- Ekstraksi nama produk dan paket.
+- Pencocokan case-insensitive.
+- Pengenalan produk baru.
+- Produk tanpa pencatatan stok.
+- Katalog kosong.
+- Respons backend tidak valid.
+- HTTP error.
+- Mapping sinonim.
+- Word boundary.
+- Overlap nama produk dan paket.
+- Prioritas nama aktual terhadap alias.
+
+Pengujian menggunakan `httpx.MockTransport`, pytest, dan asyncio.
+
+Seluruh pengujian tidak memerlukan koneksi backend aktual atau token internal asli.
+
+Ulya juga telah menjalankan ulang pengujian terhadap keempat file implementasi dan memperoleh hasil 47/47 lulus.
+
+Hasil ini merupakan pengujian modul AI-04 dan terpisah dari hasil historis 12 automated test AI-03.
+
+Suite gabungan seluruh AI service belum diverifikasi kembali setelah penambahan modul AI-04.
+
+Waktu pengujian 0,21 detik merupakan waktu eksekusi unit dan mock HTTP test, bukan latency backend atau chatbot.
+
+### Status Integrasi AI-06
+
+Shared Backend Client dan Dynamic Product Context disiapkan untuk digunakan kembali pada integrasi routing AI-06.
+
+Pekerjaan lanjutan meliputi:
+
+- Pengikatan konfigurasi environment backend.
+- Validasi internal service token.
+- Lifecycle asynchronous HTTP client.
+- Pembatas total waktu request sesuai system-design.
+- Pemetaan error backend pada routing.
+- Klarifikasi kandidat produk yang ambigu.
+- Integrasi stock-summary dan sales-summary.
+- Pengujian menggunakan backend aktual.
+- Pengujian routing chatbot secara end-to-end.
+
+Pekerjaan tersebut dikoordinasikan bersama tim AI pada AI-06.
+
+Model classifier dan guardrail AI-04 masih dalam tahap pengembangan.
+
+Tambahan data keluhan manual dan OOS development set masih ditunggu sebelum penguncian konfigurasi, final testing, dan export model.
+
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.
@@ -775,6 +1009,18 @@ langsung ke Gemini API maupun layanan Ollama.
 - Model klasifikasi intent belum diintegrasikan.
 - Endpoint chatbot sesuai kontrak API belum tersedia.
 - Konektivitas Ollama dari AI service online belum diuji.
+- Model klasifikasi intent AI-04 masih merupakan kandidat pengembangan dan belum dikunci.
+- Recall keluhan pada validation set masih berada di bawah target minimal 90%.
+- Domain Checking V2 tidak diadopsi karena mengalami overfitting pada validation set.
+- Domain Checking V3 tidak diadopsi karena false rejection yang terlalu tinggi.
+- Hybrid Guardrail masih memerlukan penyempurnaan kemampuan penolakan out-of-scope.
+- Tambahan data keluhan manual dan OOS development set masih diperlukan.
+- Shared Backend Client dan Dynamic Product Context baru diverifikasi melalui unit testing dan mock HTTP testing.
+- Mapping sinonim produk masih terbatas pada contoh dokumentasi.
+- HTTP timeout backend belum merupakan pembatas total waktu request.
+- Validasi environment, lifecycle client, pemetaan error, dan integrasi backend aktual dilanjutkan pada AI-06.
+- Final testing dan export model intent belum dilakukan.
+
 
 ## Referensi
 
