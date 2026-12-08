@@ -13,24 +13,54 @@ Komponen dasar telah diuji secara lokal.
 
 Revisi AI-03 mencakup penerapan pembatas waktu aplikasi Gemini sesuai keputusan C1, pembaruan dokumentasi endpoint diagnostik, serta penambahan pengujian timeout Gemini.
 
-Tahap AI-04 mencakup pengembangan dan evaluasi model klasifikasi empat intent, preprocessing, perbandingan model, hyperparameter tuning, class weighting, probability calibration, serta eksplorasi guardrail out-of-scope.
+Tahap AI-04 mencakup pengembangan dan evaluasi model klasifikasi empat intent, preprocessing, perbandingan model, hyperparameter tuning, class weighting, probability calibration, serta pengembangan guardrail out-of-scope.
 
 Berdasarkan hasil review AI-04, dilakukan pengembangan tambahan berupa:
 
 - Audit overfitting Domain Checking V2.
-- Pengembangan Domain Checking V3.
-- Eksplorasi Hybrid Guardrail.
-- Implementasi Dynamic Product Context.
+- Pengembangan dan evaluasi Domain Checking V3.
+- Eksplorasi Hybrid Guardrail historis HG-01 dan HG-02.
 - Implementasi Shared Asynchronous Backend Client.
+- Implementasi Dynamic Product Context.
 - Mapping sinonim produk.
 - Penanganan overlap nama produk dan paket.
 - Unit testing dan mock HTTP testing.
+- Sinkronisasi dataset tambahan dari Data Science melalui PR #36.
+- Pembaruan Exploratory Data Analysis dan preprocessing.
+- Retraining classifier melalui eksperimen E11–E14.
+- Class weight optimization menggunakan Stratified Group K-Fold Cross-Validation.
+- Pengembangan score-based guardrail menggunakan confidence, confidence margin, dan domain similarity.
+- Pengembangan Domain Checking V4 berdasarkan training set, OOS development, dan definisi intent versi 1.2.
+- Evaluasi Hybrid Guardrail V4.
+- Integrated validation evaluation.
 
-Shared Backend Client dan Dynamic Product Context telah lulus 47 automated test.
+Shared Backend Client dan Dynamic Product Context telah lulus 47 automated test dan telah diperiksa ulang oleh anggota tim AI.
 
-Model klasifikasi intent masih dalam tahap pengembangan. Konfigurasi model belum dikunci, final testing belum dilakukan, dan model belum diekspor atau diintegrasikan ke endpoint FastAPI.
+Kandidat classifier terbaru adalah E13 menggunakan Character-level TF-IDF dan Logistic Regression dengan Hybrid Guardrail V4.
 
-Routing chatbot, integrasi backend aktual, RAG lengkap, guardrail produksi, failover otomatis, dan deployment dilanjutkan pada tahap pengembangan berikutnya.
+Hasil evaluasi validation:
+
+| Metrik | Hasil |
+| --- | ---: |
+| Accuracy | 97,04% |
+| Macro-F1 | 97,02% |
+| Precision Keluhan | 92,11% |
+| Recall Keluhan | 100,00% |
+| Effective Recall Keluhan | 100,00% |
+| False Rejection Rate | 0,00% |
+| OOS Rejection Rate | 52,00% |
+
+Recall keluhan sebesar 100% diperoleh dari 35 pesan keluhan pada validation set, bukan accuracy keseluruhan model.
+
+Seluruh hasil masih bersifat eksploratif dan belum merupakan hasil final testing.
+
+Kemampuan generalisasi guardrail masih terbatas karena OOS rejection mengalami penurunan dari 84% pada development menjadi 52% pada validation.
+
+Konfigurasi E13 Hybrid V4 diajukan sebagai kandidat untuk review dan belum dinyatakan sebagai konfigurasi final.
+
+Penguncian konfigurasi, final testing, export model, dan integrasi endpoint FastAPI belum dilakukan.
+
+Routing chatbot, integrasi backend aktual, RAG lengkap, guardrail produksi, failover otomatis, dan deployment dilanjutkan sesuai tahapan pengembangan dan kesepakatan tim.
 
 
 ## Tech Stack
@@ -54,9 +84,6 @@ Versi dependencies tersedia di `requirements.txt`.
 
 `asyncio` merupakan bagian dari standard library Python
 sehingga tidak memerlukan instalasi dependency tambahan.
-
-## Struktur folder
-
 
 ## Struktur folder
 
@@ -124,6 +151,40 @@ python -m pip install -r requirements.txt
 
 python -m pip check
 ```
+
+
+
+### Dependency Pengembangan Model AI-04
+
+Dependency pengembangan classifier dan notebook dicantumkan dalam `requirements.txt` bersama dependency utama AI Service.
+
+Jalankan dari folder `ai-service/` dengan virtual environment aktif:
+
+```powershell
+python -m pip install -r requirements.txt
+python -m pip check
+```
+
+Environment pengembangan AI-04:
+
+| Library | Versi |
+| --- | --- |
+| Python | 3.11.9 |
+| pandas | 3.1.2 |
+| NumPy | 2.4.6 |
+| scikit-learn | 1.9.1 |
+| SciPy | 1.17.1 |
+| Matplotlib | 3.11.2 |
+| Seaborn | 0.13.2 |
+| joblib | 1.6.0 |
+| ipykernel | 7.4.0 |
+| threadpoolctl | 3.8.0 |
+
+Versi tersebut mengacu pada virtual environment pengembangan AI-04.
+
+Instalasi pada environment baru dan reproduksibilitas penuh notebook masih perlu diverifikasi.
+
+Dependency runtime model final akan diselaraskan bersama tim AI pada tahap export model dan integrasi AI-05.
 
 ## Konfigurasi Environment
 
