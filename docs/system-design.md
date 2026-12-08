@@ -525,7 +525,7 @@ DS memakai database yang sama dengan aplikasi: data dummy masuk sebagai seed ber
 2. **Analisis (Minggu 2):** EDA dan model prediksi membaca data dari Supabase (atau ekspor CSV-nya). Untuk prediksi harian, pembagian train/test berdasarkan waktu (periode awal untuk latih, periode akhir untuk uji), bukan acak, agar tidak bocor.
 3. **Hasil ke web:** DS membuat view SQL (`v_daily_sales`, `v_hourly_sales`, `v_hourly_frying`, `v_perkedel_ratio`) yang dibaca dashboard owner, dan job batch yang menulis `stock_forecasts`. Job dijalankan manual sebelum demo; dijadwalkan otomatis hanya jika waktu cukup.
 4. **Dasbor Streamlit:** membaca Supabase lewat connection string Postgres `DS_DATABASE_URL` (role `ds_reader`, `database-schema.md` §9.1.1) dan menerima unggahan CSV; file dengan kolom salah atau kosong ditolak dengan pesan jelas (skenario uji Project Plan F).
-5. **Dataset teks AI:** dataset intent dan sentimen dibagi train/val/test 70/15/15 sebagai file terpisah. Dataset intent dibagi per `group_id` agar parafrase dari pola yang sama tidak tersebar lintas file, ditambah set out-of-scope untuk guardrail. Pengembangan aturan domain menggunakan `intent_train.csv` dan set OOS development terpisah dari validation dan test. Validation digunakan untuk evaluasi kandidat dan pemilihan threshold; test digunakan untuk evaluasi final setelah konfigurasi dikunci. Nama file dan jumlah data OOS development mengikuti PR penyediaan dataset oleh ketua/DS. Format dan ketentuan lengkap di `intent-definition.md` §5, §6, §7, dan §8.
+5. **Dataset teks AI:** dataset intent dan sentimen dibagi train/val/test 70/15/15 sebagai file terpisah. Dataset intent dibagi per `group_id` agar parafrase dari pola yang sama tidak tersebar lintas file, ditambah set out-of-scope untuk guardrail. Pengembangan aturan domain menggunakan `intent_train.csv` dan `oos_dev.csv` yang terpisah dari validation dan test. Validation menggunakan `intent_val.csv` dan `oos_val.csv` untuk evaluasi kandidat dan pemilihan threshold; test menggunakan `intent_test.csv` dan `oos_test.csv` untuk evaluasi final satu kali setelah konfigurasi dikunci. Dataset `oos_dev.csv` disediakan melalui PR penyediaan dataset oleh ketua/DS, dengan jumlah data mengikuti hasil koordinasi tim AI dan DS. Format dan ketentuan lengkap di `intent-definition.md` §5, §6, §7, dan §8.
 
 | Artefak | Format | Lokasi | Dipakai oleh |
 | --- | --- | --- | --- |
@@ -533,7 +533,7 @@ DS memakai database yang sama dengan aplikasi: data dummy masuk sebagai seed ber
 | Seed operasional | CSV + script impor | data-science/ di repo | FS (demo), DS |
 | View analisis | SQL view di Supabase | Supabase | FS (dashboard), Streamlit |
 | Prediksi stok | Tabel `stock_forecasts` | Supabase | FS (FS-11) |
-| Dataset intent | CSV `intent_train/val/test.csv` (kolom `id, group_id, text, intent, source`) + set OOS development (nama file mengikuti PR penyediaan dataset), `oos_val.csv`, `oos_test.csv` | data-science/datasets/ | AI (AI-04, AI-09) |
+| Dataset intent | CSV `intent_train/val/test.csv` (kolom `id, group_id, text, intent, source`) + `oos_dev.csv`, `oos_val.csv`, `oos_test.csv` | data-science/datasets/ | AI (AI-04, AI-09) |
 | Dataset sentimen | CSV `sentiment_train/val/test.csv` (kolom `id, text, label, source`) | data-science/datasets/ | AI (AI-10) |
 
 Data mentah dari Mas Fawad tidak di-commit ke repo; yang masuk repo hanya data yang sudah dibersihkan dan tidak memuat identitas atau data finansial keluarga.
