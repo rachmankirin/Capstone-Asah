@@ -132,3 +132,18 @@ Dataset sentimen ulasan disusun untuk melatih dan mengevaluasi model analisis se
 - **Variasi bahasa:** Mencakup ulasan formal, informal/singkatan, serta variasi bahasa Sunda dan Jawa Serang terkait kualitas makanan, paket, pelayanan kasir/ojol, dan kebersihan toko.
 - **Kalimat ambigu yang dibuang:** Sebanyak **12 kalimat** ulasan ambigu/campuran/netral (`AMBIGUOUS_EXCLUDED` di script) disisihkan dan tidak dimasukkan ke dataset karena enum database saat ini hanya mendukung `positif` dan `negatif`.
 - **Keterbatasan:** Disusun secara kurasi manual & semi-sintetis berbasis operasional toko karena belum ada data ulasan pelanggan produksi.
+
+---
+
+## Pengujian Pipeline Data (DS-12)
+
+Suite pengujian terpadu tersedia di `tests/test_ds12_pipeline_validation.py` untuk memverifikasi keandalan seluruh pipeline Data Science terhadap **sampel normal** dan **data bermasalah**:
+
+- **Perintah uji:** `python -m unittest discover -s data-science/tests -v` (**8/8 lolos**).
+- **Sampel normal:**
+  - Rekonsiliasi hitungan manual `DS-03` (22 Nov: 796 ayam, `qty * harga_satuan == subtotal`, anak paket bernilai 0, etalase akhir = 0, ledger = 0, jam sibuk goreng pukul 10:xx WIB).
+  - Rekonsiliasi hitungan manual `DS-07` (30 hari: omzet Rp206.933.250, transaksi >= 08:00 WIB, etalase akhir = 0, jam sibuk goreng 10:xx / jual 11:xx WIB).
+  - Anti-leakage split berbasis waktu `DS-08` (`max(train) < min(test)`, `lag_1` cocok dengan `actual_qty` hari sebelumnya).
+  - Anti-leakage `group_id`, deduplikasi teks, dan 100% data uji `manual` pada `DS-05` & `DS-06`.
+- **Sampel bermasalah (wajib ditolak):**
+  - Transaksi & mutasi dengan `qty <= 0` atau `subtotal < 0`, nilai `null`/kosong, kolom hilang, file kosong, prediksi negatif/tanggal tidak valid, serta deteksi saldo etalase negatif saat penjualan mendahului penggorengan.
