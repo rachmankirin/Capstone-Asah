@@ -92,11 +92,12 @@ Dataset seed disimulasikan untuk tanggal **22 November 2026 (Minggu)** sesuai ca
 Dataset teks intent disusun untuk melatih dan mengevaluasi model klasifikasi pesan owner chatbot (`AI-04`, Meiza) serta tuning guardrail out-of-scope (`AI-09`), sesuai ketentuan `docs/intent-definition.md` §5–§7.
 
 ### 1. File Dataset
-- `datasets/intent_train.csv` (530 baris; `manual`: 291, `llm`: 239): Data latih 4 intent (`cek_stok_potongan`: 160, `cek_omzet`: 144, `tanya_sop`: 112, `keluhan`: 114, rasio 1.43x).
+- `datasets/intent_train.csv` (560 baris; `manual`: 291, `llm`: 269): Data latih 4 intent (`cek_stok_potongan`: 160, `cek_omzet`: 144, `tanya_sop`: 112, `keluhan`: 144, rasio 1.43x). Revisi 8 Des 2026 menambah 30 keluhan (6 group, `GRP165`–`GRP170`, `TRN0531`–`TRN0560`) untuk pola selisih stok fisik vs sistem, selisih saat opname, kemasan rusak, tutup kasir, dan kendala void sesuai `intent-definition.md` v1.2 §2.4. Baris lama dan ID-nya tidak berubah.
 - `datasets/intent_val.csv` (135 baris; `manual`: 127, `llm`: 8): Data validasi tuning hyperparameter & threshold guardrail (`cek_stok_potongan`: 30, `cek_omzet`: 35, `tanya_sop`: 35, `keluhan`: 35).
 - `datasets/intent_test.csv` (136 baris, **100% manual**): Data uji evaluasi performa model classifier (`cek_stok_potongan`: 33, `cek_omzet`: 34, `tanya_sop`: 34, `keluhan`: 35).
 - `datasets/oos_val.csv` (25 baris, `manual`: 25): Kalimat out-of-scope untuk tuning threshold penolakan guardrail.
 - `datasets/oos_test.csv` (35 baris, `manual`: 35): Kalimat out-of-scope untuk evaluasi akhir guardrail (mencakup skenario uji PRD "Siapa presiden Indonesia saat ini?").
+- `datasets/oos_dev.csv` (50 baris, `llm`: 50, `GRP_OOS_DEV`): Kalimat out-of-scope untuk **menyusun aturan pemeriksaan domain** (`intent-definition.md` v1.2 §6.2), bukan validation atau test. Isinya didominasi kasus dekat domain (hasil opname, permintaan aksi opname/void, data void, laporan kerugian, kebijakan tanggung jawab kerugian, sanksi/penggajian, prediksi, jam sibuk) ditambah topik umum dan sapaan. Generator memvalidasi tidak ada duplikat dan kemiripan trigram karakter < 0,5 terhadap semua split lain.
 
 ### 2. Karakteristik & Kepatuhan Validasi (100% Lolos)
 - **Split Per Group ID:** Pembagian train/val/test sebesar ~66/17/17 secara keseluruhan (~62/19/19 untuk `tanya_sop` dan `keluhan` agar memenuhi minimum 30 baris di val/test) dilakukan strictly berbasis `group_id` (0 data leakage). Kalimat parafrase dari satu kelompok tidak pernah tersebar ke set lain.
@@ -132,3 +133,20 @@ Dataset sentimen ulasan disusun untuk melatih dan mengevaluasi model analisis se
 - **Variasi bahasa:** Mencakup ulasan formal, informal/singkatan, serta variasi bahasa Sunda dan Jawa Serang terkait kualitas makanan, paket, pelayanan kasir/ojol, dan kebersihan toko.
 - **Kalimat ambigu yang dibuang:** Sebanyak **12 kalimat** ulasan ambigu/campuran/netral (`AMBIGUOUS_EXCLUDED` di script) disisihkan dan tidak dimasukkan ke dataset karena enum database saat ini hanya mendukung `positif` dan `negatif`.
 - **Keterbatasan:** Disusun secara kurasi manual & semi-sintetis berbasis operasional toko karena belum ada data ulasan pelanggan produksi.
+
+---
+
+## Pengujian Pipeline Data (DS-12)
+
+Suite pengujian terpadu tersedia di `tests/test_ds12_pipeline_validation.py` untuk memverifikasi keandalan seluruh pipeline Data Science terhadap **sampel normal** dan **data bermasalah**:
+
+- **Perintah uji:** `python -m unittest discover -s data-science/tests -v` (**10/10 lolos**).
+- **Cara membandingkan:** hitungan manual memakai modul `csv` dan aritmetika biasa (tanpa pandas dan tanpa fungsi pipeline), lalu dibandingkan dengan output `load_and_validate_*` + `filter_transactions`/`filter_movements` (`dashboard/data_loader.py`) yang diagregasi sama seperti KPI di `dashboard/app.py`.
+- **Sampel normal:**
+  - Seed 22 Nov (`DS-03`) dan data 1 bulan (`DS-07`): omzet, jumlah transaksi, potongan terjual per potongan, jam sibuk goreng dan jual per jam, serta sisa stok per potongan per lokasi sama 100% dengan hitungan manual. Etalase akhir = 0, freezer tidak pernah negatif, anak paket bernilai 0.
+  - Angka acuan: 22 Nov 796 potong ayam; 1 bulan omzet Rp206.933.250, 10.541 transaksi, 18.416 potong; kloter goreng terbesar 10:xx dan puncak jual 11:xx WIB; tidak ada penjualan di luar 08.00–20.00.
+  - Filter dasbor: kanal `ojol` (Rp52.263.000, 2.700 transaksi) dan filter satu tanggal sama dengan hitungan manual; dummy dimatikan menghasilkan data kosong.
+  - Anti-leakage `DS-08`: `max(train) < min(test)`, dan seluruh `lag_1`/`rolling_mean_3` hanya memakai hari sebelumnya.
+  - Anti-leakage `group_id`, deduplikasi teks, dan 100% data uji `manual` pada `DS-05` & `DS-06`.
+- **Sampel bermasalah (wajib ditolak):**
+  - Transaksi & mutasi dengan `qty <= 0`, harga atau `subtotal` negatif, `subtotal` yang tidak sama dengan `qty × harga_satuan`, nilai `null`/kosong, kolom hilang, file kosong, prediksi negatif/tanggal tidak valid, serta deteksi saldo etalase negatif saat penjualan mendahului penggorengan.
