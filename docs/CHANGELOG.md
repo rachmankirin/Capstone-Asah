@@ -6,6 +6,7 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 3 · 4–10 Des 2026
 
+- 2026-12-08 · [AI-03] Perbaikan default .env.example dan penanganan konfigurasi timeout serta CHROMA_PATH kosong berdasarkan audit PR #27; penambahan 6 regression test konfigurasi dengan hasil keseluruhan 12 test lulus · ai-service/README.md
 - 2026-12-08 · [DS-09] Dasbor analisis interaktif Streamlit (`data-science/dashboard/app.py`, `data_loader.py`, `requirements.txt`): KPI bisnis, grafik Q1–Q3 & proyeksi DS-08, filter periode/potongan (ikut menyaring paket)/kanal/dummy, unggah CSV dengan penolakan file kosong/kolom salah/nilai negatif, koneksi DB `DS_DATABASE_URL` ke 4 view `v_*` (`tanggal`, `jam`, `jumlah_transaksi`, `psycopg[binary]`, prediksi tetap dari CSV sesuai hak `ds_reader`), serta 6 unit test validasi & `AppTest` · README, data-science/README, CHANGELOG
 
 - 2026-12-07 · [DS-08] Pipeline prediksi kebutuhan stok harian (`predict_stock_daily.py`), `data-science/requirements.txt`, notebook eksperimen `DS-08_prediksi_stok_harian.ipynb` + 2 grafik evaluasi (split berbasis waktu 8–23 Nov train vs 24–30 Nov test; feature engineering lag/rolling memangkas MAE Ridge 50,5% dari 6,59 ke 3,26 / MAPE 2,97%; evaluasi berantai 7 hari MAE 3,24), dan output prediksi 1–7 Des 2026 (`stock_forecasts_202612_w1.csv`, `ridge-v1`, tanpa `is_dummy`, khusus demo) · README, data-science/README, data-dictionary, CHANGELOG
