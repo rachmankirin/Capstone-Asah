@@ -55,7 +55,7 @@ Kasir tidak memiliki akses tindakan pengelolaan persediaan tersebut.
 **Stock Opname (Owner)** dipakai untuk mencocokkan stok fisik dengan saldo sistem. Opname hanya bisa dimulai sebelum toko dibuka atau setelah toko ditutup.
 
 1. Di **Persediaan**, tekan **Stock Opname**, lalu **Mulai sesi baru**. Sistem menyalin saldo semua produk ke sesi opname.
-2. Catat ID sesi yang tampil. Menutup jendela tidak membatalkan sesi draft, dan sesi bisa dilanjutkan dengan memasukkan ID sesi lalu menekan **Muat ulang sesi**.
+2. Catat ID sesi yang tampil. Menutup jendela tidak membatalkan sesi draft, dan sesi bisa dilanjutkan dengan memasukkan ID sesi lalu menekan **Buka sesi**. Tombol **Muat ulang sesi** di dalam sesi yang sedang terbuka hanya memuat ulang datanya.
 3. Isi jumlah fisik setiap produk per lokasi. Kolom **Selisih** menunjukkan beda dengan saldo sistem. Tekan **Simpan draft** untuk menyimpan sementara.
 4. Setelah semua terisi, tekan **Kunci hasil** dan konfirmasi. Penguncian menerapkan selisih sebagai koreksi stok dan tidak dapat dibatalkan. Hasil yang terkunci tidak bisa diubah lagi.
 
