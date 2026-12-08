@@ -2,7 +2,7 @@
 
 19 Nov 2026 · Draf H-02 · pemilik: FS (Fawwaz, Raditya) · pemeriksa: DS (Abdur, Anggun)
 
-Status: **tersepakati dan menjadi migrasi** (`backend/supabase/migrations/0001–0021`, sumber kebenaran database — lihat tabel di §6). Draft ini memperinci bagian "Skema database" di `docs/system-design.md` menjadi bentuk SQL; persetujuan FS + DS terjadi lewat review migrasi 0001–0012 (rilis v0.1.0, 26 Nov). Setiap perubahan skema selanjutnya wajib file migrasi baru — file yang sudah ter-merge immutable.
+Status: **tersepakati dan menjadi migrasi** (`backend/supabase/migrations/`, sumber kebenaran database — daftar file dan isinya di tabel §6). Draft ini memperinci bagian "Skema database" di `docs/system-design.md` menjadi bentuk SQL; persetujuan FS + DS terjadi lewat review migrasi 0001–0012 (rilis v0.1.0, 26 Nov). Setiap perubahan skema selanjutnya wajib file migrasi baru — file yang sudah ter-merge immutable.
 
 Database: **Supabase (PostgreSQL 15)**, satu schema `public`, semua waktu `timestamptz` dan ditampilkan dalam WIB (`Asia/Jakarta`).
 
@@ -599,6 +599,7 @@ Urutan migrasi (satu file per nomor di `backend/supabase/migrations/`):
 | `0020_void_transaction_role_guard.sql` | void: kasir miliknya + hanya `salah_input` (tegaskan ulang) |
 | `0021_post_close_guard_and_batch_idempotency.sql` | `STORE_CLOSED` untuk void/cancel-ojol milik sesi tanggal tertutup; tabel `stock_batch_refs` (idempotensi batch, §5.15); duplikat produk ditolak di fry/produksi |
 | `0022_inventory_enhancement.sql` | Ledger dan saldo bahan perkedel, koreksi stok batch, serta saldo awal dan penyesuaian bahan melalui RPC owner |
+| `0023_ds_reader_perkedel.sql` | Akses baca DS ke ledger bahan perkedel: view `v_perkedel_material_movements` + grant `ds_reader`/`ds_writer` (§9.1.1, §FS-06) |
 
 Contoh bentuk tabel inti:
 
@@ -924,7 +925,7 @@ fn_log_perkedel_allocation(
 
 Mencatat porsi yang dipisahkan saat pemotongan untuk perkedel. Tidak mengubah saldo mana pun (`from_location` dan `to_location` keduanya null), hanya menulis satu baris `stock_movements` bertipe `alokasi_perkedel` untuk keperluan `v_perkedel_ratio` dan EDA rasio sisa ayam. Dipanggil dari `POST /stock/in` ketika staf mencatat pemisahan bahan perkedel.
 
-**Fungsi ini hanya mencatat bahan, bukan hasil.** Saldo perkedel bertambah lewat `produksi_perkedel` — baik dari `POST /stock/perkedel-production` (pagi, staf dapur, `closing_session_id` null) maupun dari `fn_close_store` (malam, kasir/owner). Kalau bahan dipisah lalu langsung diolah, catat keduanya di request yang sama.
+**Fungsi ini hanya mencatat bahan, bukan hasil.** Saldo perkedel bertambah lewat `produksi_perkedel` dari `POST /stock/perkedel-production` (staf dapur atau owner, `closing_session_id` null). **Sejak 0018** `fn_close_store` tidak lagi mencatat produksi, dan **sejak 0022** produksi memakai saldo bahan lintas hari (potongan mentah dan sisa goreng) lewat `fn_inventory_perkedel_production` — lihat [bagian FS-06](#fs-06--ledger-bahan-perkedel-dan-koreksi-persediaan).
 
 ### 7.6 `fn_open_store` dan `fn_close_store`
 
@@ -981,7 +982,7 @@ Tidak ada `STORE_ALREADY_CLOSED`: toko boleh buka lagi di hari yang sama, karena
    - **Bila `qty_sisa > saldo etalase`:** jangan gagalkan penutupan. Catat dulu `koreksi` sebesar selisihnya ( dengan `reason = 'selisih saat tutup toko: fisik lebih banyak dari sistem'`, `closing_session_id` = sesi ini), **lalu** catat `sisa_ke_perkedel`. Selisihnya dikembalikan di response sebagai `warnings[]` agar kasir tahu ada penjualan yang luput dicatat.
    
    Alasannya: kondisi "fisik lebih banyak dari sistem" adalah hal biasa di warung — satu penjualan luput dicatat, atau satu potong terlewat saat input. Kalau `fn_close_store` menolak, kasir **tidak bisa menutup toko sama sekali** pada jam 20.00, dan satu-satunya jalan keluar adalah owner yang mungkin sudah pulang. Itu kegagalan operasional, bukan validasi yang berguna.
-4. Untuk tiap item `p_hasil_perkedel`: validasi produk berkategori `perkedel`. Panggil `fn_move_stock` dengan `type = 'produksi_perkedel'`, `closing_session_id` = sesi ini, menambah saldo di `gudang`.
+4. ~~Untuk tiap item `p_hasil_perkedel`: catat `produksi_perkedel` di `gudang`.~~ **Dicabut sejak 0018:** `p_hasil_perkedel` wajib array kosong (`VALIDATION_ERROR: catat produksi melalui Persediaan`). Sisa etalase dari langkah 3 masuk saldo bahan perkedel (0022) dan diproduksi staf dapur atau owner lewat Persediaan.
 5. Set `status = 'closed'`, `closed_by = p_actor`, `closed_at = now()`, `total_omzet`, `total_transaksi`.
 6. Setelah ini, `fn_create_transaction` untuk tanggal tersebut menolak dengan `STORE_CLOSED`.
 
@@ -990,7 +991,7 @@ Tidak ada `STORE_ALREADY_CLOSED`: toko boleh buka lagi di hari yang sama, karena
 - Kasir adalah orang terakhir yang menyentuh etalase — ia yang menjual sepanjang hari dan tahu apa yang tersisa saat transaksi berhenti.
 - Staf dapur sudah pulang atau sedang membersihkan; memanggil mereka kembali hanya untuk mencatat sisa menambah satu serah-terima yang bisa salah.
 - Penjualan berhenti adalah keputusan kasir, jadi pencatatan sisa ada di momen dan orang yang sama.
-- Staf dapur tetap mencatat **produksi perkedel** keesokan paginya bila pengolahan dilakukan pagi (opsional; kalau pengolahan dilakukan malam itu juga, kasir mencatat keduanya).
+- Staf dapur atau owner mencatat **produksi perkedel** lewat Persediaan dari saldo bahan lintas hari (keputusan rapat 5 Des, migrasi 0022). Kasir tidak mencatat produksi, termasuk saat tutup toko (0018).
 
 Karena owner juga boleh menutup toko, `fn_close_store` menerima `p_actor` bertipe apa pun selama role-nya `kasir` atau `owner`; pengecekan role dilakukan backend.
 
@@ -1174,7 +1175,7 @@ group by b.paket_product_id, p.nama;
 
 | Peran | Cara akses | Hak |
 | --- | --- | --- |
-| `ds_reader` | connection string Postgres (`DS_DATABASE_URL`) | `select` pada semua view analitik (`v_*`) |
+| `ds_reader` | connection string Postgres (`DS_DATABASE_URL`) | `select` pada semua view analitik (`v_*`) dan `perkedel_material_balance` (0023) |
 | `ds_writer` | connection string Postgres | `ds_reader` + `insert, update` **hanya** pada `stock_forecasts` |
 
 Streamlit dan job batch DS konek lewat connection string, bukan REST key — karena Streamlit berjalan di server DS sendiri, bukan di browser, sehingga tidak ada alasan memakai jalur anon.
@@ -1197,7 +1198,7 @@ Variabel di `data-science/.env.example` diganti dari `SUPABASE_URL`/`SUPABASE_RE
 | Void transaksi salah input | ✅ (semua kode) | ✅ **hanya `salah_input`** | ❌ |
 | Batalkan pesanan ojol | ✅ | ✅ | ❌ |
 | Buka toko (`fn_open_store`) | ✅ | ✅ | ❌ |
-| Tutup toko (`fn_close_store`) — termasuk `sisa_ke_perkedel` + `produksi_perkedel` | ✅ | ✅ | ❌ |
+| Tutup toko (`fn_close_store`) — termasuk `sisa_ke_perkedel` (produksi perkedel lewat Persediaan sejak 0018) | ✅ | ✅ | ❌ |
 | Buka ulang toko setelah tutup (`fn_open_store`, `session_no` naik) | ✅ | ✅ | ❌ |
 | Lihat omzet & laporan | ✅ | ❌ | ❌ |
 | Lihat dashboard & prediksi | ✅ | ❌ | ❌ |
@@ -1213,7 +1214,7 @@ Variabel di `data-science/.env.example` diganti dari `SUPABASE_URL`/`SUPABASE_RE
 **Catatan penting yang membedakan jawaban ini dari asumsi awal saya:**
 
 - **Kasir tidak boleh input stok.** Jawaban menyebut "kasir bisa melihat stok saja" — jadi kasir hanya membaca, tidak menulis persediaan. Ini berbeda dari dugaanku sebelumnya yang mengira kasir boleh mencatat sisa etalase saat tutup toko.
-- **Namun kasir boleh tutup toko**, dan tutup toko menulis movement `sisa_ke_perkedel` **dan** `produksi_perkedel`. Jadi ada pengecualian sempit: kasir boleh menulis **dua jenis** movement tersebut, hanya lewat `fn_close_store`, bukan lewat `POST /stock/*`. Staf dapur tidak boleh tutup toko walaupun ia boleh menulis movement lain.
+- **Namun kasir boleh tutup toko**, dan tutup toko menulis movement `sisa_ke_perkedel`. Jadi ada pengecualian sempit: kasir boleh menulis movement tersebut hanya lewat `fn_close_store`, bukan lewat `POST /stock/*`. Sejak 0018 tutup toko tidak lagi menulis `produksi_perkedel`. Staf dapur tidak boleh tutup toko walaupun ia boleh menulis movement lain.
 - **Staf dapur tidak boleh melihat omzet.** Aksesnya murni persediaan.
 - Owner punya akses penuh, termasuk bertindak sebagai kasir.
 
@@ -1408,12 +1409,13 @@ Semua baris di bawah adalah **keputusan Radit & Fawwaz** sebagai pemilik H-02, d
 
 ## FS-06 — Ledger bahan perkedel dan koreksi persediaan
 
-Migrasi `0022_inventory_enhancement.sql` menambahkan dua tabel dan satu view.
+Migrasi `0022_inventory_enhancement.sql` menambahkan dua tabel dan satu view. Migrasi `0023_ds_reader_perkedel.sql` menambahkan satu view baca untuk DS dan membuka akses `ds_reader`/`ds_writer` (pola §9.1.1 — tabel dasar tetap terkunci RLS tanpa policy).
 
 | Objek | Isi dan akses |
 | --- | --- |
 | `perkedel_material_movements` | Ledger dengan `id`, `source`, `kind`, `qty` bertanda, `stock_movement_id` (FK jika berasal dari stok produk), `reason`, `is_dummy`, `created_by` (FK profil), dan `created_at`. Kombinasi `stock_movement_id, source, kind` unik untuk mutasi terkait. |
-| `perkedel_material_balance` | View satu baris dengan `singleton = true`, `alokasi_perkedel` dan `sisa_ke_perkedel` berupa `bigint` dari jumlah ledger non-dummy per sumber, serta `since` berupa waktu mulai ledger. `service_role` mendapat akses baca. |
+| `perkedel_material_balance` | View satu baris dengan `singleton = true`, `alokasi_perkedel` dan `sisa_ke_perkedel` berupa `bigint` dari jumlah ledger non-dummy per sumber, serta `since` berupa waktu mulai ledger. `service_role` mendapat akses baca sejak 0022; `ds_reader` dan `ds_writer` sejak 0023. |
+| `v_perkedel_material_movements` (0023) | View baca DS dari ledger: kolom ledger tanpa `created_by`, plus `tanggal` WIB. Melengkapi `v_perkedel_ratio` (§8) untuk analisis rasio per bahan; `ds_reader`/`ds_writer` diberi `select`. |
 | `inventory_enhancement_refs` | `client_ref` (PK), `actor` (FK profil), `operation` (`correction`, `production`, atau `material_correction`), `payload`, `result`, dan `created_at`. Ruang ref ini terpisah dari `stock_batch_refs` (0021). |
 
 Kedua tabel memakai RLS dan diakses oleh fungsi `SECURITY DEFINER`. Klien dan `service_role` tidak memiliki akses langsung ke tabel atau sequence ID ledger. Trigger `credit_perkedel_material` menyalin penanda dummy serta jejak petugas dan waktu dari `stock_movements`. Mutasi dummy tetap tercatat untuk audit dan selalu dikecualikan dari view saldo, termasuk saat `INCLUDE_DUMMY_DATA=true`.
