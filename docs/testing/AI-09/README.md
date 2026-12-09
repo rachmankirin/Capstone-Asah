@@ -384,6 +384,63 @@ Preflight yang berhasil belum membuktikan seluruh
 alur final evaluation telah teruji.
 
 
+### 15.2. Automated Safeguard Testing
+
+Pengujian otomatis mekanisme pengaman final evaluation
+tersedia pada:
+
+`ai-service/tests/test_evaluate_guardrail_final.py`
+
+| Test Scenario | Status |
+| --- | --- |
+| Preflight without final evaluation | PASS |
+| Missing configuration lock | PASS |
+| Model fingerprint mismatch | PASS |
+| Implementation fingerprint mismatch | PASS |
+| Catalog fingerprint mismatch | PASS |
+| Environment mismatch | PASS |
+| Invalid configuration lock | PASS |
+| Existing execution marker | PASS |
+| Existing evaluation results | PASS |
+| Dataset fingerprint mismatch | PASS |
+| Simulated final evaluation | PASS |
+
+#### Regression Testing Results
+
+| Test Suite | Passed | Failed |
+| --- | ---: | ---: |
+| Existing AI Service | 59 | 0 |
+| Domain Rules | 20 | 0 |
+| Operational Evidence | 22 | 0 |
+| Guardrail Service | 46 | 0 |
+| Final Evaluation Safeguards | 16 | 0 |
+| Total | 163 | 0 |
+
+Pengujian final evaluation menggunakan mock model,
+dataset simulasi, dan direktori sementara pytest.
+
+Dataset oos_test.csv asli tidak digunakan dalam
+automated safeguard testing.
+
+#### Post-Testing Verification
+
+| Verification | Result |
+| --- | --- |
+| Candidate preflight | PASS |
+| Actual execution marker exists | No |
+| Actual final evaluation results exist | No |
+| Configuration lock exists | No |
+| Final evaluation executed | No |
+
+Mekanisme pengaman telah diuji melalui simulasi
+tanpa menjalankan final evaluation sebenarnya.
+
+Pemeriksaan Git dan inference model pada simulasi
+menggunakan mock.
+
+Configuration lock dan pelaksanaan final evaluation
+tetap memerlukan koordinasi serta persetujuan tim.
+
 ## 16. PRD Acceptance Testing
 
 Target PRD:
