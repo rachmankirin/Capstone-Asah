@@ -134,6 +134,7 @@ Seluruh file pengujian tersedia pada `ai-service/tests/`.
 | Missing server token configuration | 2 | 2 |
 | Total | 7 | 7 |
 
+
 ### 6.5. Model Loader Testing
 
 | Scenario | Status |
@@ -143,8 +144,25 @@ Seluruh file pengujian tersedia pada `ai-service/tests/`.
 | Corrupted model file | PASS |
 | Incompatible model | PASS |
 | Retry after model becomes available | PASS |
+| Real joblib pipeline serialization | PASS |
 
-Total: 5 passed.
+Total: 6 passed in 5.01s.
+
+Pengujian tambahan menggunakan pipeline TF-IDF dan Logistic
+Regression dengan empat contoh teks buatan khusus pengujian.
+
+Pipeline diserialisasi menggunakan joblib dan dimuat kembali
+melalui model loader AI-10.
+
+Hasil prediksi label dan confidence setelah deserialisasi
+konsisten dengan pipeline sebelum diserialisasi.
+
+Pengujian menggunakan direktori sementara pytest dan tidak
+menghasilkan artefak permanen di folder models/.
+
+Pengujian ini bukan evaluasi performa model sentimen asli
+dan tidak menggunakan dataset resmi AI-10.
+
 
 ### 6.6. Endpoint Testing
 
@@ -179,9 +197,9 @@ python -m pytest tests/ -q
 | Sentiment Schema | 30 | 30 | 0 |
 | Sentiment Service | 30 | 30 | 0 |
 | Authentication | 7 | 7 | 0 |
-| Model Loader | 5 | 5 | 0 |
+| Model Loader | 6 | 6 | 0 |
 | Sentiment Endpoint | 27 | 27 | 0 |
-| Total | 158 | 158 | 0 |
+| Total | 159 | 159 | 0 |
 
 Initial regression testing:
 
@@ -189,10 +207,10 @@ Initial regression testing:
 158 passed, 1 warning in 4.70s
 ```
 
-Regression testing setelah dokumentasi:
+Regression testing setelah penambahan real joblib pipeline test:
 
 ```text
-158 passed, 1 warning in 7.18s
+159 passed, 1 warning in 11.46s
 ```
 
 Warning berasal dari DeprecationWarning OpenTelemetry dan tidak

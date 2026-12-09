@@ -133,3 +133,59 @@ def test_retry_when_model_becomes_available(
 
     assert result.label == "positif"
     assert result.confidence == pytest.approx(0.97)
+
+
+def test_real_joblib_pipeline(model_path):
+    from sklearn.feature_extraction.text import TfidfVectorizer
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.pipeline import Pipeline
+
+    texts = [
+        "ayam enak",
+        "pelayanan ramah",
+        "ayam dingin",
+        "pelayanan buruk",
+    ]
+
+    labels = [
+        "positif",
+        "positif",
+        "negatif",
+        "negatif",
+    ]
+
+    pipeline = Pipeline([
+        ("tfidf", TfidfVectorizer()),
+        (
+            "classifier",
+            LogisticRegression(random_state=42),
+        ),
+    ])
+
+    pipeline.fit(texts, labels)
+
+    loader.joblib.dump(pipeline, model_path)
+
+    service = loader.get_sentiment_service()
+
+    for text in texts:
+        expected_label = str(
+            pipeline.predict([text])[0]
+        )
+
+        class_index = list(
+            pipeline.classes_
+        ).index(expected_label)
+
+        expected_confidence = float(
+            pipeline.predict_proba([text])[0][class_index]
+        )
+
+        result = service.analyze(text)
+
+        assert result.label == expected_label
+        assert result.confidence == pytest.approx(
+            expected_confidence
+        )
+
+    assert loader.get_sentiment_service() is service
