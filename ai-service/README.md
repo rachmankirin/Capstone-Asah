@@ -2103,3 +2103,43 @@ Dokumentasi internal proyek:
 - `docs/git-workflow.md`
 - `docs/CHANGELOG.md`
 - `ai-service/AGENTS.md`
+
+
+## AI-09 — Out-of-Scope Guardrails
+
+Guardrail AI-09 dikembangkan berdasarkan rekomendasi
+kandidat C2 dari eksperimen DS-11 pada PR #38.
+
+### Candidate Configuration
+
+- Classifier: E13 resmi AI-04.
+- Domain rules: V4 Clean.
+- Operational evidence: C2.
+- Confidence threshold: 0,39.
+- Dynamic Product Context.
+- Tanpa training ulang classifier.
+- Tanpa tuning ulang menggunakan validation.
+
+### Preliminary Evaluation
+
+| Metric | Result |
+| --- | ---: |
+| OOS rejection development | 86% (43/50) |
+| Development decision agreement | 100% (50/50) |
+| False Rejection Rate validation | 4,44% |
+| Effective Recall Keluhan validation | 94,29% |
+| OOS rejection validation | 84% (21/25) |
+
+Hasil validation bersifat eksploratif karena dataset
+sebelumnya telah digunakan pada eksperimen DS-11.
+
+### Documentation
+
+- [Evaluation Notebook](notebooks/04_guardrail_evaluation.ipynb)
+- [QA Report](../docs/testing/AI-09/README.md)
+- [Candidate Manifest](../docs/testing/AI-09/guardrail_candidate.json)
+
+Status: candidate evaluation completed.
+
+Configuration lock, final evaluation, integrasi /chat,
+dan pengujian acceptance PRD masih pending.
