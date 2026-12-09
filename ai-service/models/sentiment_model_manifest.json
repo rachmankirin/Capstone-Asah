@@ -1,0 +1,99 @@
+{
+  "task": "AI-10",
+  "model_name": "sentiment_model",
+  "model_version": "T09",
+  "artifact": {
+    "filename": "sentiment_model.joblib",
+    "format": "joblib",
+    "sha256": "41bf560c13aec6f4c2188207f60bb93f9f4fa83d2d1ea6abe28c48febe15be3d",
+    "size_bytes": 67610
+  },
+  "configuration_lock": {
+    "filename": "sentiment_config_lock.json",
+    "sha256": "9b6037f2982c0640e4063ae5175ca9f21ec52ac7c1a3d5360326286f544224a6",
+    "locked": true
+  },
+  "architecture": {
+    "vectorizer": "Character TF-IDF",
+    "analyzer": "char_wb",
+    "ngram_range": [
+      3,
+      5
+    ],
+    "classifier": "LogisticRegression",
+    "C": 5.0,
+    "solver": "lbfgs",
+    "total_features": 6787
+  },
+  "dataset": {
+    "total_samples": 320,
+    "training_samples": 224,
+    "validation_samples": 48,
+    "testing_samples": 48,
+    "sha256": {
+      "train": "277f5413e78dfae319c65d2d584f47ed53aae09668dcb1f8bb05dfd59b675d8c",
+      "validation": "0ca37fba6cb36feb658a9c926b7ad17e987df993024bc93f3775d0fe011f0601",
+      "test": "bd54994d70194c99f02e172f776e233c1b4b3568f69951029ab8f0d1131dff42"
+    }
+  },
+  "classes": [
+    "negatif",
+    "positif"
+  ],
+  "validation_metrics": {
+    "accuracy": 0.91666667,
+    "macro_f1": 0.91652174,
+    "negative_recall": 0.875,
+    "positive_recall": 0.95833333
+  },
+  "test_metrics": {
+    "accuracy": 0.875,
+    "macro_precision": 0.87762238,
+    "macro_recall": 0.875,
+    "macro_f1": 0.87478261,
+    "negative_recall": 0.83333333,
+    "positive_recall": 0.91666667
+  },
+  "test_confusion_matrix": {
+    "label_order": [
+      "negatif",
+      "positif"
+    ],
+    "matrix": [
+      [
+        20,
+        4
+      ],
+      [
+        2,
+        22
+      ]
+    ]
+  },
+  "confidence": {
+    "method": "predict_proba",
+    "calibrated": false,
+    "test_mean": 0.70379554
+  },
+  "environment": {
+    "python": "3.11.9",
+    "scikit_learn": "1.9.1",
+    "numpy": "2.4.6",
+    "pandas": "3.1.2",
+    "joblib": "1.6.0"
+  },
+  "integration": {
+    "endpoint": "/analyze-sentiment",
+    "input_type": "raw_text",
+    "label_field": "label",
+    "confidence_field": "confidence",
+    "requires_external_preprocessing": false,
+    "requires_retraining": false
+  },
+  "verification": {
+    "artifact_parameters": "PASS",
+    "prediction_reproducibility": "PASS",
+    "probability_reproducibility": "PASS",
+    "test_metrics_match": "PASS"
+  }
+}

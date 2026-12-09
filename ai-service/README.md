@@ -1139,6 +1139,605 @@ Classifier E13 siap digunakan untuk integrasi AI-05.
 
 Final approval dan merge PR #21 tetap menunggu hasil CI dan review tim.
 
+### Sentiment Analysis (AI-10)
+
+Model sentiment analysis dikembangkan untuk mengklasifikasikan
+ulasan produk dan pelayanan Madani Fried Chicken ke dalam
+dua kelas sentimen:
+
+- `positif`
+- `negatif`
+
+Hasil klasifikasi digunakan untuk mendukung analisis ulasan
+pada dashboard owner.
+
+Pengembangan model mencakup pemeriksaan dataset, exploratory
+data analysis (EDA), preprocessing, feature extraction,
+eksperimen model, hyperparameter tuning, final evaluation,
+model export, dan artifact verification.
+
+Status pengembangan per 10 Desember 2026:
+
+- Model development: selesai secara lokal.
+- Final model evaluation: selesai.
+- Model export dan artifact verification: selesai.
+- Pull Request dan review: belum dilakukan.
+- Integrasi endpoint `/analyze-sentiment`: tahap berikutnya.
+- Integrasi dashboard owner: belum diverifikasi.
+
+#### Dataset
+
+Dataset sentimen menggunakan hasil handoff H-07 dari
+tim Data Science yang tersedia pada direktori
+`data-science/datasets/`.
+
+| Dataset | Positif | Negatif | Total | Persentase |
+| --- | ---: | ---: | ---: | ---: |
+| `sentiment_train.csv` | 112 | 112 | 224 | 70% |
+| `sentiment_val.csv` | 24 | 24 | 48 | 15% |
+| `sentiment_test.csv` | 24 | 24 | 48 | 15% |
+| **Total** | **160** | **160** | **320** | **100%** |
+
+Dataset memiliki empat kolom:
+
+- `id`: identitas unik data.
+- `text`: isi ulasan.
+- `label`: label sentimen.
+- `source`: sumber data.
+
+Pembagian dataset asli dipertahankan selama pengembangan.
+Tidak dilakukan perubahan terhadap file dataset sumber.
+
+##### Dataset Quality Assessment
+
+Sebanyak 15 pemeriksaan kualitas dataset dilakukan,
+mencakup validasi struktur, missing values, label,
+keunikan ID, duplikasi, keseimbangan kelas,
+pembagian dataset, metadata sumber testing,
+dan automated PII screening.
+
+Hasil pemeriksaan:
+
+- Total checks: 15.
+- Passed: 15.
+- Need review: 0.
+- Cross-split exact/normalized duplicate audit: PASS.
+- Dataset integrity verification: PASS.
+
+Pemeriksaan duplikasi tidak menjamin tidak adanya
+kemiripan semantik antarulasan. Automated PII screening
+juga bukan jaminan bahwa seluruh informasi pribadi
+telah terdeteksi.
+
+##### Dataset Fingerprints
+
+SHA-256 digunakan untuk memastikan konsistensi dataset
+selama pengembangan model.
+
+| Dataset | SHA-256 |
+| --- | --- |
+| Training | `277f5413e78dfae319c65d2d584f47ed53aae09668dcb1f8bb05dfd59b675d8c` |
+| Validation | `0ca37fba6cb36feb658a9c926b7ad17e987df993024bc93f3775d0fe011f0601` |
+| Testing | `bd54994d70194c99f02e172f776e233c1b4b3568f69951029ab8f0d1131dff42` |
+
+#### Exploratory Data Analysis
+
+Eksplorasi karakteristik teks dilakukan menggunakan
+training set untuk menghindari penggunaan testing set
+sebagai dasar pengembangan model.
+
+Analisis mencakup:
+
+- Distribusi kelas sentimen.
+- Distribusi panjang karakter.
+- Distribusi jumlah kata.
+- Vocabulary dan word frequency.
+- Bigram analysis.
+- Negation analysis.
+- Informal language analysis.
+- Class-discriminative vocabulary.
+
+##### Negation Analysis
+
+| Sentimen | Total ulasan | Mengandung negasi | Persentase |
+| --- | ---: | ---: | ---: |
+| Positif | 112 | 20 | 17.86% |
+| Negatif | 112 | 40 | 35.71% |
+
+Kata negasi ditemukan pada kedua kelas. Oleh karena itu,
+keberadaan kata negasi tidak dapat digunakan sebagai
+satu-satunya indikator sentimen negatif.
+
+##### Informal Language Analysis
+
+| Sentimen | Total ulasan | Mengandung indikator informal | Persentase |
+| --- | ---: | ---: | ---: |
+| Positif | 112 | 36 | 32.14% |
+| Negatif | 112 | 20 | 17.86% |
+
+Dataset mengandung variasi bahasa informal seperti
+`bgt`, `pisan`, `ga`, `bikin`, `pake`, dan `sampe`.
+
+Temuan tersebut menjadi dasar eksplorasi representasi
+word-level dan character-level TF-IDF.
+
+#### Preprocessing and Feature Extraction
+
+Preprocessing menggunakan pendekatan minimal untuk
+mempertahankan informasi sentimen pada teks.
+
+Strategi preprocessing:
+
+- Lowercase normalization.
+- Mempertahankan kata negasi.
+- Mempertahankan variasi bahasa informal.
+- Tidak menerapkan stemming.
+- Tidak menerapkan stopword removal.
+- Menggunakan tokenisasi bawaan TF-IDF sesuai analyzer.
+
+Empat kandidat feature extraction dibandingkan:
+
+| Feature ID | Feature extraction | Total features |
+| --- | --- | ---: |
+| F01 | Word TF-IDF Unigram | 778 |
+| F02 | Word TF-IDF Unigram + Bigram | 2,381 |
+| F03 | Character TF-IDF 3–5 gram | 6,787 |
+| F04 | Word + Character TF-IDF | 9,168 |
+
+Seluruh vectorizer di-fit menggunakan training set.
+Validation set hanya ditransformasikan menggunakan
+vectorizer yang telah dilatih.
+
+Hasil pemeriksaan preprocessing:
+
+- Preprocessing behavior checks: 10/10 PASS.
+- Final preprocessing verification: 11/11 PASS.
+- Training zero-vector documents: 0.
+- Validation zero-vector documents: 0.
+- Training and validation document coverage: 100%.
+
+Document coverage tidak menunjukkan akurasi klasifikasi
+dan tidak menjamin seluruh input baru memiliki fitur
+yang dikenal model.
+
+#### Baseline Model
+
+DummyClassifier digunakan sebagai baseline pembanding.
+
+| Metric | B00 |
+| --- | ---: |
+| Validation Accuracy | 50.00% |
+| Validation Macro-F1 | 33.33% |
+| Validation Negative Recall | 100.00% |
+| Validation Positive Recall | 0.00% |
+
+Baseline memprediksi seluruh data validation sebagai
+negatif sehingga recall negatif tinggi, tetapi tidak
+mampu membedakan kedua kelas sentimen.
+
+Macro-F1 digunakan sebagai metrik utama pemilihan model.
+
+#### Initial Model Experiments
+
+Eksperimen awal membandingkan Multinomial Naive Bayes
+dan Logistic Regression menggunakan empat kandidat
+feature extraction.
+
+| ID | Classifier | Feature | Train Macro-F1 | Val Macro-F1 | Val Negative Recall |
+| --- | --- | --- | ---: | ---: | ---: |
+| E01 | MultinomialNB | F01 | 98.21% | 85.36% | 79.17% |
+| E02 | MultinomialNB | F02 | 100.00% | 87.48% | 83.33% |
+| E03 | MultinomialNB | F03 | 97.32% | 85.36% | 79.17% |
+| E04 | MultinomialNB | F04 | 99.11% | 85.36% | 79.17% |
+| E05 | LogisticRegression | F01 | 98.21% | 85.36% | 79.17% |
+| E06 | LogisticRegression | F02 | 100.00% | 87.48% | 83.33% |
+| E07 | LogisticRegression | F03 | 97.77% | 87.41% | 79.17% |
+| E08 | LogisticRegression | F04 | 100.00% | 85.36% | 79.17% |
+
+E02 dan E06 memperoleh Validation Macro-F1 tertinggi
+pada eksperimen awal dengan hasil 87.48%.
+
+E07 turut dipertimbangkan karena memiliki performa
+validation yang kompetitif dan menggunakan representasi
+character-level.
+
+#### Hyperparameter Tuning
+
+Hyperparameter tuning dilakukan terhadap E02, E06,
+dan E07 menggunakan training dan validation set.
+
+| ID | Base model | Parameter | Value | Val Macro-F1 | Val Negative Recall |
+| --- | --- | --- | ---: | ---: | ---: |
+| T01 | E02 | alpha | 0.25 | 87.48% | 83.33% |
+| T02 | E02 | alpha | 0.50 | 87.48% | 83.33% |
+| T03 | E02 | alpha | 2.00 | 87.48% | 83.33% |
+| T04 | E06 | C | 0.10 | 85.36% | 79.17% |
+| T05 | E06 | C | 0.50 | 87.48% | 83.33% |
+| T06 | E06 | C | 5.00 | 87.48% | 83.33% |
+| T07 | E07 | C | 0.10 | 87.41% | 79.17% |
+| T08 | E07 | C | 0.50 | 87.41% | 79.17% |
+| **T09** | **E07** | **C** | **5.00** | **91.65%** | **87.50%** |
+
+Sebanyak 17 kandidat model berhasil dilatih dan dievaluasi,
+di luar DummyClassifier baseline.
+
+T09 meningkatkan Validation Macro-F1 sekitar 4.17
+percentage points dibandingkan model terbaik pada
+eksperimen awal.
+
+#### Final Model Selection
+
+Model T09 dipilih sebagai model final berdasarkan
+Validation Macro-F1 tertinggi dari seluruh kandidat.
+
+Alasan pemilihan:
+
+- Validation Macro-F1 tertinggi: 91.65%.
+- Validation Accuracy: 91.67%.
+- Validation Negative Recall: 87.50%.
+- Validation Positive Recall: 95.83%.
+- Training–validation Macro-F1 gap: 8.35 percentage points.
+- Mendukung probabilitas melalui `predict_proba()`.
+- Pipeline relatif ringan untuk inference berbasis CPU.
+
+Meskipun menggunakan pendekatan Character TF-IDF dan
+Logistic Regression seperti model intent E13, T09
+merupakan artefak terpisah yang dilatih secara khusus
+untuk klasifikasi sentimen.
+
+#### Final Model Configuration
+
+| Component | Configuration |
+| --- | --- |
+| Experiment ID | T09 |
+| Base experiment | E07 |
+| Vectorizer | TfidfVectorizer |
+| Analyzer | char_wb |
+| N-gram range | (3, 5) |
+| Lowercase | True |
+| Min document frequency | 1 |
+| Sublinear TF | True |
+| Norm | l2 |
+| Classifier | LogisticRegression |
+| C | 5.0 |
+| Solver | lbfgs |
+| Max iteration | 2000 |
+| Random state | 42 |
+| Total features | 6,787 |
+| Classes | negatif, positif |
+| Training samples | 224 |
+| Confidence | predict_proba() |
+| Probability calibration | Tidak diterapkan |
+
+Konfigurasi model dikunci sebelum final testing melalui
+file `models/sentiment_config_lock.json`.
+
+Model final tetap menggunakan 224 data training.
+Tidak dilakukan retraining menggunakan validation set.
+
+Testing set sebelumnya hanya digunakan untuk audit
+kualitas dan integritas dataset, bukan untuk pemilihan
+model, feature extraction, atau hyperparameter tuning.
+
+#### Final Sentiment Testing
+
+Evaluasi akhir dilakukan terhadap model T09 menggunakan
+48 data testing dengan distribusi kelas seimbang.
+
+##### Overall Performance
+
+| Metric | Final test result |
+| --- | ---: |
+| Accuracy | 87.50% |
+| Macro-precision | 87.76% |
+| Macro-recall | 87.50% |
+| **Macro-F1** | **87.48%** |
+| Negative Recall | 83.33% |
+| Positive Recall | 91.67% |
+| Mean Confidence | 70.38% |
+| Correct predictions | 42/48 |
+| Incorrect predictions | 6/48 |
+
+##### Classification Report
+
+| Label | Precision | Recall | F1-score | Support |
+| --- | ---: | ---: | ---: | ---: |
+| negatif | 90.91% | 83.33% | 86.96% | 24 |
+| positif | 84.62% | 91.67% | 88.00% | 24 |
+| Macro average | 87.76% | 87.50% | 87.48% | 48 |
+
+##### Confusion Matrix
+
+| Actual / Predicted | negatif | positif |
+| --- | ---: | ---: |
+| negatif | 20 | 4 |
+| positif | 2 | 22 |
+
+Sebanyak empat ulasan negatif salah diprediksi sebagai
+positif dan dua ulasan positif salah diprediksi sebagai
+negatif.
+
+Kesalahan klasifikasi ulasan negatif perlu diperhatikan
+karena dapat menyebabkan keluhan tidak teridentifikasi
+sebagai sentimen negatif pada dashboard owner.
+
+##### Training, Validation, and Testing Comparison
+
+| Split | Samples | Accuracy | Macro-F1 |
+| --- | ---: | ---: | ---: |
+| Training | 224 | 100.00% | 100.00% |
+| Validation | 48 | 91.67% | 91.65% |
+| Testing | 48 | 87.50% | 87.48% |
+
+Validation–testing Macro-F1 gap adalah sekitar
+4.17 percentage points.
+
+Training Macro-F1 sebesar 100% dan penurunan performa
+pada validation serta testing menunjukkan adanya
+indikasi potensi overfitting.
+
+Tidak dilakukan tuning ulang berdasarkan hasil testing.
+
+##### Error Analysis
+
+Enam kesalahan klasifikasi ditemukan pada testing set.
+
+Kemungkinan faktor kesalahan meliputi:
+
+- Variasi bahasa informal dan singkatan.
+- Kata negasi pada konteks sentimen positif.
+- Makna kata yang bergantung pada konteks produk.
+- Konteks perbandingan harga dan ukuran.
+- Keterbatasan variasi kosakata training.
+
+Sebagai contoh, kata `dingin` dapat memiliki makna
+positif pada minuman, tetapi negatif pada ayam goreng.
+
+Faktor tersebut merupakan interpretasi terhadap contoh
+kesalahan, bukan hasil pembuktian kontribusi fitur.
+
+##### Confidence Analysis
+
+| Prediction status | Count | Mean confidence |
+| --- | ---: | ---: |
+| Correct | 42 | 72.02% |
+| Incorrect | 6 | 58.92% |
+
+Confidence diperoleh dari probabilitas kelas yang
+diprediksi menggunakan `predict_proba()`.
+
+Probabilitas model belum dikalibrasi sehingga tidak
+dapat dianggap sebagai estimasi akurasi yang terjamin.
+
+Tidak diterapkan confidence threshold tambahan
+berdasarkan hasil final testing.
+
+#### Offline Sentiment Scenario Evaluation
+
+Simulasi inference dilakukan untuk memeriksa kontrak
+output artefak model dan mengidentifikasi keterbatasan
+pada variasi ulasan.
+
+| Text | Expected | Prediction | Confidence | Result |
+| --- | --- | --- | ---: | --- |
+| Ayamnya enak, gurih, dan masih hangat. | positif | positif | 0.9299 | Correct |
+| Pelayanannya cepat dan kasirnya ramah. | positif | positif | 0.8839 | Correct |
+| Makanannya dingin dan kurang matang. | negatif | negatif | 0.6114 | Correct |
+| Pesanan lama sekali dan ayamnya gosong. | negatif | positif | 0.5694 | Incorrect |
+| Ayamnya ga berminyak, enak bgt. | positif | positif | 0.6936 | Correct |
+| Pelayanannya tidak ramah. | negatif | positif | 0.7912 | Incorrect |
+
+Seluruh contoh menghasilkan label dan confidence
+sesuai format kontrak inference.
+
+Namun, dua dari enam contoh memiliki kesalahan
+klasifikasi secara semantik.
+
+Simulasi ini bukan pengganti final testing dan tidak
+digunakan untuk mengubah konfigurasi model T09.
+
+#### Notebook Development
+
+Pengembangan model didokumentasikan dalam notebook:
+
+| Notebook | Description |
+| --- | --- |
+| `notebooks/04_sentiment_eda.ipynb` | Dataset assessment dan exploratory data analysis |
+| `notebooks/05_sentiment_preprocessing.ipynb` | Preprocessing dan feature extraction |
+| `notebooks/06_sentiment_model_training.ipynb` | Model experiments, tuning, final evaluation, export, dan verification |
+
+#### Model Export and Integration
+
+Model final diekspor dalam bentuk scikit-learn Pipeline
+yang menggabungkan Character TF-IDF Vectorizer dan
+Logistic Regression Classifier.
+
+##### Official Model Artifacts
+
+Artefak model development AI-10:
+
+| Artifact | Description |
+| --- | --- |
+| `models/sentiment_model.joblib` | Pipeline model T09 |
+| `models/sentiment_config_lock.json` | Final configuration lock |
+| `models/sentiment_model_manifest.json` | Metadata, evaluation metrics, dan artifact fingerprints |
+
+Ukuran model adalah 67,610 bytes atau sekitar 66.03 KiB.
+
+##### Artifact Fingerprints
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `sentiment_model.joblib` | `41bf560c13aec6f4c2188207f60bb93f9f4fa83d2d1ea6abe28c48febe15be3d` |
+| `sentiment_config_lock.json` | `9b6037f2982c0640e4063ae5175ca9f21ec52ac7c1a3d5360326286f544224a6` |
+
+##### Model Development Environment
+
+| Component | Version |
+| --- | --- |
+| Python | 3.11.9 |
+| scikit-learn | 1.9.1 |
+| pandas | 3.1.2 |
+| NumPy | 2.4.6 |
+| joblib | 1.6.0 |
+
+Gunakan versi dependency yang sesuai dengan environment
+pengembangan dan `requirements.txt`.
+
+##### Model Loading and Inference Example
+
+Contoh penggunaan artefak dari direktori `ai-service/`:
+
+```python
+import joblib
+
+model = joblib.load("models/sentiment_model.joblib")
+
+text = "Ayamnya enak dan pelayanannya ramah"
+
+label = str(model.predict([text])[0])
+probabilities = model.predict_proba([text])[0]
+
+class_index = list(model.classes_).index(label)
+
+confidence = float(probabilities[class_index])
+
+result = {
+    "label": label,
+    "confidence": round(confidence, 4)
+}
+
+print(result)
+```
+
+Contoh hasil inference berdasarkan independent loading test:
+
+```json
+{
+  "label": "positif",
+  "confidence": 0.8949
+}
+```
+
+Urutan kelas probabilitas mengikuti `model.classes_`,
+bukan asumsi posisi label yang ditulis secara manual.
+
+Artefak Joblib hanya boleh dimuat dari sumber proyek
+yang terpercaya karena proses deserialisasi dapat
+mengeksekusi kode.
+
+##### Integration Requirements for AI-10
+
+Endpoint AI Service yang dituju:
+
+`POST /analyze-sentiment`
+
+Contoh request:
+
+```json
+{
+  "text": "Ayamnya enak dan pelayanannya ramah"
+}
+```
+
+Contoh response:
+
+```json
+{
+  "label": "positif",
+  "confidence": 0.8949
+}
+```
+
+Ketentuan integrasi model:
+
+- Pipeline menerima raw review text.
+- Tidak memerlukan preprocessing eksternal.
+- Tidak memerlukan fitting atau retraining ulang.
+- Label mengikuti enum database: `positif` dan `negatif`.
+- Confidence menggunakan probabilitas kelas prediksi.
+- Confidence berada pada rentang 0 sampai 1.
+- Model tidak mengakses database Supabase secara langsung.
+
+Validasi request, autentikasi, error handling,
+model lifecycle, automated API testing, dan OpenAPI
+ditangani pada tahap Sentiment API Integration.
+
+Mekanisme sinkron/asinkron dan retry analisis sentimen
+mengikuti keputusan kontrak C5 bersama tim Full Stack.
+
+##### Export Verification
+
+| Verification | Result |
+| --- | --- |
+| Pipeline serialization | PASS |
+| Model loading | PASS |
+| Vectorizer configuration | PASS |
+| Classifier configuration | PASS |
+| Vocabulary and IDF | PASS |
+| Model coefficients and intercept | PASS |
+| Class labels | PASS |
+| Prediction reproducibility | PASS |
+| Probability reproducibility | PASS |
+| Final test metrics consistency | PASS |
+| Dataset integrity | PASS |
+| Independent loading test | PASS |
+
+Prediction dan probability reproducibility diverifikasi
+menggunakan seluruh 320 data pada training, validation,
+dan testing set.
+
+Final artifact verification menghasilkan 13/13 PASS.
+
+Pemeriksaan tersebut membuktikan konsistensi artefak
+sebelum dan sesudah serialisasi, bukan jaminan bahwa
+seluruh prediksi model benar.
+
+#### Model Limitations
+
+- Dataset pengembangan relatif kecil, yaitu 320 ulasan.
+- Testing set hanya terdiri dari 48 ulasan.
+- Model hanya mendukung sentimen positif dan negatif.
+- Sentimen netral, campuran, dan sarkasme belum ditangani
+  secara khusus.
+- Terdapat indikasi potensi overfitting.
+- Pemahaman negasi dan bahasa informal masih terbatas.
+- Probabilitas model belum dikalibrasi.
+- Empat dari 24 ulasan negatif pada testing set salah
+  diprediksi sebagai positif.
+- Dua kesalahan semantik ditemukan pada enam contoh
+  offline inference.
+- Generalisasi terhadap ulasan pelanggan nyata masih
+  memerlukan evaluasi tambahan.
+- Jumlah ulasan ambigu yang dibuang pada tahap penyusunan
+  dataset belum diverifikasi dari dokumentasi Data Science.
+
+Pengembangan berikutnya dapat mempertimbangkan penambahan
+variasi data negasi, bahasa informal, ulasan pendek,
+dan konteks produk yang lebih beragam.
+
+Apabila dilakukan perubahan model pada iterasi berikutnya,
+diperlukan data evaluasi independen baru untuk menjaga
+validitas pengukuran performa.
+
+#### Model Development Summary
+
+Model T09 berhasil dikembangkan dan diekspor sebagai
+pipeline sentiment classification dengan Final Test
+Macro-F1 sebesar **87.48%**, Accuracy sebesar **87.50%**,
+dan Negative Recall sebesar **83.33%**.
+
+Artefak telah berhasil dimuat melalui kernel notebook
+dan proses Python independen.
+
+Model siap diserahkan untuk review dan integrasi
+endpoint `/analyze-sentiment`.
+
+Penyelesaian AI-10 secara keseluruhan tetap memerlukan
+integrasi API, pengujian bersama Full Stack, dan
+verifikasi hasil pada dashboard owner.
+
+---
 
 ## Benchmark AI-03
 

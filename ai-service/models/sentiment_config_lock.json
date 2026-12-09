@@ -1,0 +1,55 @@
+{
+  "task": "AI-10",
+  "experiment_id": "T09",
+  "base_experiment": "E07",
+  "model_type": "sentiment_classification",
+  "feature_extraction": {
+    "type": "TfidfVectorizer",
+    "analyzer": "char_wb",
+    "ngram_range": [
+      3,
+      5
+    ],
+    "lowercase": true,
+    "strip_accents": null,
+    "min_df": 1,
+    "sublinear_tf": true,
+    "norm": "l2",
+    "total_features": 6787
+  },
+  "classifier": {
+    "type": "LogisticRegression",
+    "C": 5.0,
+    "solver": "lbfgs",
+    "max_iter": 2000,
+    "random_state": 42,
+    "class_weight": null
+  },
+  "classes": [
+    "negatif",
+    "positif"
+  ],
+  "training_samples": 224,
+  "validation_samples": 48,
+  "dataset_sha256": {
+    "train": "277f5413e78dfae319c65d2d584f47ed53aae09668dcb1f8bb05dfd59b675d8c",
+    "validation": "0ca37fba6cb36feb658a9c926b7ad17e987df993024bc93f3775d0fe011f0601"
+  },
+  "validation_metrics": {
+    "accuracy": 0.91666667,
+    "macro_f1": 0.91652174,
+    "negative_recall": 0.875,
+    "positive_recall": 0.95833333
+  },
+  "environment": {
+    "python": "3.11.9",
+    "scikit_learn": "1.9.1",
+    "numpy": "2.4.6",
+    "pandas": "3.1.2",
+    "joblib": "1.6.0"
+  },
+  "selection_metric": "validation_macro_f1",
+  "confidence_method": "predict_proba",
+  "probability_calibrated": false,
+  "configuration_locked": true
+}
