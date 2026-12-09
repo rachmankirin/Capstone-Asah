@@ -333,6 +333,57 @@ disepakati dan dikunci.
 
 Tidak dilakukan tuning berdasarkan hasil final test.
 
+### 15.1. Final Evaluation Safeguards
+
+Script final evaluation tersedia pada:
+
+`ai-service/scripts/evaluate_guardrail_final.py`
+
+Script dipisahkan dari notebook untuk mencegah
+eksekusi final test secara tidak sengaja melalui Run All.
+
+#### Safeguards
+
+- Official E13 model fingerprint verification.
+- Implementation fingerprint verification.
+- Evaluation catalog fingerprint verification.
+- Environment verification.
+- Configuration lock verification.
+- Final dataset version verification.
+- Local execution marker.
+- Exclusive result file creation.
+
+#### Preflight Verification Results
+
+| Verification | Result |
+| --- | --- |
+| Model fingerprint | MATCH |
+| Implementation fingerprints | MATCH |
+| Evaluation catalog | MATCH |
+| Environment | MATCH |
+| Confidence threshold | 0,39 |
+| Candidate preflight | PASS |
+| Configuration lock exists | No |
+| Final test accessed | No |
+| Final evaluation executed | No |
+
+Preflight verification berhasil tanpa membaca
+final test set.
+
+Final evaluation masih menunggu persetujuan
+dan configuration lock.
+
+Execution marker dan hasil evaluasi akan disimpan
+di luar repository.
+
+Mekanisme pengaman bersifat lokal sehingga koordinasi
+tim tetap diperlukan untuk memastikan final test
+hanya dijalankan satu kali.
+
+Preflight yang berhasil belum membuktikan seluruh
+alur final evaluation telah teruji.
+
+
 ## 16. PRD Acceptance Testing
 
 Target PRD:
