@@ -339,3 +339,203 @@ environment lokal.
 Penyelesaian AI-10 secara keseluruhan masih memerlukan integrasi
 model asli, verifikasi inference, finalisasi kontrak, integrasi
 backend dan dashboard, serta review tim.
+
+
+---
+
+## 14. T09 Model Integration Preparation
+
+### 14.1. Model Artifact
+
+Model sentimen T09 dikembangkan oleh Ulya melalui PR #41.
+
+| Parameter | Specification |
+| --- | --- |
+| Model version | T09 |
+| Artifact | `sentiment_model.joblib` |
+| Feature extraction | Character TF-IDF |
+| Analyzer | `char_wb` |
+| N-gram range | (3, 5) |
+| Classifier | Logistic Regression |
+| Hyperparameter C | 5.0 |
+| Total features | 6.787 |
+| Artifact size | 67.610 bytes |
+| Classes | `negatif`, `positif` |
+| External preprocessing | Not required |
+| Probability calibration | Not calibrated |
+
+Official model SHA-256:
+
+`41bf560c13aec6f4c2188207f60bb93f9f4fa83d2d1ea6abe28c48febe15be3d`
+
+### 14.2. Model Evaluation
+
+Hasil evaluasi berikut mengacu pada model manifest T09.
+
+| Metric | Training | Validation | Testing |
+| --- | ---: | ---: | ---: |
+| Accuracy | 100,00% | 91,67% | 87,50% |
+| Macro-F1 | 100,00% | 91,65% | 87,48% |
+
+| Final Test Metric | Result |
+| --- | ---: |
+| Negative recall | 83,33% |
+| Positive recall | 91,67% |
+| Correct predictions | 42/48 |
+| Incorrect predictions | 6/48 |
+
+Final test tidak dijalankan ulang selama integrasi endpoint.
+
+### 14.3. Independent Model Review
+
+Independent review dilakukan pada commit model T09
+`c84f1ba` menggunakan worktree terpisah.
+
+| Verification | Result |
+| --- | --- |
+| Model fingerprint | MATCH |
+| Configuration lock fingerprint | MATCH |
+| Environment compatibility | MATCH |
+| Independent model loading | PASS |
+| Pipeline parameters | MATCH |
+| Valid class labels | PASS |
+| Probability shape | PASS |
+| Probability range | PASS |
+| Probability sum | PASS |
+| Artifact fingerprint unchanged | PASS |
+
+### 14.4. Manual Inference Testing
+
+| Metric | Result |
+| --- | ---: |
+| Total samples | 10 |
+| Correct predictions | 7 |
+| Incorrect predictions | 3 |
+| Positive samples correctly predicted | 4/4 |
+| Negative samples correctly predicted | 3/6 |
+
+Observed misclassifications:
+
+| Review | Expected | Predicted | Confidence |
+| --- | --- | --- | ---: |
+| ga enak, pelayanannya lama bgt | negatif | positif | 70,96% |
+| Ayamnya tidak enak sama sekali | negatif | positif | 80,15% |
+| Harganya murah tapi ayamnya kurang matang | negatif | positif | 56,93% |
+
+Temuan menunjukkan keterbatasan model dalam memahami negasi,
+bahasa informal, dan ulasan dengan sentimen campuran.
+
+Pengujian manual bukan pengganti final test dan tidak digunakan
+untuk tuning ulang model.
+
+### 14.5. Model Loader Enhancement
+
+Model loader diperbarui untuk menggunakan nama artefak resmi T09.
+
+| Component | Previous | Updated |
+| --- | --- | --- |
+| Artifact filename | `sentiment_classifier.joblib` | `sentiment_model.joblib` |
+| SHA-256 verification | Not implemented | Implemented |
+| Deserialization | File path | Verified bytes via `BytesIO` |
+| Lazy loading | Available | Retained |
+| Model caching | Available | Retained |
+| Error handling | Available | Retained |
+
+Model loader melakukan pemeriksaan SHA-256 sebelum deserialisasi.
+
+Checksum mismatch menyebabkan loading dibatalkan dan endpoint
+mengembalikan HTTP 503.
+
+Verifikasi checksum memastikan integritas artefak, tetapi tidak
+menggantikan kebutuhan untuk menggunakan sumber tepercaya.
+
+### 14.6. Real Model Compatibility Testing
+
+Pengujian dilakukan menggunakan artefak T09 asli dari worktree
+review dengan penyesuaian path sementara.
+
+| Verification | Result | Status |
+| --- | --- | --- |
+| Service label agreement | 10/10 | PASS |
+| Service confidence agreement | 10/10 | PASS |
+| Successful HTTP requests | 10/10 | PASS |
+| HTTP label agreement | 10/10 | PASS |
+| HTTP confidence agreement | 10/10 | PASS |
+| Whitespace trimming | Identical | PASS |
+| Invalid input validation | HTTP 422 | PASS |
+| Missing or invalid token | HTTP 401 | PASS |
+| Model unavailable | HTTP 503 | PASS |
+| OpenAPI contract | Valid | PASS |
+| Swagger accessibility | HTTP 200 | PASS |
+
+Label agreement menunjukkan kesesuaian antara output model dan
+endpoint, bukan akurasi klasifikasi sentimen.
+
+### 14.7. Artifact Integrity Testing
+
+| Test Scenario | Expected Result | Status |
+| --- | --- | --- |
+| Official model filename | Match | PASS |
+| Official SHA-256 | Match | PASS |
+| Valid model loading | Successful | PASS |
+| Model cache reuse | Same service instance | PASS |
+| Single sequential model loading | One cache miss | PASS |
+| Modified artifact | Rejected | PASS |
+| Invalid artifact deserialization | Prevented | PASS |
+| Checksum mismatch | HTTP 503 | PASS |
+| Valid artifact recovery | HTTP 200 | PASS |
+| Original artifact fingerprint | Unchanged | PASS |
+
+Modified artifact testing menggunakan salinan sementara.
+
+Artefak resmi T09 tidak diubah, tidak dilatih ulang, dan tidak
+diekspor ulang.
+
+### 14.8. Regression Testing
+
+| Test Suite | Passed | Failed |
+| --- | ---: | ---: |
+| Existing AI Service | 59 | 0 |
+| Sentiment Schema | 26 | 0 |
+| Sentiment Service | 34 | 0 |
+| Sentiment Model Loader | 10 | 0 |
+| Sentiment Endpoint | 26 | 0 |
+| Security | 8 | 0 |
+| **Total** | **163** | **0** |
+
+Pengujian dilakukan pada branch `ai/AI-10-endpoint-sentiment`.
+
+Pengujian ini belum mencakup seluruh perubahan dari AI-05
+dan model development AI-10 setelah merge ke main.
+
+### 14.9. Remaining Integration Tasks
+
+- [x] Independent review model T09.
+- [x] Verifikasi kompatibilitas SentimentService.
+- [x] Verifikasi kompatibilitas HTTP endpoint.
+- [x] Penyesuaian filename artefak T09.
+- [x] Implementasi SHA-256 verification.
+- [x] Pengujian model loader.
+- [x] Pengujian penolakan artefak yang dimodifikasi.
+- [x] Local regression testing.
+- [ ] Sinkronisasi perubahan AI-05 setelah merge.
+- [ ] Integrasi resmi artefak T09 setelah PR #41 di-merge.
+- [ ] Regression testing pada hasil integrasi.
+- [ ] Final Swagger testing.
+- [ ] Penyelesaian keputusan C5 bersama Full Stack.
+- [ ] End-to-end testing bersama backend dan dashboard owner.
+- [ ] Final review dan merge.
+
+### 14.10. Conclusion
+
+Model T09 telah diverifikasi kompatibel dengan SentimentService
+dan endpoint `/analyze-sentiment` pada pengujian lokal.
+
+Model loader telah disesuaikan dengan nama artefak resmi T09
+dan dilengkapi pemeriksaan SHA-256 sebelum deserialisasi.
+
+Integrasi resmi masih memerlukan sinkronisasi dengan perubahan
+AI-05, merge artefak model T09, penyelesaian C5, serta pengujian
+end-to-end bersama Full Stack.
+
+Status AI-10: In Progress.

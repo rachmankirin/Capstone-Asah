@@ -1831,29 +1831,82 @@ tidak mengizinkan akses.
 
 Token production tidak disimpan di source code atau repository.
 
+
 ### Model Loading
 
-Model dimuat menggunakan joblib melalui mekanisme lazy loading.
+Model sentimen menggunakan artefak resmi T09 hasil pengembangan
+dan evaluasi AI-10 pada PR #41.
 
-Lokasi artefak yang direncanakan:
+Lokasi artefak:
 
-`models/sentiment_classifier.joblib`
+`models/sentiment_model.joblib`
 
-Nama artefak dan preprocessing final mengikuti hasil koordinasi
-dengan pengembang model sentimen.
+#### Model Configuration
 
-Model yang berhasil dimuat disimpan dalam cache sehingga tidak
-perlu dibaca ulang pada setiap request.
+| Parameter | Konfigurasi |
+| --- | --- |
+| Model version | T09 |
+| Feature extraction | Character TF-IDF |
+| Analyzer | `char_wb` |
+| N-gram range | (3, 5) |
+| Classifier | Logistic Regression |
+| Hyperparameter C | 5.0 |
+| Total features | 6.787 |
+| Artifact size | 67.610 bytes |
+| Classes | `negatif`, `positif` |
+| External preprocessing | Tidak diperlukan |
+| Confidence method | `predict_proba()` |
+| Probability calibration | Belum dikalibrasi |
+| Model retraining | Tidak diperlukan |
 
-AI Service tidak melakukan fitting ulang saat startup maupun
-inference.
+#### Artifact Integrity Verification
 
-Artefak model hanya boleh dimuat dari sumber tepercaya dan
-diverifikasi sebelum digunakan.
+SHA-256 artefak resmi T09:
+
+`41bf560c13aec6f4c2188207f60bb93f9f4fa83d2d1ea6abe28c48febe15be3d`
+
+Model loader melakukan verifikasi SHA-256 sebelum deserialisasi
+artefak menggunakan joblib.
+
+| Kondisi | Perilaku |
+| --- | --- |
+| Artefak tersedia dan checksum sesuai | Model dimuat |
+| Artefak tidak tersedia | HTTP 503 |
+| Artefak tidak dapat dibaca | HTTP 503 |
+| Checksum tidak sesuai | HTTP 503 |
+| Deserialisasi gagal | HTTP 503 |
+| Model tidak kompatibel | HTTP 503 |
+
+Artefak dibaca sebagai bytes, kemudian diverifikasi menggunakan
+SHA-256 sebelum dimuat melalui `BytesIO`.
+
+Mekanisme tersebut memastikan bahwa bytes yang dideserialisasi
+merupakan bytes yang telah diperiksa integritasnya.
+
+Verifikasi checksum tidak menggantikan kewajiban menggunakan
+artefak model dari sumber tepercaya.
+
+#### Loading and Caching
+
+- Model dimuat menggunakan joblib melalui mekanisme lazy loading.
+- Model yang berhasil dimuat disimpan dalam cache.
+- Model tidak dibaca ulang pada setiap request setelah cache tersedia.
+- Kegagalan loading tidak disimpan dalam cache.
+- Loading dapat dicoba kembali ketika artefak tersedia dan valid.
+- AI Service tidak melakukan fitting ulang saat startup maupun inference.
+
+#### Integration Status
+
+Kompatibilitas artefak T09 telah diverifikasi menggunakan
+SentimentService dan FastAPI TestClient pada worktree review
+terpisah dengan penyesuaian path sementara.
+
+Integrasi resmi pada repository utama masih menunggu merge
+PR #41 dan sinkronisasi perubahan AI Service terkait.
 
 ### Sentiment Inference
 
-Interface model yang digunakan sementara:
+Interface model T09 yang telah diverifikasi:
 
 - `classes_`
 - `predict()`
