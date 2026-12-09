@@ -397,7 +397,10 @@ Pengujian tersebut dilakukan secara offline menggunakan checkpoint classifier ya
 
 Confusion matrix, classification report, dan detail evaluasi tersedia pada [notebook model training](ai-service/notebooks/03_intent_model_training.ipynb).
 
-Penerimaan model dengan keterbatasan recall dan confidence keluhan masih menunggu keputusan reviewer.
+Berdasarkan keputusan ketua pada review PR #21 terhadap commit `a46f934`, classifier E13 diterima dengan keterbatasan recall keluhan sebesar 88,57% dan confidence skenario keluhan sebesar 57,21%.
+
+Kedua target tetap dilaporkan sebagai belum terpenuhi. Model diterima untuk integrasi AI-05 tanpa tuning ulang berdasarkan hasil final testing.
+
 
 ### Guardrail out-of-scope
 
@@ -440,6 +443,30 @@ Penyempurnaan guardrail dilanjutkan pada AI-09. Dataset `oos_test.csv` belum dig
 - Dynamic Product Context telah diuji menggunakan mock HTTP, tetapi integrasi backend aktual belum diverifikasi.
 - Waktu inferensi dan pengujian endpoint `/predict-intent` masih menunggu integrasi AI-05.
 - Hasil final testing tidak digunakan untuk melakukan tuning ulang terhadap konfigurasi E13 yang telah dikunci.
+- Kedua target yang belum terpenuhi diterima oleh ketua (DS) sebagai keterbatasan; tidak ada tuning setelah final test.
+
+
+### Artefak model intent
+
+Classifier E13 telah diexport pada 9 Desember 2026 untuk kebutuhan integrasi AI-05.
+
+| Artefak | Keterangan |
+| --- | --- |
+| [intent_e13.joblib](ai-service/models/intent_e13.joblib) | Fitted TF-IDF dan Logistic Regression pipeline |
+| [intent_e13_lock.json](ai-service/models/intent_e13_lock.json) | Configuration manifest dan fingerprint pengembangan |
+| Ukuran model | 169.548 bytes |
+| Python | 3.11.9 |
+| scikit-learn | 1.9.1 |
+
+SHA-256 artefak model:
+
+`7d172d7acd1a9554b717cb5d9b381bd1e54b3c0d4e3ed554b095b8eb2e27b5df`
+
+Artefak model identik dengan checkpoint yang digunakan pada final intent testing dan offline scenario evaluation.
+
+Export dilakukan tanpa fitting ulang, perubahan konfigurasi, atau pengulangan final testing.
+
+Integrasi AI-05 harus menggunakan preprocessing lowercase dan whitespace normalization yang identik dengan proses training dan evaluasi.
 
 
 ### Dokumentasi pengembangan model
@@ -467,7 +494,7 @@ Notebook model training berhasil direproduksi menggunakan kernel baru dengan pen
 
 Output notebook dipertahankan untuk mendukung pemeriksaan reviewer. Pemeriksaan awal output notebook model training tidak menemukan local path.
 
-**Status AI-04:** Classifier E13 telah dikunci dan final intent testing telah dilakukan satu kali. Target Macro-F1 dan false rejection rate tercapai, sedangkan target recall keluhan dan confidence seluruh skenario belum terpenuhi. Checkpoint fitted model yang telah dievaluasi tersedia tanpa fitting ulang setelah testing. Export resmi dan handover AI-05 menunggu keputusan reviewer. Hybrid V4 digunakan sementara, sedangkan penyempurnaan guardrail dan final OOS testing dilanjutkan pada AI-09.
+**Status AI-04:** Classifier E13 telah dikunci, dievaluasi melalui final intent testing, dan diterima oleh ketua dengan keterbatasan yang dilaporkan. Artefak model `intent_e13.joblib` telah diexport dan diverifikasi identik dengan checkpoint yang telah dievaluasi. Model siap digunakan untuk integrasi AI-05. Penyempurnaan guardrail dan final OOS testing dilanjutkan pada AI-09. Penyelesaian PR #21 menunggu CI, review AI, final approval ketua, dan merge.
 
 
 ### Chatbot RAG

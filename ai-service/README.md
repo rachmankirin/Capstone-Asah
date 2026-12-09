@@ -43,24 +43,27 @@ Quality control yang telah dilakukan:
 | Pemeriksaan local path notebook | Tidak ditemukan pada source |
 | Sinkronisasi workflow CI PR #37 | Selesai secara lokal |
 
-
 Status finalisasi AI-04:
 
 | Tahapan | Status |
 | --- | --- |
 | Model Development | Selesai |
 | Classifier Selection | E13 |
-| Configuration Lock | Selesai, 9 Desember 2026 |
+| Configuration Lock | Selesai |
 | Final Intent Testing | Selesai, 136 sampel |
 | Macro-F1 Target | Tercapai, 90,64% |
 | Recall Keluhan Target | Belum tercapai, 88,57% |
 | False Rejection Target | Tercapai, 1,47% |
 | Offline Intent Scenario Testing | 4/4 label benar, 3/4 confidence > 80% |
+| Classifier Acceptance | Diterima oleh ketua dengan keterbatasan |
 | Evaluated Model Checkpoint | Tersedia |
-| Official Model Export | Menunggu keputusan reviewer |
-| Handover AI-05 | Pending |
+| Official Model Export | Selesai |
+| Artifact Integrity Verification | Lulus |
+| Model Readiness for AI-05 | Siap untuk integrasi |
 | Final OOS Testing | Ditunda hingga AI-09 |
+| CI Verification | Pending |
 | Final Reviewer Approval | Pending |
+| PR Merge | Pending |
 
 Konfigurasi classifier E13 telah dikunci sebelum final intent testing menggunakan configuration manifest dan fingerprint SHA-256.
 
@@ -68,7 +71,11 @@ Final intent testing dilakukan satu kali pada 9 Desember 2026 tanpa perubahan ko
 
 Target Macro-F1 dan false rejection rate telah tercapai. Namun, recall keluhan dan confidence seluruh skenario belum memenuhi target.
 
-Penerimaan classifier dengan keterbatasan tersebut masih menunggu keputusan reviewer.
+Berdasarkan review PR #21 terhadap commit `a46f934`, ketua menerima classifier E13 dengan keterbatasan recall keluhan dan confidence skenario yang belum memenuhi target.
+
+Keputusan tersebut tidak mengubah status kedua target menjadi PASS.
+
+Model diterima untuk integrasi AI-05 tanpa perubahan konfigurasi atau tuning ulang setelah final intent testing.
 
 Dataset `oos_test.csv` tidak digunakan dalam final intent testing dan tetap disimpan untuk evaluasi akhir AI-09.
 
@@ -1001,43 +1008,136 @@ Configuration lock dan final intent testing didokumentasikan secara terpisah pad
 Final intent testing tidak boleh dijalankan ulang melalui Run All notebook.
 
 
-
 #### Model Export dan Integrasi AI-05
 
-Classifier E13 telah dikunci dan dievaluasi menggunakan final intent testing pada 9 Desember 2026.
+Classifier E13 diterima oleh ketua berdasarkan hasil review PR #21 terhadap commit `a46f934`.
 
-Fitted pipeline yang telah dievaluasi disimpan sebagai checkpoint sementara pada virtual environment lokal.
+Recall keluhan sebesar 88,57% dan confidence skenario keluhan sebesar 57,21% tetap dilaporkan sebagai keterbatasan yang belum memenuhi target.
 
-Checkpoint berisi fitted TF-IDF vectorizer dan Logistic Regression classifier.
+Export model dilakukan pada 9 Desember 2026 tanpa fitting ulang atau perubahan konfigurasi.
 
-Preprocessing lowercase dan whitespace normalization dilakukan secara terpisah sebelum inference menggunakan pipeline.
+##### Official Model Artifacts
 
-Tidak dilakukan fitting ulang setelah final intent testing.
+| Artifact | Description |
+| --- | --- |
+| [intent_e13.joblib](models/intent_e13.joblib) | Fitted TF-IDF dan Logistic Regression pipeline |
+| [intent_e13_lock.json](models/intent_e13_lock.json) | Configuration manifest |
+| Model Size | 169.548 bytes |
+| Serialization | joblib |
+| Python | 3.11.9 |
+| scikit-learn | 1.9.1 |
 
-##### Evaluation Fingerprints
+##### Artifact Fingerprints
 
 | Component | SHA-256 |
 | --- | --- |
 | Intent Testing Dataset | `917084ffddcd05fdf0360ed4b982295c9cd6195eec5321b437de719075ee008b` |
-| Evaluated Model Checkpoint | `7d172d7acd1a9554b717cb5d9b381bd1e54b3c0d4e3ed554b095b8eb2e27b5df` |
+| Evaluated Checkpoint | `7d172d7acd1a9554b717cb5d9b381bd1e54b3c0d4e3ed554b095b8eb2e27b5df` |
+| Official Model Artifact | `7d172d7acd1a9554b717cb5d9b381bd1e54b3c0d4e3ed554b095b8eb2e27b5df` |
+| Configuration Manifest | `18993c2bb9cef4dab30e579a390c0c54b7c5d4dfb5fed6af213cf9eb5f413682` |
 
-Checkpoint yang sama digunakan untuk evaluasi offline empat skenario intent.
+Artefak resmi dibuat dengan menyalin checkpoint fitted model secara identik.
 
-Export resmi menggunakan joblib pada folder `models/` masih menunggu keputusan reviewer karena target recall keluhan dan confidence seluruh skenario belum terpenuhi.
+Fingerprint checkpoint dan artefak resmi sama, sehingga model yang digunakan untuk integrasi merupakan model yang sama dengan model yang telah dievaluasi.
 
-Artefak resmi akan menggunakan fitted model yang sama dengan checkpoint yang telah dievaluasi, tanpa fitting ulang.
+##### Model Pipeline Structure
 
-Integrasi AI-05 perlu menerapkan preprocessing yang identik dengan preprocessing saat training dan evaluasi.
+Pipeline berisi dua fitted component:
 
-Integrasi endpoint `/predict-intent`, pengujian request validation, pengujian confidence endpoint, dan pengukuran latency dilanjutkan bersama tim AI pada AI-05.
+| Pipeline Step | Component |
+| --- | --- |
+| tfidf | TfidfVectorizer |
+| classifier | LogisticRegression |
 
-Status configuration lock: selesai.
+Model mendukung empat intent:
 
-Status final intent testing: selesai.
+- `cek_omzet`
+- `cek_stok_potongan`
+- `keluhan`
+- `tanya_sop`
 
-Status official model export: pending reviewer decision.
+Preprocessing eksternal menggunakan lowercase dan whitespace normalization.
 
-Status final OOS testing: ditunda hingga AI-09.
+Preprocessing tersebut belum menjadi bagian dari serialized pipeline sehingga wajib diterapkan sebelum inference.
+
+##### Model Loading and Inference Example
+
+Contoh berikut dijalankan dari direktori `ai-service/` dengan virtual environment aktif.
+
+```python
+import re
+from pathlib import Path
+
+import joblib
+
+model_path = Path("models/intent_e13.joblib")
+
+model = joblib.load(model_path)
+
+def preprocess_text(text):
+    return re.sub(r"\s+", " ", text.lower()).strip()
+
+text = "Paha atas di freezer sisa berapa?"
+
+processed_text = preprocess_text(text)
+
+intent = str(model.predict([processed_text])[0])
+
+probabilities = model.predict_proba([processed_text])[0]
+
+confidence = float(
+    probabilities[model.classes_.tolist().index(intent)]
+)
+
+print({
+    "intent": intent,
+    "confidence": confidence
+})
+```
+
+Contoh tersebut menunjukkan penggunaan classifier secara langsung, bukan implementasi endpoint FastAPI.
+
+Model hanya boleh dimuat dari artefak repository yang terpercaya dan telah diverifikasi fingerprint-nya.
+
+##### Integration Requirements for AI-05
+
+- Gunakan artefak `models/intent_e13.joblib`.
+- Verifikasi SHA-256 artefak sebelum penggunaan.
+- Gunakan versi dependency yang kompatibel dengan configuration manifest.
+- Pertahankan preprocessing lowercase dan whitespace normalization.
+- Gunakan `predict()` untuk menentukan label intent.
+- Gunakan `predict_proba()` untuk mendapatkan confidence label prediksi.
+- Pertahankan label sesuai kontrak API.
+- Jangan melakukan fitting ulang saat startup atau inference.
+- Implementasikan validasi request sesuai kontrak `/predict-intent`.
+- Lakukan pengujian endpoint dan latency pada AI-05.
+
+Classifier tidak menggunakan dokumen SOP atau data backend sebagai fitur penentuan label.
+
+Dynamic Product Context digunakan secara terpisah dalam integrasi routing.
+
+Hybrid Guardrail V4 belum menjadi bagian dari artefak serialized classifier.
+
+Implementasi guardrail produksi dan final OOS testing dilanjutkan pada AI-09.
+
+##### Export Verification
+
+| Verification | Result |
+| --- | --- |
+| Configuration Integrity | VERIFIED |
+| Checkpoint Integrity | VERIFIED |
+| Evaluation Records | VERIFIED |
+| Artifact Identical to Evaluated Checkpoint | YES |
+| Model Loading | PASSED |
+| Pipeline Configuration | VERIFIED |
+| Model Refitting | NOT PERFORMED |
+| Final Intent Test Rerun | NOT PERFORMED |
+| Final OOS Testing | NOT PERFORMED |
+| Model Export | PASSED |
+
+Classifier E13 siap digunakan untuk integrasi AI-05.
+
+Final approval dan merge PR #21 tetap menunggu hasil CI dan review tim.
 
 
 ## Benchmark AI-03
@@ -1628,7 +1728,9 @@ Dataset tambahan dari DS-05 telah tersedia melalui PR #36.
 
 Classifier E13 dipilih untuk tahap finalisasi AI-04 berdasarkan arahan review PR #21.
 
-Configuration lock, final intent testing, dan export model dilakukan sebelum handover model untuk AI-05.
+Configuration lock, final intent testing, dan export classifier E13 telah selesai.
+
+Artefak model tersedia untuk integrasi AI-05. Integrasi Shared Backend Client dan Dynamic Product Context dilanjutkan pada AI-06.
 
 Hybrid Guardrail V4 digunakan sementara, sedangkan penyempurnaan kemampuan penolakan out-of-scope dilanjutkan pada AI-09.
 
@@ -1694,8 +1796,10 @@ Integrasi backend aktual dan pemetaan error routing masih perlu diverifikasi.
 - Kegagalan akses backend harus dibedakan dari produk tidak terdaftar dan pesan out-of-scope.
 - Reproduksi notebook telah berhasil, tetapi belum diuji pada environment deployment yang bersih.
 - Configuration lock dan final intent testing telah selesai tanpa tuning ulang berdasarkan hasil testing.
-- Penerimaan model dengan keterbatasan recall dan confidence masih menunggu keputusan reviewer.
-- Export resmi, integrasi endpoint, dan pengujian latency belum dilakukan.
+- Kedua target yang belum terpenuhi diterima oleh ketua (DS) sebagai keterbatasan; tidak ada tuning setelah final test.
+- Export resmi classifier E13 telah selesai dan artefak telah diverifikasi identik dengan checkpoint yang dievaluasi.
+- Integrasi endpoint `/predict-intent` dan pengujian latency dilanjutkan pada AI-05.
+- Perbaikan performa keluhan akan dievaluasi menggunakan data baru pada tahapan pengembangan berikutnya, bukan dengan tuning terhadap intent testing set yang telah digunakan.
 
 ## Referensi
 
