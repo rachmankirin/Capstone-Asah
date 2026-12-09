@@ -1,4 +1,7 @@
+
 from fastapi import FastAPI
+
+from app.routers.sentiment import router as sentiment_router
 
 
 app = FastAPI(
@@ -11,3 +14,6 @@ app = FastAPI(
 @app.get("/")
 def root():
     return {"message": "MFC AI Service is running"}
+
+
+app.include_router(sentiment_router)

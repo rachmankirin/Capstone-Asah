@@ -24,3 +24,7 @@ SLM_TIMEOUT_SECONDS = int(
 CHROMA_PATH = BASE_DIR / (
     (os.getenv("CHROMA_PATH") or "").strip() or "./chroma_db"
 )
+
+AI_SERVICE_TOKEN = (
+    os.getenv("AI_SERVICE_TOKEN") or ""
+).strip()

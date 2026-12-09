@@ -416,6 +416,21 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 - Alur: backend menyimpan `reviews` lebih dulu, lalu memanggil endpoint ini. Bila AI gagal, review tetap tersimpan dengan `sentiment = null` dan dapat dicoba ulang.
 - Sinkron/asinkron dan cara update `sentiment` masih terbuka (C5).
 
+
+**Implementasi awal endpoint sentimen (AI-10 — usulan review FS dan AI):**
+
+- Autentikasi menggunakan header `Authorization: Bearer <AI_SERVICE_TOKEN>`.
+- Request divalidasi menggunakan Pydantic.
+- Confidence diperoleh dari probabilitas kelas hasil prediksi model.
+- Token tidak valid atau tidak tersedia pada request menghasilkan HTTP 401.
+- Input tidak valid menghasilkan HTTP 422.
+- Kegagalan inference atau output model tidak valid menghasilkan HTTP 500.
+- Model belum tersedia, gagal dimuat, atau autentikasi server belum dikonfigurasi menghasilkan HTTP 503.
+- AI Service tidak mengakses database secara langsung.
+- Model tidak melakukan fitting ulang saat inference.
+- Mekanisme pembaruan sentiment di backend tetap mengikuti keputusan C5.
+- Implementasi endpoint dan error handling telah diuji menggunakan mock model. Integrasi artefak model asli dan pengujian end-to-end masih menunggu penyelesaian model sentimen.
+
 **Format respons backend**
 
 ```json

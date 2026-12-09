@@ -1738,6 +1738,251 @@ Ketika dynamic product context digunakan pada AI-05 atau AI-06, kegagalan akses 
 
 Integrasi backend aktual dan pemetaan error routing masih perlu diverifikasi.
 
+
+## AI-10: Sentiment API Integration
+
+AI-10 mengembangkan model klasifikasi sentimen ulasan pelanggan
+Madani Fried Chicken dan menyediakan endpoint FastAPI untuk
+integrasi hasil analisis sentimen ke dashboard owner.
+
+### Pembagian Pekerjaan
+
+| Anggota | Tanggung Jawab |
+| --- | --- |
+| Ulya Sara | EDA, preprocessing, eksperimen, training, evaluasi, dan export model sentimen |
+| Meiza Zafira Angraini | Pydantic schema, sentiment service, model loader, autentikasi, endpoint FastAPI, testing, dan dokumentasi API |
+
+### Arsitektur Integrasi
+
+Frontend mengirimkan ulasan pelanggan melalui backend Express.
+
+Backend memanggil AI Service untuk memperoleh label sentimen
+dan confidence dari model klasifikasi.
+
+AI Service tidak mengakses database secara langsung dan tidak
+menggunakan Gemini API, Ollama, atau ChromaDB untuk klasifikasi
+sentimen.
+
+### Struktur Implementasi
+
+| File | Fungsi |
+| --- | --- |
+| `app/schemas/sentiment.py` | Validasi request dan response |
+| `app/security.py` | Autentikasi service token |
+| `app/services/sentiment_service.py` | Inference dan validasi hasil model |
+| `app/services/sentiment_model_loader.py` | Loading dan caching model |
+| `app/routers/sentiment.py` | Implementasi endpoint sentimen |
+| `app/config.py` | Konfigurasi environment |
+| `app/main.py` | Registrasi router FastAPI |
+
+### Kontrak API
+
+| Parameter | Spesifikasi |
+| --- | --- |
+| Method | POST |
+| Endpoint | `/analyze-sentiment` |
+| Content-Type | application/json |
+| Authentication | Bearer AI_SERVICE_TOKEN |
+| Input | String, 1–2000 karakter setelah trim |
+| Output label | `positif` atau `negatif` |
+| Confidence | Float antara 0 dan 1 |
+
+Contoh request:
+
+```json
+{
+  "text": "Ayamnya enak dan pelayanan ramah"
+}
+```
+
+Contoh response HTTP 200:
+
+```json
+{
+  "label": "positif",
+  "confidence": 0.97
+}
+```
+
+Nilai confidence pada contoh tersebut merupakan ilustrasi
+kontrak API, bukan hasil evaluasi model sentimen asli.
+
+### Request Validation
+
+Validasi input menggunakan Pydantic dengan ketentuan:
+
+- Field `text` wajib tersedia.
+- Input harus berupa string.
+- Whitespace pada awal dan akhir teks dihapus.
+- Panjang teks setelah trim adalah 1–2000 karakter.
+- Input kosong, null, angka, boolean, array, dan object
+  ditolak.
+
+### Service Authentication
+
+Endpoint menggunakan autentikasi HTTP Bearer melalui
+environment variable `AI_SERVICE_TOKEN`.
+
+Token dibandingkan menggunakan `secrets.compare_digest()`.
+
+Request dengan token tidak valid atau tanpa token ditolak.
+Jika konfigurasi token server tidak tersedia, endpoint
+tidak mengizinkan akses.
+
+Token production tidak disimpan di source code atau repository.
+
+### Model Loading
+
+Model dimuat menggunakan joblib melalui mekanisme lazy loading.
+
+Lokasi artefak yang direncanakan:
+
+`models/sentiment_classifier.joblib`
+
+Nama artefak dan preprocessing final mengikuti hasil koordinasi
+dengan pengembang model sentimen.
+
+Model yang berhasil dimuat disimpan dalam cache sehingga tidak
+perlu dibaca ulang pada setiap request.
+
+AI Service tidak melakukan fitting ulang saat startup maupun
+inference.
+
+Artefak model hanya boleh dimuat dari sumber tepercaya dan
+diverifikasi sebelum digunakan.
+
+### Sentiment Inference
+
+Interface model yang digunakan sementara:
+
+- `classes_`
+- `predict()`
+- `predict_proba()`
+
+Confidence diambil berdasarkan indeks label hasil prediksi
+pada `classes_`, bukan berdasarkan asumsi urutan kelas.
+
+Sentiment service memvalidasi:
+
+- Jumlah kelas model.
+- Label hasil prediksi.
+- Jumlah hasil prediksi.
+- Dimensi probabilitas.
+- Rentang probabilitas.
+- Nilai NaN dan infinity.
+- Total probabilitas.
+
+Integrasi preprocessing final menunggu konfirmasi model
+sentimen yang telah dievaluasi.
+
+### Error Handling
+
+| HTTP Status | Kondisi |
+| --- | --- |
+| 200 | Klasifikasi berhasil |
+| 401 | Token tidak valid atau tidak tersedia pada request |
+| 422 | Input gagal validasi |
+| 500 | Inference gagal atau output model tidak valid |
+| 503 | Model gagal dimuat, belum tersedia, atau autentikasi server belum dikonfigurasi |
+
+HTTP 500 dan 503 merupakan pilihan implementasi yang perlu
+diselaraskan dengan kontrak integrasi Full-Stack.
+
+Endpoint tidak memberikan label atau confidence buatan
+apabila model gagal melakukan klasifikasi.
+
+### Automated Testing
+
+Tanggal pengujian: 9 Desember 2026.
+
+| Test Suite | Jumlah | Lulus | Gagal |
+| --- | ---: | ---: | ---: |
+| Existing AI Service | 59 | 59 | 0 |
+| Sentiment Schema | 30 | 30 | 0 |
+| Sentiment Service | 30 | 30 | 0 |
+| Service Authentication | 7 | 7 | 0 |
+| Model Loader | 5 | 5 | 0 |
+| Sentiment Endpoint | 27 | 27 | 0 |
+| **Total** | **158** | **158** | **0** |
+
+Jalankan dari direktori `ai-service/` dengan virtual
+environment aktif:
+
+```powershell
+python -m pytest tests/ -q
+```
+
+Hasil pengujian:
+
+```text
+158 passed, 1 warning in 4.70s
+```
+
+Pengujian sentimen menggunakan mock model, mock loading,
+token dummy, dan direktori sementara.
+
+Hasil automated testing tidak merepresentasikan akurasi
+atau F1-score model sentimen asli.
+
+### Manual Swagger Testing
+
+Tanggal pengujian: 9 Desember 2026.
+
+Swagger UI tersedia melalui:
+
+`http://127.0.0.1:8000/docs`
+
+| Skenario | Expected | Actual | Status |
+| --- | --- | --- | --- |
+| Endpoint tersedia di Swagger | Tersedia | Tersedia | PASS |
+| Request tanpa token | HTTP 401 | HTTP 401 | PASS |
+| Bearer authorization | Authorized | Authorized | PASS |
+| Input string kosong | HTTP 422 | HTTP 422 | PASS |
+| Input hanya whitespace | HTTP 422 | HTTP 422 | PASS |
+| Input berupa angka | HTTP 422 | HTTP 422 | PASS |
+| Model belum tersedia | HTTP 503 | HTTP 503 | PASS |
+
+Seluruh skenario Swagger yang diuji pada tahap ini berhasil
+sesuai ekspektasi.
+
+Pengujian HTTP 200 menggunakan artefak model sentimen asli
+belum dilakukan.
+
+### Status Integrasi
+
+| Komponen | Status |
+| --- | --- |
+| Pydantic Schema | Completed |
+| Sentiment Service | Completed |
+| Service Authentication | Completed |
+| Model Loader | Implemented |
+| Sentiment Endpoint | Implemented |
+| Automated Testing | Passed |
+| Initial Swagger Testing | Passed |
+| Final OpenAPI Export | Pending |
+| Original Model Integration | Pending |
+| Real Model Inference | Pending |
+| Model Evaluation | Menunggu hasil Ulya |
+| Backend Integration | Pending |
+| Dashboard Owner Integration | Pending |
+| Keputusan C5 | Menunggu konfirmasi |
+
+Integrasi backend mengikuti kontrak System Design.
+
+Keputusan sinkron/asinkron dan mekanisme pembaruan kolom
+sentiment pada database mengikuti hasil koordinasi C5
+antara tim AI dan Full-Stack.
+
+### Keterbatasan AI-10
+
+- Automated testing sentimen masih menggunakan mock model.
+- Kompatibilitas model asli belum diverifikasi.
+- Preprocessing inference final belum dikonfirmasi.
+- F1-score model asli belum diverifikasi pada tahap integrasi.
+- Latency inference model asli belum diukur.
+- Integrasi backend dan dashboard owner belum diuji.
+- Keputusan C5 masih menunggu konfirmasi tim.
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.
