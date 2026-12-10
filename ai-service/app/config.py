@@ -1,30 +1,38 @@
+
 import os
+
 from pathlib import Path
 from dotenv import load_dotenv
+
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 load_dotenv(BASE_DIR / ".env")
 
-# Gemini configuration
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-GEMINI_MODEL = os.getenv("GEMINI_MODEL")
-GEMINI_TIMEOUT_SECONDS = int(
-    (os.getenv("GEMINI_TIMEOUT_SECONDS") or "").strip() or "8"
-)
-
-# Ollama configuration
-OLLAMA_URL = os.getenv("OLLAMA_URL")
-OLLAMA_MODEL = os.getenv("OLLAMA_MODEL")
-SLM_TIMEOUT_SECONDS = int(
-    (os.getenv("SLM_TIMEOUT_SECONDS") or "").strip() or "8"
-)
-
-# ChromaDB configuration
-CHROMA_PATH = BASE_DIR / (
-    (os.getenv("CHROMA_PATH") or "").strip() or "./chroma_db"
-)
 
 AI_SERVICE_TOKEN = (
     os.getenv("AI_SERVICE_TOKEN") or ""
 ).strip()
+
+
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
+
+GEMINI_MODEL = os.getenv("GEMINI_MODEL")
+
+GEMINI_TIMEOUT_SECONDS = int(
+    (os.getenv("GEMINI_TIMEOUT_SECONDS") or "").strip() or "8"
+)
+
+
+OLLAMA_URL = os.getenv("OLLAMA_URL")
+
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL")
+
+SLM_TIMEOUT_SECONDS = int(
+    (os.getenv("SLM_TIMEOUT_SECONDS") or "").strip() or "8"
+)
+
+
+CHROMA_PATH = BASE_DIR / (
+    (os.getenv("CHROMA_PATH") or "").strip() or "./chroma_db"
+)
