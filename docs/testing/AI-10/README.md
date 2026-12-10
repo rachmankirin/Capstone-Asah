@@ -11,29 +11,67 @@
 | Component | Sentiment API Integration |
 | Tester | Meiza Zafira Angraini |
 | Model Developer | Ulya Sara |
-| Testing Date | 9 Desember 2026 |
+| Testing Date | 9–10 Desember 2026 |
 | Branch | `ai/AI-10-endpoint-sentiment` |
-| Implementation Checkpoint | `f9984c1` |
-| Testing Status | Initial API testing passed |
+| Model | T09 |
+| Implementation Checkpoint | `a193c58` |
+| Testing Status | Post-merge regression passed |
+| Official Model Integration | Pending PR #41 merge |
+| Overall Status | In Progress |
 
 ## 2. Tujuan Pengujian
 
-Pengujian dilakukan untuk memastikan endpoint analisis sentimen
-memenuhi kontrak API, menangani autentikasi, memvalidasi input,
-menghasilkan response yang sesuai, serta menangani kegagalan model
-tanpa memberikan hasil prediksi yang tidak valid.
+AI-10 menyediakan model klasifikasi sentimen ulasan pelanggan
+Madani Fried Chicken dengan dua kelas, yaitu positif dan negatif.
 
-Pengujian awal dilakukan secara independen dari pengembangan model
-sentimen menggunakan mock model.
+Sentiment API digunakan oleh backend untuk memperoleh label
+sentimen dan confidence sebelum hasil analisis ditampilkan
+pada dashboard owner.
 
-## 3. Referensi Requirement
+Pengujian bertujuan memastikan:
 
-- `docs/PRD.md` — AI-10.
-- `docs/system-design.md` — POST /analyze-sentiment.
-- `docs/intent-definition.md` — definisi dataset sentimen.
-- `ai-service/AGENTS.md` — aturan pengembangan AI Service.
+- Validasi request dan response berjalan sesuai kontrak.
+- Autentikasi backend-to-AI Service berjalan dengan benar.
+- Model dapat dimuat dan digunakan untuk inference.
+- Integritas artefak model diperiksa sebelum deserialisasi.
+- Kegagalan model ditangani tanpa memberikan prediksi palsu.
+- Endpoint sentimen kompatibel dengan implementasi AI-05.
+- OpenAPI mendokumentasikan kedua endpoint AI Service.
 
-## 4. Testing Environment
+## 3. Referensi
+
+- [PRD AI-10](../../PRD.md).
+- [System Design](../../system-design.md).
+- [Intent Definition](../../intent-definition.md).
+- [OpenAPI AI Service](../../openapi-ai-service.json).
+- [AI Service Development Guidelines](../../../ai-service/AGENTS.md).
+- PR #30 — Dataset sentimen DS-06.
+- PR #40 — Intent Classification API AI-05.
+- PR #41 — Pengembangan model sentimen T09.
+- [QA Report AI-05](../AI-05/README.md).
+
+## 4. Pembagian Pekerjaan
+
+| Anggota | Tanggung Jawab |
+| --- | --- |
+| Ulya Sara | EDA, preprocessing, eksperimen, training, evaluasi, dan export model T09 |
+| Meiza Zafira Angraini | Sentiment schema, inference service, model loader, autentikasi, endpoint, testing, dan dokumentasi |
+| Full-Stack Team | Backend integration dan owner dashboard integration |
+
+Keputusan integrasi C5 mengikuti koordinasi Ulya dan Fawwaz.
+
+## 5. Implementation Checkpoints
+
+| Commit | Description |
+| --- | --- |
+| `f9984c1` | Implementasi endpoint analisis sentimen |
+| `56b953e` | Dokumentasi QA endpoint |
+| `2ef3060` | Verifikasi serialisasi pipeline joblib |
+| `9281e20` | Integrasi loader T09 dan SHA-256 verification |
+| `4d01c52` | AI-05 merged ke upstream/main melalui PR #40 |
+| `a193c58` | Sinkronisasi AI-10 dengan AI-05 dan shared authentication |
+
+## 6. Testing Environment
 
 | Component | Version / Configuration |
 | --- | --- |
@@ -43,17 +81,180 @@ sentimen menggunakan mock model.
 | Pydantic | 2.14.4 |
 | Pytest | 9.2.0 |
 | scikit-learn | 1.9.1 |
+| numpy | 2.4.6 |
+| pandas | 3.1.2 |
 | joblib | 1.6.0 |
 | HTTPX | 0.29.0 |
 | Virtual Environment | `.venv` |
 | Testing Environment | Local |
-| Model | Mock model |
 | Authentication | Dummy service token |
 
-Versi library mengacu pada dependency proyek yang digunakan
-pada tahap pengembangan dan pengujian.
+Pengujian menggunakan mock model, pipeline simulasi,
+serta artefak asli T09 pada worktree review terpisah.
 
-## 5. API Contract
+Jenis model dan environment pengujian dibedakan
+pada masing-masing bagian laporan.
+
+## 7. Model T09 Configuration
+
+Model T09 merupakan hasil pengembangan dan evaluasi
+oleh Ulya Sara melalui PR #41.
+
+| Parameter | Specification |
+| --- | --- |
+| Model version | T09 |
+| Artifact | `sentiment_model.joblib` |
+| Feature extraction | Character TF-IDF |
+| Analyzer | `char_wb` |
+| N-gram range | (3, 5) |
+| Classifier | Logistic Regression |
+| Hyperparameter C | 5.0 |
+| Maximum iterations | 2000 |
+| Random state | 42 |
+| Total features | 6787 |
+| Artifact size | 67610 bytes |
+| Classes | `negatif`, `positif` |
+| External preprocessing | Not required |
+| Confidence method | `predict_proba()` |
+| Probability calibration | Not calibrated |
+
+Official model SHA-256:
+
+`41bf560c13aec6f4c2188207f60bb93f9f4fa83d2d1ea6abe28c48febe15be3d`
+
+Configuration lock SHA-256:
+
+`9b6037f2982c0640e4063ae5175ca9f21ec52ac7c1a3d5360326286f544224a6`
+
+Model tidak dilatih ulang, tidak diekspor ulang,
+dan tidak diubah selama integrasi endpoint.
+
+## 8. Model Evaluation
+
+Hasil berikut berasal dari evaluasi resmi model T09
+oleh pengembang model dan telah diperiksa melalui
+independent model review.
+
+### 8.1. Dataset Distribution
+
+| Split | Samples |
+| --- | ---: |
+| Training | 224 |
+| Validation | 48 |
+| Testing | 48 |
+| Total | 320 |
+
+### 8.2. Evaluation Results
+
+| Metric | Training | Validation | Testing |
+| --- | ---: | ---: | ---: |
+| Accuracy | 100.00% | 91.67% | 87.50% |
+| Macro-F1 | 100.00% | 91.65% | 87.48% |
+
+### 8.3. Final Test Results
+
+| Metric | Result |
+| --- | ---: |
+| Negative recall | 83.33% |
+| Positive recall | 91.67% |
+| Correct predictions | 42/48 |
+| Incorrect predictions | 6/48 |
+
+### 8.4. Confusion Matrix
+
+Rows represent actual labels.
+Columns represent predicted labels.
+
+| Actual / Predicted | Negatif | Positif |
+| --- | ---: | ---: |
+| Negatif | 20 | 4 |
+| Positif | 2 | 22 |
+
+Final test tidak dijalankan ulang selama integrasi endpoint.
+
+Hasil evaluasi model tidak boleh disamakan dengan hasil
+automated testing API atau prediction agreement.
+
+## 9. Independent Model Review
+
+Independent review dilakukan oleh Meiza menggunakan
+worktree terpisah pada commit model T09 `c84f1ba`.
+
+| Verification | Result |
+| --- | --- |
+| Model fingerprint | MATCH |
+| Configuration lock fingerprint | MATCH |
+| Environment compatibility | MATCH |
+| Independent model loading | PASS |
+| Pipeline parameters | MATCH |
+| Valid class labels | PASS |
+| Probability shape | PASS |
+| Probability range | PASS |
+| Probability sum | PASS |
+| Artifact fingerprint unchanged | PASS |
+
+Model berhasil dimuat tanpa fitting ulang.
+
+Preprocessing lowercase dan feature extraction
+dilakukan melalui pipeline T09.
+
+SentimentService hanya melakukan trimming input
+sebelum meneruskan teks ke model.
+
+## 10. Manual Model Inference Testing
+
+### 10.1. Results
+
+| Metric | Result |
+| --- | ---: |
+| Total samples | 10 |
+| Correct predictions | 7 |
+| Incorrect predictions | 3 |
+| Positive samples correctly predicted | 4/4 |
+| Negative samples correctly predicted | 3/6 |
+
+### 10.2. Observed Misclassifications
+
+| Review | Expected | Predicted | Confidence |
+| --- | --- | --- | ---: |
+| ga enak, pelayanannya lama bgt | negatif | positif | 70.96% |
+| Ayamnya tidak enak sama sekali | negatif | positif | 80.15% |
+| Harganya murah tapi ayamnya kurang matang | negatif | positif | 56.93% |
+
+Temuan menunjukkan keterbatasan model dalam memahami
+negasi, bahasa informal, dan ulasan dengan sentimen campuran.
+
+Confidence model yang tinggi tidak menjamin prediksi benar.
+
+Confidence belum dikalibrasi sebagai probabilitas
+keberhasilan prediksi pada data baru.
+
+Pengujian manual menggunakan sampel terbatas sehingga
+hasil 7/10 bukan estimasi generalisasi model dan bukan
+pengganti final test.
+
+Tidak dilakukan tuning ulang berdasarkan pengujian ini.
+
+## 11. Implementation Components
+
+Seluruh path berikut relatif terhadap direktori `ai-service/`.
+
+| Component | File |
+| --- | --- |
+| Request and response schema | `app/schemas/sentiment.py` |
+| Sentiment inference | `app/services/sentiment_service.py` |
+| Model loading and caching | `app/services/sentiment_model_loader.py` |
+| Sentiment router | `app/routers/sentiment.py` |
+| Shared authentication | `app/security.py` |
+| Environment configuration | `app/config.py` |
+| Application registration | `app/main.py` |
+
+AI Service tidak mengakses database secara langsung.
+
+Klasifikasi sentimen tidak membutuhkan Gemini API,
+Ollama, atau ChromaDB.
+
+## 12. API Contract
 
 | Parameter | Specification |
 | --- | --- |
@@ -61,12 +262,13 @@ pada tahap pengembangan dan pengujian.
 | Endpoint | `/analyze-sentiment` |
 | Content-Type | application/json |
 | Authentication | Bearer AI_SERVICE_TOKEN |
-| Request Field | `text` |
-| Text Length | 1–2000 karakter setelah trim |
-| Response Label | `positif` atau `negatif` |
+| OpenAPI security scheme | AIServiceBearer |
+| Request field | `text` |
+| Text length | 1–2000 karakter setelah trim |
+| Response label | `positif` atau `negatif` |
 | Confidence | Float 0–1 |
 
-### Example Request
+### 12.1. Example Request
 
 ```json
 {
@@ -74,7 +276,7 @@ pada tahap pengembangan dan pengujian.
 }
 ```
 
-### Example Response
+### 12.2. Example Response
 
 ```json
 {
@@ -83,143 +285,255 @@ pada tahap pengembangan dan pengujian.
 }
 ```
 
-Response di atas merupakan ilustrasi kontrak API, bukan hasil
-prediksi model sentimen asli.
+Response tersebut merupakan ilustrasi kontrak API,
+bukan hasil inference aktual T09.
 
-## 6. Automated Testing
+### 12.3. Request Validation
 
-### 6.1. Test Files
+- Field `text` wajib tersedia.
+- Input harus berupa string.
+- Whitespace awal dan akhir dihapus.
+- Panjang input setelah trim adalah 1–2000 karakter.
+- Input kosong, null, angka, boolean, array, dan object
+  ditolak.
 
-| File | Test Coverage |
+### 12.4. Response Validation
+
+- Label harus positif atau negatif.
+- Confidence harus berada pada rentang 0–1.
+- Confidence harus memiliki nilai finite.
+- Confidence diperoleh dari probabilitas kelas hasil
+  prediksi, berdasarkan urutan `classes_`.
+
+## 13. Model Loader and Artifact Integrity
+
+### 13.1. Loader Enhancement
+
+| Component | Previous | Updated |
+| --- | --- | --- |
+| Artifact filename | `sentiment_classifier.joblib` | `sentiment_model.joblib` |
+| SHA-256 verification | Not implemented | Implemented |
+| Deserialization | File path | Verified bytes via BytesIO |
+| Lazy loading | Available | Retained |
+| Model caching | Available | Retained |
+| Error handling | Available | Retained |
+
+Model loader membaca artefak sebagai bytes,
+memverifikasi SHA-256, kemudian melakukan
+deserialisasi menggunakan `BytesIO`.
+
+Bytes yang dimuat merupakan bytes yang sama
+dengan bytes yang telah diverifikasi.
+
+Checksum mismatch menyebabkan loading dibatalkan.
+
+Verifikasi checksum tidak menggantikan kewajiban
+menggunakan artefak model dari sumber tepercaya.
+
+### 13.2. Loading and Caching
+
+- Model dimuat ketika dibutuhkan oleh endpoint.
+- Model yang berhasil dimuat disimpan dalam cache.
+- Request berurutan menggunakan kembali model
+  yang sudah tersedia dalam cache.
+- Kegagalan loading tidak disimpan dalam cache.
+- Loading dapat dicoba kembali ketika artefak tersedia
+  dan valid.
+- Tidak dilakukan fitting ulang saat inference.
+
+Pengujian concurrent cold-start belum dilakukan.
+Cache tidak dianggap sebagai jaminan single loading
+pada seluruh kondisi concurrent requests.
+
+### 13.3. Artifact Integrity Testing
+
+| Scenario | Result |
+| --- | --- |
+| Official model filename | PASS |
+| Official SHA-256 | PASS |
+| Valid model loading | PASS |
+| Model cache reuse | PASS |
+| Single sequential model loading | PASS |
+| Modified artifact rejected | PASS |
+| Invalid artifact deserialization prevented | PASS |
+| Checksum mismatch | HTTP 503 |
+| Valid artifact recovery | HTTP 200 |
+| Original artifact fingerprint | Unchanged |
+
+Hasil pengujian berasal dari tahap persiapan integrasi
+sebelum sinkronisasi AI-05.
+
+Modified artifact testing menggunakan salinan sementara,
+bukan perubahan terhadap artefak resmi T09.
+
+## 14. Real Model Compatibility Testing
+
+Pengujian kompatibilitas sebelumnya dilakukan dengan
+artefak T09 asli pada worktree review terpisah
+dan penyesuaian model path sementara.
+
+| Verification | Result |
+| --- | --- |
+| Service label agreement | 10/10 |
+| Service confidence agreement | 10/10 |
+| Successful HTTP requests | 10/10 |
+| HTTP label agreement | 10/10 |
+| HTTP confidence agreement | 10/10 |
+| Whitespace trimming | PASS |
+| Invalid input validation | HTTP 422 |
+| Missing or invalid token | HTTP 401 |
+| Model unavailable | HTTP 503 |
+| OpenAPI contract | PASS |
+| Swagger accessibility | HTTP 200 |
+
+Prediction agreement membuktikan konsistensi
+output model dengan SentimentService dan API.
+
+Agreement 10/10 bukan berarti akurasi klasifikasi 100%.
+
+Pengujian pada worktree tersebut belum menggantikan
+pengujian artefak resmi pada branch hasil sinkronisasi.
+
+## 15. AI-05 Integration
+
+AI-05 telah merged ke upstream/main melalui PR #40.
+
+Sinkronisasi AI-10 menghasilkan merge commit `a193c58`.
+
+### 15.1. Conflict Resolution
+
+| Component | Resolution |
+| --- | --- |
+| main.py | Registrasi intent dan sentiment router |
+| security.py | Shared authentication AIServiceBearer |
+| config.py | Satu konfigurasi AI_SERVICE_TOKEN |
+| README.md | Dokumentasi kedua endpoint dipertahankan |
+| system-design.md | Kontrak AI-05 dan AI-10 dipertahankan |
+
+### 15.2. Application Lifecycle
+
+| Model | Loading Strategy |
+| --- | --- |
+| E13 | FastAPI startup lifespan |
+| T09 | Lazy loading dan cache |
+
+Model E13 dimuat saat aplikasi startup.
+
+Model T09 tidak diwajibkan tersedia pada startup
+karena model loader dipanggil ketika endpoint sentimen
+membutuhkan inference.
+
+Desain tersebut memungkinkan endpoint intent tetap
+berjalan ketika model sentimen belum tersedia.
+
+Combined runtime smoke test diperlukan untuk
+memverifikasi perilaku tersebut secara aktual.
+
+### 15.3. Shared Authentication
+
+Kedua endpoint menggunakan dependency
+`require_service_token` yang sama.
+
+Token server dibaca melalui environment variable
+`AI_SERVICE_TOKEN`.
+
+Perbandingan token menggunakan `compare_digest`.
+
+OpenAPI menggunakan satu security scheme
+bernama `AIServiceBearer`.
+
+Implementasi mempertahankan pesan error autentikasi
+AI-05 yang telah merged.
+
+## 16. Automated Testing
+
+### 16.1. Test Coverage
+
+| Test File | Coverage |
 | --- | --- |
 | `test_sentiment_schema.py` | Request dan response validation |
 | `test_sentiment_service.py` | Inference dan model output validation |
-| `test_security.py` | Bearer token authentication |
-| `test_sentiment_model_loader.py` | Model loading, caching, dan failure handling |
+| `test_sentiment_model_loader.py` | Loading, integrity, cache, failure handling |
 | `test_sentiment_endpoint.py` | HTTP endpoint dan OpenAPI |
+| `test_security.py` | Shared bearer token authentication |
+| `test_config.py` | Environment configuration |
+| `test_intent_service.py` | Intent model regression |
+| `test_predict_intent.py` | Intent endpoint regression |
 
-Seluruh file pengujian tersedia pada `ai-service/tests/`.
+### 16.2. Historical Regression Results
 
-### 6.2. Sentiment Schema Testing
+| Development Stage | Passed |
+| --- | ---: |
+| Initial Sentiment API | 158 |
+| Additional joblib serialization test | 159 |
+| T09 loader preparation | 163 |
+| Post-AI-05 integration | 215 |
 
-| Test Group | Total | Passed |
-| --- | ---: | ---: |
-| Request validation | 15 | 15 |
-| Response label validation | 6 | 6 |
-| Confidence validation | 9 | 9 |
-| Total | 30 | 30 |
+Angka 158, 159, dan 163 berasal dari dokumentasi
+pengujian sebelum sinkronisasi AI-05.
 
-### 6.3. Sentiment Service Testing
+Hasil terbaru yang diverifikasi adalah 215 passed.
 
-| Test Group | Total | Passed |
-| --- | ---: | ---: |
-| Positive and negative prediction | 2 | 2 |
-| Reversed class order | 1 | 1 |
-| Confidence matches predicted label | 1 | 1 |
-| Text trimming | 1 | 1 |
-| Invalid input | 6 | 6 |
-| Invalid model classes | 4 | 4 |
-| Invalid model interface | 2 | 2 |
-| Invalid prediction | 3 | 3 |
-| Invalid probability rows | 2 | 2 |
-| Invalid probability values | 8 | 8 |
-| Total | 30 | 30 |
+Detail historis pengujian sebelum sinkronisasi
+tersedia pada dokumentasi commit `9281e20`.
 
-### 6.4. Authentication Testing
+### 16.3. Post-Merge Regression Results
 
-| Test Group | Total | Passed |
-| --- | ---: | ---: |
-| Valid token | 1 | 1 |
-| Invalid or missing request token | 4 | 4 |
-| Missing server token configuration | 2 | 2 |
-| Total | 7 | 7 |
+Tanggal pengujian: 10 Desember 2026.
 
+| Test Suite | Passed | Failed | Duration |
+| --- | ---: | ---: | ---: |
+| Authentication and Configuration | 19 | 0 | 0.56 seconds |
+| AI-05 Intent Classification | 46 | 0 | 3.60 seconds |
+| AI-10 Sentiment Analysis | 97 | 0 | 3.62 seconds |
+| Full AI Service Regression | 215 | 0 | 9.67 seconds |
 
-### 6.5. Model Loader Testing
+Full regression testing:
 
-| Scenario | Status |
-| --- | --- |
-| Load and cache model | PASS |
-| Missing model file | PASS |
-| Corrupted model file | PASS |
-| Incompatible model | PASS |
-| Retry after model becomes available | PASS |
-| Real joblib pipeline serialization | PASS |
+```text
+215 passed, 1 warning in 9.67s
+```
 
-Total: 6 passed in 5.01s.
+Full regression mencakup suite pengujian terfokus
+dan pengujian AI Service lainnya.
 
-Pengujian tambahan menggunakan pipeline TF-IDF dan Logistic
-Regression dengan empat contoh teks buatan khusus pengujian.
+Jumlah suite terfokus tidak dijumlahkan kembali
+dengan full regression.
 
-Pipeline diserialisasi menggunakan joblib dan dimuat kembali
-melalui model loader AI-10.
+Warning merupakan DeprecationWarning OpenTelemetry
+dari dependency FastAPI.
 
-Hasil prediksi label dan confidence setelah deserialisasi
-konsisten dengan pipeline sebelum diserialisasi.
+Tidak terdapat automated test yang gagal.
 
-Pengujian menggunakan direktori sementara pytest dan tidak
-menghasilkan artefak permanen di folder models/.
+### 16.4. How to Run Tests
 
-Pengujian ini bukan evaluasi performa model sentimen asli
-dan tidak menggunakan dataset resmi AI-10.
-
-
-### 6.6. Endpoint Testing
-
-| Test Group | Total | Passed |
-| --- | ---: | ---: |
-| Positive and negative sentiment | 2 | 2 |
-| Text trimming | 1 | 1 |
-| Valid text length | 3 | 3 |
-| Invalid request | 10 | 10 |
-| Unauthorized request | 4 | 4 |
-| Missing server token | 1 | 1 |
-| Model unavailable | 1 | 1 |
-| Inference failure | 1 | 1 |
-| Invalid model output | 1 | 1 |
-| OpenAPI verification | 1 | 1 |
-| Swagger availability | 1 | 1 |
-| Root endpoint availability | 1 | 1 |
-| Total | 27 | 27 |
-
-### 6.7. Full Regression Testing
-
-Jalankan dari direktori `ai-service/` dengan virtual
-environment aktif:
+Jalankan dari direktori `ai-service/`:
 
 ```powershell
 python -m pytest tests/ -q
 ```
 
-| Test Suite | Total | Passed | Failed |
-| --- | ---: | ---: | ---: |
-| Existing AI Service | 59 | 59 | 0 |
-| Sentiment Schema | 30 | 30 | 0 |
-| Sentiment Service | 30 | 30 | 0 |
-| Authentication | 7 | 7 | 0 |
-| Model Loader | 6 | 6 | 0 |
-| Sentiment Endpoint | 27 | 27 | 0 |
-| Total | 159 | 159 | 0 |
+Pengujian terfokus:
 
-Initial regression testing:
+```powershell
+python -m pytest tests/test_config.py tests/test_security.py -q
 
-```text
-158 passed, 1 warning in 4.70s
+python -m pytest tests/test_intent_service.py tests/test_predict_intent.py -q
+
+python -m pytest tests/test_sentiment_schema.py tests/test_sentiment_service.py tests/test_sentiment_model_loader.py tests/test_sentiment_endpoint.py -q
 ```
 
-Regression testing setelah penambahan real joblib pipeline test:
+Automated testing sentimen menggunakan mock model,
+mock loading, pipeline pengujian, dan direktori sementara.
 
-```text
-159 passed, 1 warning in 11.46s
-```
+Hasil automated testing tidak merepresentasikan
+accuracy atau F1-score model sentimen asli.
 
-Warning berasal dari DeprecationWarning OpenTelemetry dan tidak
-menyebabkan kegagalan pengujian.
+Durasi test suite bukan latency inference model.
 
-Durasi tersebut merupakan waktu eksekusi test suite,
-bukan latency inference model.
+## 17. Manual Swagger Testing
 
-## 7. Manual Swagger Testing
+Pengujian awal dilakukan pada 9 Desember 2026.
 
 Swagger UI:
 
@@ -237,305 +551,220 @@ Swagger UI:
 
 Result: 7/7 checks passed.
 
-HTTP 503 pada SW-07 merupakan hasil yang diharapkan karena
-artefak model sentimen asli belum tersedia pada saat pengujian.
+HTTP 503 merupakan hasil yang diharapkan pada
+pengujian awal karena artefak T09 belum tersedia.
 
-Endpoint tidak memberikan label atau confidence palsu ketika
-model belum tersedia.
+Final Swagger testing menggunakan artefak resmi
+pada branch hasil sinkronisasi masih pending.
 
-## 8. Error Handling Verification
+## 18. Error Handling Verification
 
-| HTTP Status | Expected Behavior | Verification |
+| HTTP Status | Condition | Verification |
 | --- | --- | --- |
-| 200 | Valid classification response | PASS using mock model |
-| 401 | Reject invalid or missing request token | PASS |
-| 422 | Reject invalid request | PASS |
-| 500 | Handle inference failure or invalid output | PASS using mock model |
-| 503 | Handle unavailable model or authentication configuration | PASS |
+| 200 | Successful classification | PASS using test model |
+| 401 | Missing or invalid request token | PASS |
+| 422 | Invalid request | PASS |
+| 500 | Inference failure or invalid output | PASS using test model |
+| 503 | Model or server authentication unavailable | PASS |
 
-Pemetaan HTTP 500 dan 503 merupakan implementasi yang masih
-memerlukan penyelarasan dengan kontrak backend.
+Endpoint tidak memberikan label atau confidence
+buatan ketika model gagal melakukan klasifikasi.
 
-## 9. OpenAPI Verification
+Pemetaan HTTP 500 dan 503 perlu diselaraskan
+dengan mekanisme error handling backend.
 
-Snapshot OpenAPI sementara dihasilkan langsung dari
-aplikasi FastAPI.
+## 19. OpenAPI Verification
 
-Verification result:
+Spesifikasi OpenAPI dihasilkan dari `app.openapi()`
+dan disimpan pada:
 
-```text
-OPENAPI EXPORT: PASSED
-OPENAPI VERIFICATION: PASSED
-```
+[docs/openapi-ai-service.json](../../openapi-ai-service.json)
 
-Endpoint `/analyze-sentiment` dan deklarasi autentikasi HTTP
-Bearer tersedia dalam snapshot OpenAPI.
+### 19.1. Registered Endpoints
 
-Export resmi ke `docs/openapi-ai-service.json` akan dilakukan
-setelah sinkronisasi router AI-05 dan AI-10.
+| Method | Path | Authentication |
+| --- | --- | --- |
+| GET | `/` | None |
+| POST | `/predict-intent` | AIServiceBearer |
+| POST | `/analyze-sentiment` | AIServiceBearer |
 
-## 10. Model Integration Verification
+### 19.2. Verification Results
 
 | Verification | Status |
 | --- | --- |
-| Official model artifact | PENDING |
-| SHA-256 verification | PENDING |
-| Dependency compatibility | PENDING |
-| Final preprocessing verification | PENDING |
-| Positive sentiment real inference | PENDING |
-| Negative sentiment real inference | PENDING |
+| FastAPI application import | PASS |
+| Intent router registration | PASS |
+| Sentiment router registration | PASS |
+| Shared authentication scheme | PASS |
+| Committed OpenAPI paths | PASS |
+| Intent security declaration | PASS |
+| Sentiment security declaration | PASS |
+
+Output:
+
+```text
+SHARED AUTHENTICATION: PASSED
+FASTAPI INTEGRATION: PASSED
+COMMITTED OPENAPI: PASSED
+```
+
+Verifikasi tersebut memastikan registrasi endpoint
+dan deklarasi autentikasi pada OpenAPI.
+
+Pengujian ini tidak menggantikan combined runtime
+smoke test atau inference dengan artefak resmi.
+
+## 20. Combined API Runtime Verification
+
+| Verification | Status |
+| --- | --- |
+| Root endpoint runtime | Pending verification record |
+| Real E13 inference | Pending combined smoke test record |
+| Missing T09 handling | Pending combined smoke test record |
+| E13 after sentiment failure | Pending verification record |
+| Application lifecycle cleanup | Pending verification record |
+| Both models available in one application | PENDING |
+
+Combined smoke test perlu memastikan kegagalan
+loading model T09 tidak mengganggu inference E13.
+
+Bagian ini dilengkapi berdasarkan hasil pengujian aktual.
+
+## 21. Backend Integration and Decision C5
+
+Usulan alur integrasi:
+
+1. Kasir mengirim ulasan melalui frontend.
+2. Backend menyimpan review ke database.
+3. Backend memanggil `/analyze-sentiment`.
+4. AI Service mengembalikan label dan confidence.
+5. Backend memperbarui sentiment review.
+6. Dashboard owner menampilkan hasil analisis.
+
+Apabila AI gagal, review tetap tersimpan dengan
+`sentiment = null` sesuai usulan System Design.
+
+| Decision | Status |
+| --- | --- |
+| Save review before AI inference | Proposed |
+| Synchronous or asynchronous processing | PENDING |
+| Sentiment update mechanism | PENDING |
+| Retry mechanism | PENDING |
+| Backend error mapping | PENDING |
+| Owner dashboard integration | PENDING |
+
+Keputusan C5 mengikuti koordinasi Ulya dan Fawwaz.
+
+AI Service tidak melakukan penyimpanan review
+atau pembaruan database secara langsung.
+
+## 22. Official Model Integration
+
+Pada pemeriksaan upstream terakhir, PR #41
+belum merged dan artefak T09 belum tersedia
+di upstream/main.
+
+| Verification | Status |
+| --- | --- |
+| Official T09 model artifact in upstream | PENDING |
+| Official artifact fingerprint on integration branch | PENDING |
+| Official loader using default path | PENDING |
+| Real positive sentiment inference | PENDING |
+| Real negative sentiment inference | PENDING |
 | Real model HTTP 200 response | PENDING |
+| Combined E13 and T09 runtime testing | PENDING |
 | Cold and warm inference latency | PENDING |
-| Model evaluation documentation | PENDING |
+| Final Swagger testing | PENDING |
 
-Bagian ini akan dilengkapi setelah artefak model asli
-diserahkan oleh pengembang model sentimen.
+Independent model compatibility sebelumnya
+telah berhasil pada worktree terpisah.
 
-## 11. Integration Readiness
+Integrasi resmi tidak membutuhkan retraining
+atau pengulangan final test model T09.
+
+## 23. PRD Acceptance Criteria
+
+| Acceptance Criteria | Status |
+| --- | --- |
+| Model sentiment classification dua kelas | Completed on PR #41 |
+| Endpoint POST /analyze-sentiment | Implemented |
+| F1-score data uji terdokumentasi | Completed in branch documentation |
+| Official model endpoint integration | PENDING |
+| Sentiment result displayed on owner dashboard | PENDING |
+
+AI-10 belum dianggap selesai secara keseluruhan
+sebelum hasil integrasi backend dan dashboard
+owner berhasil diverifikasi.
+
+## 24. Limitations
+
+- Evaluasi final T09 menghasilkan macro-F1 87.48%.
+- Negative recall lebih rendah daripada positive recall.
+- Model masih mengalami kesalahan pada negasi,
+  bahasa informal, dan ulasan dengan sentimen campuran.
+- Confidence model belum dikalibrasi.
+- Manual inference testing hanya menggunakan 10 sampel.
+- Prediction agreement bukan pengukuran akurasi.
+- Automated API testing bukan evaluasi kualitas model.
+- Pengujian kompatibilitas T09 sebelumnya menggunakan
+  worktree terpisah dan penyesuaian model path.
+- Official model integration masih menunggu PR #41.
+- Concurrent request testing belum dilakukan.
+- Latency inference model asli belum diukur.
+- Pengujian deployment belum dilakukan.
+- Backend dan dashboard owner belum diuji end-to-end.
+- Keputusan C5 belum dikonfirmasi.
+
+## 25. Integration Readiness
 
 | Component | Status |
 | --- | --- |
-| Request and response schema | Completed |
-| Sentiment service | Implemented |
-| Authentication | Implemented |
-| Model loader | Implemented |
-| Sentiment router | Implemented |
-| Automated testing | Passed |
-| Initial manual Swagger testing | Passed |
-| Initial OpenAPI verification | Passed |
-| Shared authentication alignment with AI-05 | Pending |
-| Combined model lifecycle verification | Pending |
-| Original model integration | Pending |
-| Final OpenAPI export | Pending |
-| Backend integration | Pending |
-| Owner dashboard integration | Pending |
-| Decision C5 | Pending |
-| CI and Pull Request review | Pending |
+| Sentiment model development | Completed on PR #41 |
+| Independent model review | PASS |
+| Sentiment schema | Completed |
+| Sentiment service | Completed |
+| Model loader and SHA-256 verification | Implemented |
+| Sentiment endpoint | Implemented |
+| AI-05 synchronization | Completed |
+| Shared authentication | PASS |
+| Full regression testing | 215 passed |
+| Committed OpenAPI verification | PASS |
+| Combined API runtime verification | Pending verification record |
+| Official T09 artifact integration | PENDING |
+| Final Swagger testing | PENDING |
+| C5 decision | PENDING |
+| Backend integration | PENDING |
+| Owner dashboard integration | PENDING |
+| Independent review and CI | PENDING |
+| Pull Request merge | PENDING |
 
-## 12. Limitations
+## 26. Conclusion
 
-- Pengujian dilakukan pada environment lokal.
-- Automated testing sentimen menggunakan mock model.
-- Pengujian belum membuktikan accuracy atau F1-score
-  model sentimen asli.
-- Kompatibilitas artefak asli belum diverifikasi.
-- Latency inference model asli belum diukur.
-- Concurrent request testing belum dilakukan.
-- Pengujian deployment belum dilakukan.
-- Integrasi backend dan dashboard owner belum diverifikasi.
-- Sinkronisasi autentikasi dan lifecycle AI-05 masih diperlukan.
-- Keputusan C5 masih menunggu konfirmasi tim.
+Implementasi Sentiment API AI-10 telah berhasil
+disinkronisasi dengan Intent Classification API AI-05.
 
-## 13. Conclusion
+Kedua endpoint terdaftar dalam satu FastAPI application
+dan menggunakan shared authentication AIServiceBearer.
 
-Implementasi awal Sentiment API Integration berhasil melewati
-158 automated test tanpa kegagalan dan 7 pemeriksaan manual
-Swagger sesuai skenario yang direncanakan.
+Post-merge regression testing menghasilkan
+215 passed, 0 failed, dan 1 DeprecationWarning.
 
-Hasil pengujian membuktikan fungsi validasi, autentikasi,
-inference menggunakan mock model, dan penanganan error pada
-environment lokal.
+Spesifikasi OpenAPI kedua endpoint telah diperbarui
+dan berhasil diverifikasi.
 
-Penyelesaian AI-10 secara keseluruhan masih memerlukan integrasi
-model asli, verifikasi inference, finalisasi kontrak, integrasi
-backend dan dashboard, serta review tim.
+Model T09 sebelumnya telah diverifikasi kompatibel
+dengan SentimentService dan HTTP endpoint pada
+worktree review terpisah.
 
+Evaluasi resmi T09 menghasilkan accuracy 87.50%
+dan macro-F1 87.48% pada final test.
 
----
+Model E13 dan T09 tidak dilatih ulang selama
+proses integrasi.
 
-## 14. T09 Model Integration Preparation
-
-### 14.1. Model Artifact
-
-Model sentimen T09 dikembangkan oleh Ulya melalui PR #41.
-
-| Parameter | Specification |
-| --- | --- |
-| Model version | T09 |
-| Artifact | `sentiment_model.joblib` |
-| Feature extraction | Character TF-IDF |
-| Analyzer | `char_wb` |
-| N-gram range | (3, 5) |
-| Classifier | Logistic Regression |
-| Hyperparameter C | 5.0 |
-| Total features | 6.787 |
-| Artifact size | 67.610 bytes |
-| Classes | `negatif`, `positif` |
-| External preprocessing | Not required |
-| Probability calibration | Not calibrated |
-
-Official model SHA-256:
-
-`41bf560c13aec6f4c2188207f60bb93f9f4fa83d2d1ea6abe28c48febe15be3d`
-
-### 14.2. Model Evaluation
-
-Hasil evaluasi berikut mengacu pada model manifest T09.
-
-| Metric | Training | Validation | Testing |
-| --- | ---: | ---: | ---: |
-| Accuracy | 100,00% | 91,67% | 87,50% |
-| Macro-F1 | 100,00% | 91,65% | 87,48% |
-
-| Final Test Metric | Result |
-| --- | ---: |
-| Negative recall | 83,33% |
-| Positive recall | 91,67% |
-| Correct predictions | 42/48 |
-| Incorrect predictions | 6/48 |
-
-Final test tidak dijalankan ulang selama integrasi endpoint.
-
-### 14.3. Independent Model Review
-
-Independent review dilakukan pada commit model T09
-`c84f1ba` menggunakan worktree terpisah.
-
-| Verification | Result |
-| --- | --- |
-| Model fingerprint | MATCH |
-| Configuration lock fingerprint | MATCH |
-| Environment compatibility | MATCH |
-| Independent model loading | PASS |
-| Pipeline parameters | MATCH |
-| Valid class labels | PASS |
-| Probability shape | PASS |
-| Probability range | PASS |
-| Probability sum | PASS |
-| Artifact fingerprint unchanged | PASS |
-
-### 14.4. Manual Inference Testing
-
-| Metric | Result |
-| --- | ---: |
-| Total samples | 10 |
-| Correct predictions | 7 |
-| Incorrect predictions | 3 |
-| Positive samples correctly predicted | 4/4 |
-| Negative samples correctly predicted | 3/6 |
-
-Observed misclassifications:
-
-| Review | Expected | Predicted | Confidence |
-| --- | --- | --- | ---: |
-| ga enak, pelayanannya lama bgt | negatif | positif | 70,96% |
-| Ayamnya tidak enak sama sekali | negatif | positif | 80,15% |
-| Harganya murah tapi ayamnya kurang matang | negatif | positif | 56,93% |
-
-Temuan menunjukkan keterbatasan model dalam memahami negasi,
-bahasa informal, dan ulasan dengan sentimen campuran.
-
-Pengujian manual bukan pengganti final test dan tidak digunakan
-untuk tuning ulang model.
-
-### 14.5. Model Loader Enhancement
-
-Model loader diperbarui untuk menggunakan nama artefak resmi T09.
-
-| Component | Previous | Updated |
-| --- | --- | --- |
-| Artifact filename | `sentiment_classifier.joblib` | `sentiment_model.joblib` |
-| SHA-256 verification | Not implemented | Implemented |
-| Deserialization | File path | Verified bytes via `BytesIO` |
-| Lazy loading | Available | Retained |
-| Model caching | Available | Retained |
-| Error handling | Available | Retained |
-
-Model loader melakukan pemeriksaan SHA-256 sebelum deserialisasi.
-
-Checksum mismatch menyebabkan loading dibatalkan dan endpoint
-mengembalikan HTTP 503.
-
-Verifikasi checksum memastikan integritas artefak, tetapi tidak
-menggantikan kebutuhan untuk menggunakan sumber tepercaya.
-
-### 14.6. Real Model Compatibility Testing
-
-Pengujian dilakukan menggunakan artefak T09 asli dari worktree
-review dengan penyesuaian path sementara.
-
-| Verification | Result | Status |
-| --- | --- | --- |
-| Service label agreement | 10/10 | PASS |
-| Service confidence agreement | 10/10 | PASS |
-| Successful HTTP requests | 10/10 | PASS |
-| HTTP label agreement | 10/10 | PASS |
-| HTTP confidence agreement | 10/10 | PASS |
-| Whitespace trimming | Identical | PASS |
-| Invalid input validation | HTTP 422 | PASS |
-| Missing or invalid token | HTTP 401 | PASS |
-| Model unavailable | HTTP 503 | PASS |
-| OpenAPI contract | Valid | PASS |
-| Swagger accessibility | HTTP 200 | PASS |
-
-Label agreement menunjukkan kesesuaian antara output model dan
-endpoint, bukan akurasi klasifikasi sentimen.
-
-### 14.7. Artifact Integrity Testing
-
-| Test Scenario | Expected Result | Status |
-| --- | --- | --- |
-| Official model filename | Match | PASS |
-| Official SHA-256 | Match | PASS |
-| Valid model loading | Successful | PASS |
-| Model cache reuse | Same service instance | PASS |
-| Single sequential model loading | One cache miss | PASS |
-| Modified artifact | Rejected | PASS |
-| Invalid artifact deserialization | Prevented | PASS |
-| Checksum mismatch | HTTP 503 | PASS |
-| Valid artifact recovery | HTTP 200 | PASS |
-| Original artifact fingerprint | Unchanged | PASS |
-
-Modified artifact testing menggunakan salinan sementara.
-
-Artefak resmi T09 tidak diubah, tidak dilatih ulang, dan tidak
-diekspor ulang.
-
-### 14.8. Regression Testing
-
-| Test Suite | Passed | Failed |
-| --- | ---: | ---: |
-| Existing AI Service | 59 | 0 |
-| Sentiment Schema | 26 | 0 |
-| Sentiment Service | 34 | 0 |
-| Sentiment Model Loader | 10 | 0 |
-| Sentiment Endpoint | 26 | 0 |
-| Security | 8 | 0 |
-| **Total** | **163** | **0** |
-
-Pengujian dilakukan pada branch `ai/AI-10-endpoint-sentiment`.
-
-Pengujian ini belum mencakup seluruh perubahan dari AI-05
-dan model development AI-10 setelah merge ke main.
-
-### 14.9. Remaining Integration Tasks
-
-- [x] Independent review model T09.
-- [x] Verifikasi kompatibilitas SentimentService.
-- [x] Verifikasi kompatibilitas HTTP endpoint.
-- [x] Penyesuaian filename artefak T09.
-- [x] Implementasi SHA-256 verification.
-- [x] Pengujian model loader.
-- [x] Pengujian penolakan artefak yang dimodifikasi.
-- [x] Local regression testing.
-- [ ] Sinkronisasi perubahan AI-05 setelah merge.
-- [ ] Integrasi resmi artefak T09 setelah PR #41 di-merge.
-- [ ] Regression testing pada hasil integrasi.
-- [ ] Final Swagger testing.
-- [ ] Penyelesaian keputusan C5 bersama Full Stack.
-- [ ] End-to-end testing bersama backend dan dashboard owner.
-- [ ] Final review dan merge.
-
-### 14.10. Conclusion
-
-Model T09 telah diverifikasi kompatibel dengan SentimentService
-dan endpoint `/analyze-sentiment` pada pengujian lokal.
-
-Model loader telah disesuaikan dengan nama artefak resmi T09
-dan dilengkapi pemeriksaan SHA-256 sebelum deserialisasi.
-
-Integrasi resmi masih memerlukan sinkronisasi dengan perubahan
-AI-05, merge artefak model T09, penyelesaian C5, serta pengujian
-end-to-end bersama Full Stack.
+Penyelesaian AI-10 masih memerlukan integrasi
+artefak resmi T09, combined runtime verification,
+final Swagger testing, keputusan C5, pengujian
+backend dan dashboard owner, serta review tim.
 
 Status AI-10: In Progress.
