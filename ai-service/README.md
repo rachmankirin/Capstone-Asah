@@ -1158,12 +1158,19 @@ model export, dan artifact verification.
 
 Status pengembangan per 10 Desember 2026:
 
-- Model development: selesai secara lokal.
+- Model development T09: selesai.
 - Final model evaluation: selesai.
 - Model export dan artifact verification: selesai.
-- Pull Request dan review: belum dilakukan.
-- Integrasi endpoint `/analyze-sentiment`: tahap berikutnya.
-- Integrasi dashboard owner: belum diverifikasi.
+- Model Pull Request: #41, pending final review dan merge.
+- Independent model verification: selesai.
+- Model T09: diterima sebagai baseline oleh ketua/DS.
+- Integrasi endpoint `/analyze-sentiment`: dikembangkan
+  melalui PR #44.
+- Konfirmasi tertulis keputusan C5: pending Full Stack.
+- Integrasi dashboard owner: belum diverifikasi end-to-end.
+- Penggunaan label sentimen untuk pengambilan keputusan
+  operasional: belum diperbolehkan.
+- Pengembangan kandidat T10: tindak lanjut terpisah.
 
 #### Dataset
 
@@ -1852,22 +1859,137 @@ Apabila dilakukan perubahan model pada iterasi berikutnya,
 diperlukan data evaluasi independen baru untuk menjaga
 validitas pengukuran performa.
 
+##### Additional Diagnostic Findings and Operational Limitations
+
+Independent diagnostic testing dilakukan oleh Meiza dan Abdur Rachman pada 10 Desember 2026 melalui PR #41 dan PR #44 untuk mengidentifikasi keterbatasan tambahan model T09.
+
+###### 1. Additional Diagnostic Results
+
+| Review | Expected | Predicted | Confidence |
+| --- | --- | --- | ---: |
+| Pelayanannya buruk dan sangat lama | Negatif | Positif | 78.59% |
+| Pesanan saya dingin dan tidak lengkap | Negatif | Positif | 62.99% |
+| ga enak, pelayanannya lama bgt | Negatif | Positif | 70.96% |
+| Ayamnya tidak enak sama sekali | Negatif | Positif | 80.15% |
+| Harganya murah tapi ayamnya kurang matang | Negatif | Positif | 56.93% |
+
+Ringkasan hasil diagnostic testing oleh Meiza:
+
+| Metric | Result |
+| --- | ---: |
+| Total samples | 8 |
+| Correct predictions | 3/8 |
+| Incorrect predictions | 5/8 |
+| Manual accuracy | 37.50% |
+| Positive recall | 100% (3/3) |
+| Negative recall | 0% (0/5) |
+| Direct model/API agreement | 100% (8/8) |
+| Model fingerprint | Unchanged |
+
+Seluruh prediksi langsung model dan hasil inference melalui endpoint konsisten pada delapan sampel yang diuji. Dengan demikian, tidak ditemukan perbedaan prediksi akibat integrasi endpoint pada skenario tersebut.
+
+###### 2. Identified Model Limitations
+
+Berdasarkan independent review oleh Meiza dan ketua/DS, keterbatasan tambahan model T09 meliputi:
+
+- **Negation Understanding:** model belum konsisten memahami negasi terhadap kata positif maupun negatif.
+- **Short Reviews:** model masih mengalami kesulitan dalam mengklasifikasikan ulasan pendek dengan konteks terbatas.
+- **Informal Language:** penggunaan singkatan, bahasa sehari-hari, dan variasi penulisan dapat memengaruhi hasil prediksi.
+- **Explicit Complaints:** beberapa keluhan langsung mengenai kualitas produk dan pelayanan masih diprediksi positif.
+- **Mixed Sentiment:** ulasan yang mengandung sentimen positif dan negatif secara bersamaan belum ditangani secara konsisten.
+- **Spurious Correlations:** model terindikasi mempelajari korelasi karakter yang kurang representatif terhadap makna sentimen, seperti pola "-nya" dan "angat".
+- **Limited Vocabulary Representation:** beberapa kata keluhan eksplisit, seperti "buruk" dan "basi", memiliki representasi yang terbatas pada training set.
+- **Uncalibrated Confidence:** confidence yang tinggi tidak selalu menjamin kebenaran prediksi model.
+
+###### 3. Official Evaluation and Diagnostic Testing
+
+| Metric | Official Final Test | Additional Diagnostic Testing |
+| --- | ---: | ---: |
+| Total samples | 48 | 8 |
+| Accuracy | 87.50% | 37.50% |
+| Macro-F1 | 87.48% | Not reported |
+| Negative recall | 83.33% | 0.00% |
+| Positive recall | 91.67% | 100.00% |
+| Correct predictions | 42/48 | 3/8 |
+
+Interpretasi hasil:
+
+- Final test resmi tetap menjadi hasil evaluasi model T09 berdasarkan konfigurasi yang telah dikunci.
+- Diagnostic testing menggunakan sampel manual tambahan untuk mengidentifikasi kelemahan model.
+- Kedua pengujian memiliki karakteristik dan metode pemilihan sampel yang berbeda.
+- Hasil diagnostic testing tidak menggantikan final test resmi.
+- Hasil diagnostic testing tidak merepresentasikan performa model secara keseluruhan.
+- Temuan tambahan digunakan sebagai diagnostic evidence untuk mengidentifikasi risiko penggunaan operasional.
+
+###### 4. Operational Usage Restrictions
+
+Berdasarkan keputusan ketua/DS pada 10 Desember 2026 (PR #41), model T09 dipertahankan sebagai baseline dengan ketentuan berikut:
+
+- T09 digunakan untuk integrasi endpoint `POST /analyze-sentiment`.
+- T09 digunakan untuk mendukung pengujian alur ulasan end-to-end bersama Full Stack.
+- Hasil sentimen dapat ditampilkan untuk kebutuhan integrasi dan demonstrasi sistem.
+- Label sentimen pada dashboard owner **belum boleh digunakan sebagai dasar pengambilan keputusan operasional** sampai tersedia kandidat model baru yang telah dievaluasi secara memadai.
+- Confidence model tidak boleh dianggap sebagai jaminan kebenaran hasil klasifikasi.
+- Kontrak endpoint sentiment analysis tetap dipertahankan.
+
+###### 5. Future Model Improvement — T10
+
+Pengembangan kandidat T10 akan dilakukan sebagai tugas terpisah melalui koordinasi tim AI dan Data Science.
+
+Rencana pengembangan meliputi:
+
+**Dataset Improvement**
+
+- Penambahan ulasan pendek dan informal.
+- Penambahan variasi negasi terhadap kata positif dan negatif.
+- Penambahan contoh keluhan eksplisit.
+- Penambahan variasi keluhan kualitas produk dan pelayanan.
+- Penambahan contoh ulasan dengan sentimen campuran.
+
+**Feature Engineering**
+
+- Eksplorasi Word TF-IDF dengan n-gram 1–2.
+- Eksplorasi kombinasi Word TF-IDF dan Character TF-IDF.
+- Evaluasi representasi negasi dalam preprocessing pipeline.
+- Analisis fitur yang memiliki korelasi kurang representatif
+  terhadap makna sentimen.
+
+**Evaluation Protocol**
+
+- Pengembangan dan pemilihan kandidat menggunakan train dan development data.
+- Penyediaan test set independen baru.
+- Test set baru ditulis oleh pihak yang tidak terlibat dalam penyusunan training data.
+- Configuration lock dilakukan sebelum final evaluation.
+- Final test set T09 tidak digunakan kembali untuk pemilihan kandidat T10.
+
+###### 6. Baseline Model Integrity
+
+Revisi dokumentasi ini tidak mengubah konfigurasi maupun artefak resmi model T09.
+
+| Component | Status |
+| --- | --- |
+| Model artifact | Unchanged |
+| Configuration lock | Unchanged |
+| Model manifest | Unchanged |
+| Source dataset | Unchanged |
+| Preprocessing pipeline | Unchanged |
+| Hyperparameters | Unchanged |
+| Official evaluation metrics | Unchanged |
+| Model retraining | Not performed |
+| Hyperparameter retuning | Not performed |
+| Final test re-evaluation | Not performed |
+
+Model T09 tetap dipertahankan sebagai baseline resmi untuk integrasi AI-10, sedangkan perbaikan kualitas model dilanjutkan melalui kandidat T10.
+
 #### Model Development Summary
 
-Model T09 berhasil dikembangkan dan diekspor sebagai
-pipeline sentiment classification dengan Final Test
-Macro-F1 sebesar **87.48%**, Accuracy sebesar **87.50%**,
-dan Negative Recall sebesar **83.33%**.
+Model T09 berhasil dikembangkan dan diekspor sebagai pipeline sentiment classification dengan Final Test Macro-F1 sebesar **87.48%**, Accuracy sebesar **87.50%**, dan Negative Recall sebesar **83.33%**.
 
-Artefak telah berhasil dimuat melalui kernel notebook
-dan proses Python independen.
+Artefak telah berhasil dimuat melalui kernel notebook dan proses Python independen.
 
-Model siap diserahkan untuk review dan integrasi
-endpoint `/analyze-sentiment`.
+Model siap diserahkan untuk review dan integrasi endpoint `/analyze-sentiment`.
 
-Penyelesaian AI-10 secara keseluruhan tetap memerlukan
-integrasi API, pengujian bersama Full Stack, dan
-verifikasi hasil pada dashboard owner.
+Penyelesaian AI-10 secara keseluruhan tetap memerlukan integrasi API, pengujian bersama Full Stack, dan verifikasi hasil pada dashboard owner.
 
 ---
 
@@ -2222,7 +2344,6 @@ yang sebelumnya telah tersedia.
 
 Pengujian ini tidak melakukan validasi ulang koneksi
 langsung ke Gemini API maupun layanan Ollama.
-
 
 ## Revisi AI-04: Shared Backend Client dan Dynamic Product Context
 

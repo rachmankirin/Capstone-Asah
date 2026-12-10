@@ -184,6 +184,24 @@ Rincian lengkap ada di `docs/system-design.md` § Kontrak API, tabel "Butir kont
 | C6 | Bentuk `/health` | `{status, gemini, slm, model, version}` dengan HTTP 200 | Ulya | sebelum AI-08 |
 | C7 | Review DS untuk `chat_logs` dan `reviews` | Libatkan DS sejak H-01 vs cukup FS + AI | Ketua + DS | sebelum DS-04 |
 
+### Tindak lanjut FS — Retry analisis sentimen dan pencegahan duplikasi review
+
+Temuan dari backend integration review AI-10 (PR #44, 10 Desember 2026): implementasi `createReview()` menyimpan review baru sebelum memanggil AI Service. Pengiriman ulang ulasan setelah analisis gagal berpotensi membuat record review baru, bukan memperbarui review yang sebelumnya sudah tersimpan. Temuan ini masih berdasarkan static code review dan memerlukan runtime verification bersama Full Stack.
+
+| Aspek | Usulan tindak lanjut |
+| --- | --- |
+| Pemilik tindak lanjut | Full Stack (Fawwaz dan Raditya) |
+| Retry analisis | Jika diperlukan, gunakan ID review yang sudah tersimpan |
+| Retry berhasil | Perbarui sentiment dan confidence pada review yang sama |
+| Retry gagal | Pertahankan review sebelumnya tanpa insert tambahan |
+| Pencegahan duplikasi | Evaluasi mekanisme penyimpanan dan pengiriman ulang review |
+| Status | Pending keputusan Full Stack |
+| Scope | Tindak lanjut terpisah dari kontrak C5 |
+
+Mekanisme retry, pencegahan duplikasi, dan kebutuhan endpoint analisis ulang belum menjadi keputusan final. Kontrak `POST /analyze-sentiment` tidak perlu diubah untuk usulan mekanisme tersebut karena pengelolaan ID review merupakan tanggung jawab backend.
+
+Sesuai arahan ketua pada PR #41 tanggal 10 Desember 2026, tindak lanjut ini bukan blocker untuk merge model baseline T09 dan tidak mengubah keputusan C5 yang telah disepakati.
+
 ## 5c. Penerapan ledger bahan perkedel (FS-06, PR #23)
 
 **Keputusan rapat koordinasi tim, 5 Des 2026 (dipimpin ketua):** perkedel dibuat dari dua sumber bahan, yaitu potongan mentah yang dipisah saat stok masuk (`alokasi_perkedel`) dan sisa ayam goreng etalase saat tutup toko (`sisa_ke_perkedel`). Saldo kedua bahan tidak di-reset setiap hari (lintas hari). Produksi dicatat staf dapur atau owner lewat Persediaan dengan jumlah bahan terpakai per sumber dan jumlah perkedel yang benar-benar jadi (rasio tidak dipatok); produksi ditolak bila saldo bahan kurang. Kasir tidak mencatat produksi, termasuk saat tutup toko (sejak 0018). Diterapkan di PR #23 (migrasi 0022) dan seed DS di PR #25. Keputusan ini memperbarui M3.

@@ -461,6 +461,59 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 - Implementasi saat ini belum menyediakan retry otomatis maupun mekanisme analisis ulang terhadap review yang sama. Pengiriman ulang melalui `POST /reviews` merupakan pembuatan review baru, bukan retry terhadap review sebelumnya.
 - Mekanisme retry khusus tidak menjadi bagian dari lingkup integrasi saat ini dan dapat dibahas terpisah apabila diperlukan.
 
+**Keterbatasan dan kebijakan penggunaan model sentimen T09**
+
+Berdasarkan keputusan ketua/DS pada 10 Desember 2026 (PR #41), model T09 dipertahankan sebagai baseline integrasi sentiment analysis.
+
+**1. Hasil Evaluasi Model**
+
+| Metrik | Final Test Resmi | Diagnostic Testing |
+| --- | ---: | ---: |
+| Total sampel | 48 | 8 |
+| Accuracy | 87.50% | 37.50% |
+| Macro-F1 | 87.48% | Tidak dilaporkan |
+| Negative recall | 83.33% | 0.00% |
+| Positive recall | 91.67% | 100.00% |
+
+Diagnostic testing menggunakan sampel manual tambahan dan bukan pengganti final test resmi.
+
+**2. Keterbatasan Model**
+
+- Belum konsisten dalam memahami negasi.
+- Kesulitan mengklasifikasikan ulasan pendek dan informal.
+- Belum optimal dalam menangani sentimen campuran.
+- Beberapa keluhan eksplisit terkait kualitas produk dan pelayanan masih diprediksi positif.
+- Model terindikasi mempelajari korelasi karakter yang kurang representatif terhadap makna sentimen.
+- Confidence model belum dikalibrasi.
+
+Contoh kesalahan prediksi: "Pelayanannya buruk dan sangat lama" diklasifikasikan sebagai positif dengan confidence 78.59%.
+
+**3. Kebijakan Penggunaan Operasional**
+
+- T09 digunakan sebagai baseline untuk integrasi `POST /analyze-sentiment`.
+- T09 digunakan untuk pengujian alur ulasan end-to-end.
+- Hasil analisis sentimen dapat ditampilkan untuk kebutuhan integrasi dan demonstrasi sistem.
+- **Label sentimen pada dashboard owner belum boleh digunakan sebagai dasar pengambilan keputusan operasional** sampai tersedia kandidat model baru yang telah dievaluasi secara memadai.
+- Confidence tidak boleh dianggap sebagai jaminan kebenaran prediksi model.
+
+**4. Tindak Lanjut Pengembangan**
+
+Perbaikan kualitas model dilanjutkan melalui kandidat T10 sebagai tugas terpisah bersama tim AI dan DS, meliputi:
+
+- Penambahan data ulasan pendek, informal, negasi, dan keluhan eksplisit.
+- Eksplorasi kombinasi fitur word n-gram dan character n-gram.
+- Pemilihan kandidat menggunakan train dan development data.
+- Evaluasi akhir menggunakan test set independen baru.
+
+**5. Konsistensi Kontrak dan Artefak**
+
+- Artefak resmi model T09 tetap dipertahankan.
+- Configuration lock dan model manifest tidak diubah.
+- Tidak dilakukan retraining maupun pengulangan final test T09.
+- Kontrak request dan response `POST /analyze-sentiment` tetap dipertahankan.
+- Keputusan C5 mengenai analisis sentimen sinkron dan penanganan kegagalan tetap berlaku.
+
+Detail evaluasi dan keterbatasan model tersedia pada [AI Service README](../ai-service/README.md).
 
 **Format respons backend**
 
