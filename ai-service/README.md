@@ -2105,41 +2105,122 @@ Dokumentasi internal proyek:
 - `ai-service/AGENTS.md`
 
 
+
 ## AI-09 — Out-of-Scope Guardrails
 
-Guardrail AI-09 dikembangkan berdasarkan rekomendasi
-kandidat C2 dari eksperimen DS-11 pada PR #38.
+AI-09 bertujuan mendeteksi pertanyaan di luar cakupan
+operasional Madani Fried Chicken sebelum diteruskan
+ke routing chatbot.
+
+Implementasi awal mengikuti rekomendasi DS-11 C2.
+Berdasarkan independent review PR #42, operational
+evidence dan mekanisme fingerprint direvisi menjadi
+kandidat C2-R3B.
 
 ### Candidate Configuration
 
-- Classifier: E13 resmi AI-04.
-- Domain rules: V4 Clean.
-- Operational evidence: C2.
-- Confidence threshold: 0,39.
-- Dynamic Product Context.
-- Tanpa training ulang classifier.
-- Tanpa tuning ulang menggunakan validation.
+| Parameter | Value |
+| --- | --- |
+| Candidate | C2-R3B |
+| Classifier | E13 |
+| Domain rules | V4 Clean |
+| Evidence mode | C2 — any intent |
+| Confidence threshold | 0.39 |
+| Complaint evidence | Problem AND operational context |
+| Revenue evidence | Specific revenue OR supported weak revenue |
+| Product context | Dynamic backend catalog |
+| Model retraining | No |
+| Configuration status | Pending review |
 
-### Preliminary Evaluation
+### Development Evaluation
 
-| Metric | Result |
-| --- | ---: |
-| OOS rejection development | 86% (43/50) |
-| Development decision agreement | 100% (50/50) |
-| False Rejection Rate validation | 4,44% |
-| Effective Recall Keluhan validation | 94,29% |
-| OOS rejection validation | 84% (21/25) |
+| Metric | C2 Original | C2-R3B |
+| --- | ---: | ---: |
+| Training FRR | 0% | 1.07% |
+| Effective complaint recall train | 100% | 100% |
+| OOS development rejection | 86% | 88% |
+| Reviewer OOS rejected | 0/4 | 4/4 |
+| Development OOS stress rejected | N/A | 6/6 |
+| Development valid stress accepted | N/A | 4/4 |
 
-Hasil validation bersifat eksploratif karena dataset
-sebelumnya telah digunakan pada eksperimen DS-11.
+C2-R3B berhasil melewati 293 automated tests,
+termasuk 32 final evaluation safeguard tests,
+tanpa kegagalan pengujian.
+
+Full regression menghasilkan satu DeprecationWarning
+dari dependency OpenTelemetry pada FastAPI.
+
+Model E13 tidak mengalami perubahan.
+
+Hasil training dan manual development cases
+bukan pengujian independen.
+
+### Reproducibility
+
+Fingerprint file teks Python, CSV, dan JSON
+menggunakan normalisasi CRLF menjadi LF sebelum
+perhitungan SHA-256.
+
+Artefak biner E13 tetap menggunakan byte asli.
+
+Environment verification menggunakan Python 3.11.x
+dengan versi dependency model yang ditetapkan.
+
+Cross-platform safeguard testing telah lulus
+secara lokal. Independent macOS preflight
+masih menunggu manifest kandidat revisi.
+
+### Validation and Final Evaluation
+
+| Evaluation Stage | Status |
+| --- | --- |
+| Revised development evaluation | PASS |
+| Revised validation evaluation | PENDING |
+| Revised candidate manifest | PENDING |
+| Configuration approval | PENDING |
+| Configuration lock | PENDING |
+| Final OOS evaluation | NOT EXECUTED |
+| Integration with /chat | PENDING |
+| PRD acceptance testing 10/10 | PENDING |
+
+Target validation:
+
+- False Rejection Rate <= 5%.
+- Effective Complaint Recall >= 90%.
+
+Target acceptance PRD:
+
+- 10 dari 10 pertanyaan di luar topik ditolak
+  dengan sopan oleh chatbot.
+
+### Limitations
+
+C2-R3B masih menolak enam pertanyaan cek_omzet
+bahasa daerah pada training dan menerima enam
+pertanyaan OOS development.
+
+Validation sebelumnya telah digunakan pada DS-11
+sehingga tidak sepenuhnya independen.
+
+Dua frasa aturan bawaan V4 yang hanya muncul pada
+validation berpotensi membuat hasil validation
+sedikit optimistis.
+
+Evaluasi masih menggunakan offline catalog fixture.
+
+Keberhasilan development evaluation belum
+menggantikan pengujian end-to-end chatbot.
 
 ### Documentation
 
-- [Evaluation Notebook](notebooks/04_guardrail_evaluation.ipynb)
-- [QA Report](../docs/testing/AI-09/README.md)
-- [Candidate Manifest](../docs/testing/AI-09/guardrail_candidate.json)
+- [QA Report AI-09](../docs/testing/AI-09/README.md)
+- [Original C2 Evaluation Notebook](notebooks/04_guardrail_evaluation.ipynb)
+- [C2-R3B Revision Evaluation Notebook](notebooks/05_guardrail_revision_evaluation.ipynb)
+- [Candidate Manifest — Original C2](../docs/testing/AI-09/guardrail_candidate.json)
 
-Status: candidate evaluation completed.
+Detail eksperimen, independent review, error analysis,
+automated testing, configuration safeguards,
+dan evaluation limitations tersedia pada QA Report.
 
-Configuration lock, final evaluation, integrasi /chat,
-dan pengujian acceptance PRD masih pending.
+Configuration lock dan final OOS evaluation
+hanya dilakukan setelah persetujuan tim.
