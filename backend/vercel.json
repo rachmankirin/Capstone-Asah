@@ -1,7 +1,21 @@
 {
   "functions": {
-    "api/v1/[...path].ts": {
+    "api/index.ts": {
       "maxDuration": 60
     }
-  }
+  },
+  "rewrites": [
+    {
+      "source": "/api/v1",
+      "destination": "/api/index?original=/api/v1"
+    },
+    {
+      "source": "/api/v1/(.*)",
+      "destination": "/api/index?original=/api/v1/$1"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index?original=/api/$1"
+    }
+  ]
 }
