@@ -60,8 +60,20 @@ def require(condition, message):
 
 
 def sha256_file(path):
+    data = path.read_bytes()
+
+    if path.suffix.lower() in {
+        ".py",
+        ".csv",
+        ".json",
+    }:
+        data = data.replace(
+            b"\r\n",
+            b"\n",
+        )
+
     return hashlib.sha256(
-        path.read_bytes()
+        data
     ).hexdigest()
 
 
@@ -154,13 +166,18 @@ def verify_candidate():
         "Catalog fingerprint mismatch",
     )
 
+
     environment = {
-        "Python": sys.version.split()[0],
+        "Python": (
+            f"{sys.version_info.major}."
+            f"{sys.version_info.minor}"
+        ),
         "scikit-learn": version("scikit-learn"),
         "numpy": version("numpy"),
         "pandas": version("pandas"),
         "joblib": version("joblib"),
     }
+
 
     for name, actual in environment.items():
         require(

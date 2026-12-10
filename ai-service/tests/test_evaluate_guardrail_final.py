@@ -39,9 +39,22 @@ def write_json(path, data):
     )
 
 
+
 def sha256(path):
+    data = path.read_bytes()
+
+    if path.suffix.lower() in {
+        ".py",
+        ".csv",
+        ".json",
+    }:
+        data = data.replace(
+            b"\r\n",
+            b"\n",
+        )
+
     return hashlib.sha256(
-        path.read_bytes()
+        data
     ).hexdigest()
 
 
@@ -90,13 +103,18 @@ def setup_evaluation(tmp_path, monkeypatch):
         "\n".join(catalog).encode("utf-8")
     ).hexdigest()
 
+
     environment = {
-        "Python": sys.version.split()[0],
+        "Python": (
+            f"{sys.version_info.major}."
+            f"{sys.version_info.minor}"
+        ),
         "scikit-learn": evaluation.version("scikit-learn"),
         "numpy": evaluation.version("numpy"),
         "pandas": evaluation.version("pandas"),
         "joblib": evaluation.version("joblib"),
     }
+
 
     manifest = {
         "task": "AI-09",
@@ -546,3 +564,241 @@ def test_successful_simulated_final_evaluation(
         evaluation.main()
 
     assert model.predict.call_count == 1
+
+
+
+@pytest.mark.parametrize(
+    "extension",
+    [
+        ".py",
+        ".csv",
+        ".json",
+    ],
+)
+def test_text_fingerprint_is_line_ending_independent(
+    tmp_path, extension
+):
+    lf_path = tmp_path / f"unix{extension}"
+    crlf_path = tmp_path / f"windows{extension}"
+
+    lf_content = b"first line\nsecond line\n"
+
+    crlf_content = (
+        b"first line\r\nsecond line\r\n"
+    )
+
+    lf_path.write_bytes(lf_content)
+    crlf_path.write_bytes(crlf_content)
+
+    expected_hash = hashlib.sha256(
+        lf_content
+    ).hexdigest()
+
+    assert (
+        evaluation.sha256_file(lf_path)
+        == expected_hash
+    )
+
+    assert (
+        evaluation.sha256_file(crlf_path)
+        == expected_hash
+    )
+
+
+@pytest.mark.parametrize(
+    "extension",
+    [
+        ".py",
+        ".csv",
+        ".json",
+    ],
+)
+def test_text_fingerprint_detects_content_change(
+    tmp_path, extension
+):
+    first_path = tmp_path / f"first{extension}"
+    second_path = tmp_path / f"second{extension}"
+
+    first_path.write_bytes(
+        b"original content\n"
+    )
+
+    second_path.write_bytes(
+        b"modified content\r\n"
+    )
+
+    assert (
+        evaluation.sha256_file(first_path)
+        != evaluation.sha256_file(second_path)
+    )
+
+
+def test_binary_model_fingerprint_is_not_normalized(
+    tmp_path,
+):
+    first_path = tmp_path / "first.joblib"
+    second_path = tmp_path / "second.joblib"
+
+    first_content = b"binary\ncontent"
+
+    second_content = b"binary\r\ncontent"
+
+    first_path.write_bytes(
+        first_content
+    )
+
+    second_path.write_bytes(
+        second_content
+    )
+
+    assert evaluation.sha256_file(
+        first_path
+    ) == hashlib.sha256(
+        first_content
+    ).hexdigest()
+
+    assert evaluation.sha256_file(
+        second_path
+    ) == hashlib.sha256(
+        second_content
+    ).hexdigest()
+
+    assert (
+        evaluation.sha256_file(first_path)
+        != evaluation.sha256_file(second_path)
+    )
+
+
+def test_candidate_accepts_equivalent_crlf_source(
+    setup_evaluation,
+):
+    manifest, _ = setup_evaluation
+
+    implementation_path = (
+        evaluation.ROOT_DIR
+        / "implementation.py"
+    )
+
+    implementation_path.write_bytes(
+        b"fixture = True\r\n"
+    )
+
+    result = evaluation.verify_candidate()
+
+    assert (
+        result["implementation_sha256"]
+        == manifest["implementation_sha256"]
+    )
+
+
+def test_python_minor_version_accepted(
+    setup_evaluation,
+):
+    manifest, _ = setup_evaluation
+
+    expected_version = (
+        f"{sys.version_info.major}."
+        f"{sys.version_info.minor}"
+    )
+
+    assert (
+        manifest["environment"]["Python"]
+        == expected_version
+    )
+
+    result = evaluation.verify_candidate()
+
+    assert (
+        result["environment"]["Python"]
+        == expected_version
+    )
+
+
+def test_python_different_minor_version_rejected(
+    setup_evaluation,
+):
+    manifest, _ = setup_evaluation
+
+    manifest["environment"]["Python"] = (
+        f"{sys.version_info.major}."
+        f"{sys.version_info.minor + 1}"
+    )
+
+    write_json(
+        evaluation.CANDIDATE_PATH,
+        manifest,
+    )
+
+    with pytest.raises(
+        RuntimeError,
+        match="Environment mismatch: Python",
+    ):
+        evaluation.verify_candidate()
+
+
+@pytest.mark.parametrize(
+    "library",
+    [
+        "scikit-learn",
+        "numpy",
+        "pandas",
+        "joblib",
+    ],
+)
+def test_dependency_version_mismatch_rejected(
+    setup_evaluation, library
+):
+    manifest, _ = setup_evaluation
+
+    manifest["environment"][library] = (
+        "0.0.0-invalid"
+    )
+
+    write_json(
+        evaluation.CANDIDATE_PATH,
+        manifest,
+    )
+
+    with pytest.raises(
+        RuntimeError,
+        match=f"Environment mismatch: {library}",
+    ):
+        evaluation.verify_candidate()
+
+
+def test_configuration_lock_accepts_equivalent_newlines(
+    setup_evaluation,
+):
+    _, lock = setup_evaluation
+
+    write_json(
+        evaluation.LOCK_PATH,
+        lock,
+    )
+
+    candidate_data = (
+        evaluation.CANDIDATE_PATH.read_bytes()
+    )
+
+    normalized_data = candidate_data.replace(
+        b"\r\n",
+        b"\n",
+    )
+
+    evaluation.CANDIDATE_PATH.write_bytes(
+        normalized_data.replace(
+            b"\n",
+            b"\r\n",
+        )
+    )
+
+    result = evaluation.verify_lock()
+
+    assert (
+        result["candidate_sha256"]
+        == lock["candidate_sha256"]
+    )
+
+    assert not evaluation.STARTED_PATH.exists()
+
+    assert not evaluation.RESULT_PATH.exists()
