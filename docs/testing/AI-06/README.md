@@ -494,3 +494,128 @@ POST /chat, guardrail aktual, routing backend,
 dan acceptance testing masih diperlukan.
 
 Status AI-06: In Progress.
+
+## 18. Checkpoint Integrasi Routing dan Endpoint — Ulya
+
+Bagian ini melengkapi laporan awal Meiza pada bagian 1–17 (10 Desember 2026). Status dan hasil pada bagian sebelumnya merupakan bukti historis checkpoint tersebut, bukan hasil pengujian terbaru. Status AI-06 secara keseluruhan tetap **In Progress**.
+
+### 18.1. Informasi checkpoint
+
+| Parameter | Keterangan |
+| --- | --- |
+| AI Engineer | Ulya Sara |
+| Collaborator | Meiza Zafira Angraini |
+| Tanggal pengujian | 11 Desember 2026 |
+| Branch | `ai/AI-06-chat-routing` |
+| Base setelah rebase | `bc240cd` (PR #46) |
+| Implementation commit | `ef4596b` |
+| Checkpoint sebelum rebase | `96e6e1a` |
+| Environment | Windows, Python 3.11.9, pytest 9.2.0 |
+
+### 18.2. Implementation scope
+
+| File (relatif terhadap `ai-service/`) | Fungsi |
+| --- | --- |
+| `app/schemas/chat.py` | Validasi request dan response chatbot |
+| `app/services/stock_service.py` | Validasi snapshot dan jawaban stok deterministik |
+| `app/services/sales_service.py` | Resolusi tanggal WIB dan jawaban omzet deterministik |
+| `app/services/static_response_service.py` | Respons keluhan dan OOS |
+| `app/services/chat_service.py` | Orkestrasi Classification Service, routing stok, omzet, SOP, keluhan, OOS |
+| `app/routers/chat.py` | Endpoint POST /chat dan pemetaan error sementara |
+| `app/services/chat_runtime.py` | Dependency injection dan lifecycle HTTP client backend |
+| `app/main.py` | Registrasi router dan lifecycle chatbot dengan E13 yang telah tersedia |
+
+Classification Service dan SOP Connector milik Meiza dipertahankan. Keputusan penolakan OOS tetap berasal dari guardrail, bukan dari template respons Ulya atau kelas kelima pada classifier.
+
+### 18.3. Kontrak HTTP yang diimplementasikan
+
+- `POST /chat` menggunakan shared Bearer authentication (`AI_SERVICE_TOKEN`).
+- Request: `text` (1–2000 karakter setelah trim) dan `user_role` (`owner`).
+- Response: `intent`, `confidence`, `answer`, `source`, `fallback`.
+- Confidence classifier diteruskan ke guardrail sebelum pembulatan pada response.
+- Katalog stok diambil maksimal sekali per request dan digunakan kembali untuk jawaban stok. Katalog kosong dibedakan dari katalog unavailable.
+- Stok dan omzet tidak menggunakan LLM. SOP didelegasikan kepada SOP Connector; keluhan dan OOS menggunakan template statis.
+- Keluhan tidak mengklaim bahwa penyimpanan ke database telah berhasil. Penyimpanan chat log merupakan tanggung jawab backend.
+
+| Kondisi | Status HTTP | Perilaku |
+| --- | --- | --- |
+| Routing berhasil atau penolakan eksplisit guardrail | 200 | `ChatResponse` |
+| Token request hilang/tidak valid | 401 | Shared authentication |
+| Request tidak valid, termasuk role selain owner | 422 | Validasi request |
+| Konfigurasi autentikasi server tidak tersedia | 503 | Shared authentication |
+| Stock/sales service unavailable | 503 | `detail.code = BACKEND_UNAVAILABLE` (sementara) |
+| Chat runtime belum tersedia atau guardrail tidak dapat memutuskan | 503 | `detail.code = CHAT_UNAVAILABLE` (sementara) |
+| Internal error tidak terduga | 500 | Error default FastAPI; detail internal tidak dikembalikan dalam pengujian |
+
+Pemetaan C4 di atas masih bersifat sementara; bentuk error FastAPI untuk autentikasi/validasi tidak diseragamkan menjadi envelope C4. Spesifikasi OpenAPI dihasilkan dari aplikasi, bukan pengganti kesepakatan API dengan Full Stack. C2 (lokasi guardrail), C3 (confidence pada keluhan/OOS), dan C4 (error backend) masih perlu dikonfirmasi. Implementasi C3 saat ini mempertahankan confidence classifier untuk keluhan/OOS.
+
+### 18.4. Automated testing
+
+| Test suite | Passed |
+| --- | ---: |
+| `tests/test_chat_schema.py` | 84 |
+| `tests/test_stock_service.py` | 50 |
+| `tests/test_sales_service.py` | 79 |
+| `tests/test_static_response_service.py` | 28 |
+| `tests/test_chat_service.py` | 28 |
+| `tests/test_chat_endpoint.py` | 27 |
+| `tests/test_chat_runtime.py` | 17 |
+| `tests/test_chat_integration.py` | 9 |
+| Total tambahan Ulya | 322 |
+| Tambahan Meiza (Classification 40 + SOP 22) | 62 |
+| Baseline AI Service | 111 |
+| Full regression | 495 |
+
+Jalankan dari direktori `ai-service/` dengan virtual environment aktif:
+
+```powershell
+python -m pytest tests -q
+```
+
+Hasil lokal sebelum rebase:
+
+```text
+495 passed, 1 warning in 11.95s
+```
+
+Focused E13 integration: 9 passed, 1 warning in 3.42s. Combined focused testing (6 test suites Classification, SOP, Chat Service, Endpoint, Runtime, Integration): 143 passed, 1 warning in 4.32s.
+
+Hasil lokal setelah rebase:
+
+```text
+495 passed, 1 warning in 14.02s
+```
+
+Tidak ada failed tests. Warning berasal dari deprecation OpenTelemetry pada dependency FastAPI. Durasi suite bukan ukuran latency request produksi.
+
+### 18.5. Integritas model dan perubahan Git
+
+SHA-256 aktual `models/intent_e13.joblib` setelah rebase:
+
+```text
+7D172D7ACD1A9554B717CB5D9B381BD1E54B3C0D4E3ED554B095B8EB2E27B5DF
+```
+
+Fingerprint MATCH dengan artefak resmi AI-04. Tidak ada retraining atau perubahan artefak dalam checkpoint ini. Rebase ke `bc240cd` berhasil tanpa konflik; `git range-diff` menunjukkan keempat patch tetap setara. Perbandingan dengan upstream pada checkpoint: 4 ahead, 0 behind; working tree clean.
+
+### 18.6. Integration readiness dan batasan
+
+| Komponen | Status pada checkpoint |
+| --- | --- |
+| Routing, schema, endpoint, authentication dan lifecycle | Implemented; automated tests PASS |
+| Integrasi E13 aktual melalui HTTP TestClient | PASS (smoke/integration cases) |
+| Combined local testing Ulya + Meiza | PASS, dijalankan oleh Ulya |
+| Guardrail final AI-09 | PENDING; keputusan simulasi digunakan dalam tests |
+| SOP AI-07 | Draf SOP v0 tersedia melalui PR #46; RAG provider aktual belum terintegrasi |
+| Failover AI-08 melalui pipeline SOP | PENDING |
+| Backend Full Stack dan penyimpanan chat logs aktual | PENDING; mock backend digunakan |
+| C2, C3, C4 | PENDING confirmation |
+| Budget generation 20 detik dan latency aktual | Belum diverifikasi |
+| Independent review Meiza dan Full Stack | PENDING |
+| Deployment, AI-11 dan acceptance PRD | PENDING |
+
+Runtime secara sengaja tidak mengaktifkan Chat Service tanpa dependency guardrail aktual dan konfigurasi backend valid. Tanpa guardrail, endpoint dengan token valid dan request valid mengembalikan HTTP 503. RAG provider opsional memakai respons informasi belum tersedia dari SOP Connector. Tidak ada accept-all guardrail atau mock provider yang digunakan sebagai default produksi.
+
+### 18.7. Kesimpulan checkpoint
+
+Implementasi routing chatbot Ulya telah terintegrasi secara lokal dengan Classification Service dan SOP Connector Meiza. Full regression 495/495 dan combined focused testing 143/143 lulus pada lingkungan pengujian yang dijelaskan di atas. Hasil ini mendukung review Draft PR, bukan klaim kelulusan acceptance atau kesiapan produksi. Status AI-06 tetap In Progress sampai dependency aktual, kontrak, dan pengujian bersama selesai.
