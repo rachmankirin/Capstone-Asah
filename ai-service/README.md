@@ -1214,11 +1214,33 @@ telah terdeteksi.
 SHA-256 digunakan untuk memastikan konsistensi dataset
 selama pengembangan model.
 
-| Dataset | SHA-256 |
+| Dataset | SHA-256 (Normalized LF) |
 | --- | --- |
-| Training | `277f5413e78dfae319c65d2d584f47ed53aae09668dcb1f8bb05dfd59b675d8c` |
-| Validation | `0ca37fba6cb36feb658a9c926b7ad17e987df993024bc93f3775d0fe011f0601` |
-| Testing | `bd54994d70194c99f02e172f776e233c1b4b3568f69951029ab8f0d1131dff42` |
+| Training | `8943dd1ca2c56e5fe1fc2921f0c003b39be0b844a2b7d88701f0adee79b1b006` |
+| Validation | `19169d6d29f96f33f5ae1f25105f4a44ac1f8a6a90b7d36198dbd38b26d3dbbb` |
+| Testing | `bdecc940e0e1fb6296dd9e023906e6afb2831e34242cfdbac75acb677fa0fb90` |
+
+Fingerprint dataset dihitung menggunakan SHA-256 setelah
+normalisasi line ending CRLF menjadi LF.
+
+Normalisasi dilakukan terhadap byte yang digunakan untuk
+perhitungan hash, tanpa mengubah file dataset sumber.
+
+Pendekatan ini memastikan fingerprint tetap konsisten
+antara file dengan format newline Windows (CRLF) dan
+Linux/macOS (LF).
+
+Berdasarkan verifikasi pada 10 Desember 2026:
+
+- Dataset integrity verification: 15/15 PASS.
+- Normalized LF and CRLF fingerprint verification: PASS.
+- Dataset lokal identik dengan dataset pada repository
+  setelah normalisasi newline.
+- Dataset sumber dan pembagian train, validation, serta
+  test tidak mengalami perubahan.
+
+Pembaruan fingerprint dilakukan berdasarkan hasil review
+PR #41 untuk meningkatkan reproduksibilitas lintas platform.
 
 #### Exploratory Data Analysis
 
@@ -1546,6 +1568,26 @@ Pengembangan model didokumentasikan dalam notebook:
 | `notebooks/05_sentiment_preprocessing.ipynb` | Preprocessing dan feature extraction |
 | `notebooks/06_sentiment_model_training.ipynb` | Model experiments, tuning, final evaluation, export, dan verification |
 
+#### Limited Final Test Set
+
+Final testing dilakukan menggunakan 48 sampel dengan
+distribusi seimbang, yaitu 24 ulasan positif dan
+24 ulasan negatif.
+
+Dengan ukuran testing set tersebut, satu perubahan
+prediksi benar atau salah dapat mengubah accuracy
+sebesar sekitar 2.08 percentage points.
+
+Nilai final test Macro-F1 sebesar 87.48% merupakan
+estimasi performa berdasarkan dataset evaluasi yang
+relatif terbatas dan belum dapat dianggap sebagai
+representasi menyeluruh terhadap seluruh variasi
+ulasan pelanggan pada kondisi operasional aktual.
+
+Evaluasi menggunakan dataset independen yang lebih
+besar dan representatif direkomendasikan untuk
+pengembangan model selanjutnya.
+
 #### Model Export and Integration
 
 Model final diekspor dalam bentuk scikit-learn Pipeline
@@ -1569,7 +1611,28 @@ Ukuran model adalah 67,610 bytes atau sekitar 66.03 KiB.
 | Artifact | SHA-256 |
 | --- | --- |
 | `sentiment_model.joblib` | `41bf560c13aec6f4c2188207f60bb93f9f4fa83d2d1ea6abe28c48febe15be3d` |
-| `sentiment_config_lock.json` | `9b6037f2982c0640e4063ae5175ca9f21ec52ac7c1a3d5360326286f544224a6` |
+| `sentiment_config_lock.json` (Normalized LF) | `7a0dda481bc3450d39f4c266679ba760ea46717d1e14404c680f8bd8e12bf5d8` |
+
+SHA-256 artefak Joblib dihitung dari byte asli karena
+merupakan file biner.
+
+SHA-256 configuration lock dihitung setelah normalisasi
+line ending CRLF menjadi LF untuk memastikan konsistensi
+fingerprint lintas platform.
+
+Pembaruan configuration lock pada 10 Desember 2026 hanya
+mengubah fingerprint dataset terkait normalisasi newline.
+
+Hyperparameter, konfigurasi eksperimen T09, hasil evaluasi,
+dan artefak model tetap dipertahankan.
+
+Tidak dilakukan training ulang, tuning ulang, maupun
+evaluasi ulang final test set dalam revisi fingerprint ini.
+
+Cached output notebook yang terdampak perubahan
+fingerprint dihapus untuk menghindari ketidaksesuaian
+antara source code terbaru dan output sebelumnya.
+Output evaluasi lain yang tidak terdampak dipertahankan.
 
 ##### Model Development Environment
 
@@ -1665,9 +1728,12 @@ ditangani pada tahap Sentiment API Integration.
 
 ##### Keputusan Kontrak C5
 
-Berdasarkan koordinasi AI dan Full Stack pada
-10 Desember 2026, analisis sentimen menggunakan
-alur sinkron.
+Berdasarkan koordinasi antara Ulya (AI Engineer)
+dan Fawwaz (Full Stack) pada 10 Desember 2026,
+analisis sentimen disepakati menggunakan alur sinkron.
+
+Keputusan ini juga telah dikoordinasikan dengan Meiza
+sebagai penanggung jawab integrasi endpoint sentimen.
 
 | Komponen | Keputusan |
 | --- | --- |
@@ -2713,7 +2779,6 @@ final testing set, atau final OOS testing pada AI-05.
 - Model klasifikasi intent E13 telah diintegrasikan pada endpoint `/predict-intent` melalui AI-05. Integrasi classifier ke alur chatbot `/chat` belum dilakukan.
 - Endpoint chatbot sesuai kontrak API belum tersedia.
 - Konektivitas Ollama dari AI service online belum diuji.
-
 - Classifier E13 telah menyelesaikan configuration lock dan final intent testing pada AI-04. Keterbatasan hasil evaluasi resmi tetap dipertahankan.
 - Recall keluhan sebesar 100% diperoleh dari 35 sampel validation.
 - Pemilihan E13 berdasarkan validation dan penambahan topik keluhan dari error analysis validation menyebabkan hasil evaluasi berpotensi optimistis.

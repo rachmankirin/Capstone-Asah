@@ -453,7 +453,7 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 - `text` wajib, di-trim, 1–2000 karakter setelah trim; kosong → `422`.
 - `label`: `positif` | `negatif`; label `netral` belum ada karena enum database baru dua nilai.
 
-- **Keputusan C5 (disepakati AI dan FS, 10 Desember 2026):** analisis sentimen menggunakan alur sinkron.
+- **Keputusan C5 (disepakati Ulya dan Fawwaz, 10 Desember 2026):** analisis sentimen menggunakan alur sinkron.
 - Backend menyimpan review ke tabel `reviews` terlebih dahulu, kemudian memanggil `POST /analyze-sentiment` dan menunggu hasil analisis.
 - Jika analisis berhasil, backend memperbarui `sentiment` dan `confidence` pada review yang telah disimpan.
 - Jika analisis gagal, review tetap tersimpan dengan `sentiment = null` dan `confidence = null`. Respons backend menyertakan informasi `analisis_gagal`.
@@ -559,7 +559,7 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 | C2 | Guardrail di `/predict-intent` | **Usulan AI, 9 Des 2026:** implementasi AI-05 saat ini bersifat classifier-only dengan empat label intent dan confidence. Guardrail `out_of_scope` diusulkan tetap pada `/chat` dan dikembangkan pada AI-09. Keputusan belum final, menunggu konfirmasi FS (Fawwaz dan Raditya). | Ulya | sebelum AI-05 (pending review) |
 | C3 | `confidence` untuk jawaban non-model | Apakah disimpan untuk semua respons atau `null` untuk `out_of_scope`/`keluhan` | Ulya + Fawwaz | sebelum FS-10 |
 | C4 | Respons `/chat` saat endpoint internal gagal | Bentuk respons dan kode error belum ditetapkan; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |
-| C5 | Sinkron/asinkron sentimen | **Disepakati AI dan FS, 10 Des:** alur sinkron; backend menyimpan review terlebih dahulu, lalu memanggil `/analyze-sentiment` dan memperbarui `sentiment` serta `confidence` pada review yang sama. Jika analisis gagal, review tetap tersimpan dengan nilai sentimen dan confidence `null`, disertai `analisis_gagal`. Frontend menampilkan pesan gagal memuat. | Ulya + Fawwaz | selesai |
+| C5 | Sinkron/asinkron sentimen | **Disepakati Ulya (AI) dan Fawwaz (FS), 10 Des 2026:** alur sinkron; backend menyimpan review terlebih dahulu, lalu memanggil `/analyze-sentiment` dan memperbarui `sentiment` serta `confidence` pada review yang sama. Jika analisis gagal, review tetap tersimpan dengan nilai sentimen dan confidence `null`, disertai `analisis_gagal`. Frontend menampilkan pesan gagal memuat. | Ulya + Fawwaz | selesai |
 | C6 | Bentuk `/health` dan status HTTP | Usulan `{status, gemini, slm, model, version}` dengan `200` | Ulya | sebelum AI-08 |
 | C7 | Review DS untuk `chat_logs` dan `reviews` | Disepakati DS dilibatkan; jadwal dan daftar field yang wajib belum ditetapkan | Ketua + DS | sebelum DS-04 |
 
