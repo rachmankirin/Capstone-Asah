@@ -1663,8 +1663,74 @@ Validasi request, autentikasi, error handling,
 model lifecycle, automated API testing, dan OpenAPI
 ditangani pada tahap Sentiment API Integration.
 
-Mekanisme sinkron/asinkron dan retry analisis sentimen
-mengikuti keputusan kontrak C5 bersama tim Full Stack.
+##### Keputusan Kontrak C5
+
+Berdasarkan koordinasi AI dan Full Stack pada
+10 Desember 2026, analisis sentimen menggunakan
+alur sinkron.
+
+| Komponen | Keputusan |
+| --- | --- |
+| Mekanisme analisis | Sinkron |
+| Penyimpanan review | Sebelum analisis sentimen |
+| Endpoint AI Service | POST /analyze-sentiment |
+| Analisis berhasil | Update sentiment dan confidence pada review yang sama |
+| Analisis gagal | Review tetap tersimpan |
+| Sentiment saat gagal | null |
+| Confidence saat gagal | null |
+| Informasi kegagalan | analisis_gagal |
+| Tampilan frontend saat gagal | Gagal memuat |
+
+Alur integrasi sentiment analysis:
+
+```text
+Pengguna mengirim review
+          |
+          v
+Backend menyimpan review
+          |
+          v
+POST /analyze-sentiment
+          |
+     Menunggu hasil
+       /        \
+  Berhasil      Gagal
+      |            |
+      v            v
+Update label    Review tetap
+dan confidence  tersimpan
+      |            |
+      v            v
+Tampilkan       Tampilkan
+hasil sentimen  pesan gagal memuat
+```
+
+Model sentiment analysis bertanggung jawab menghasilkan
+label positif atau negatif beserta confidence.
+
+Penyimpanan dan pembaruan data review merupakan
+tanggung jawab backend. AI Service tidak mengakses
+database reviews secara langsung.
+
+Implementasi backend saat ini belum menyediakan
+retry otomatis atau analisis ulang terhadap review
+yang sama.
+
+Pengiriman ulang melalui POST /reviews dapat membuat
+review baru, sehingga tidak dianggap sebagai retry
+analisis terhadap review sebelumnya.
+
+Mekanisme retry khusus berada di luar lingkup
+implementasi saat ini.
+
+Keputusan C5 telah disepakati, tetapi implementasi
+endpoint sentiment analysis, integrasi dengan backend,
+dan pengujian end-to-end masih perlu diselesaikan.
+
+Referensi kontrak:
+
+- [System Design](../docs/system-design.md)
+- [Open Questions](../docs/open-questions.md)
 
 ##### Export Verification
 

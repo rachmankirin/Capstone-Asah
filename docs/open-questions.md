@@ -180,7 +180,7 @@ Rincian lengkap ada di `docs/system-design.md` § Kontrak API, tabel "Butir kont
 | C2 | Guardrail di `/predict-intent` | Tampilkan hasil OOS di endpoint ini vs hanya di `/chat` | Ulya | sebelum AI-05 |
 | C3 | `confidence` jawaban non-model | Simpan confidence intent untuk semua respons vs `null` untuk OOS/keluhan | Ulya + Fawwaz | sebelum FS-10 |
 | C4 | Respons `/chat` saat data backend gagal | Error terstruktur; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |
-| C5 | Sinkron/asinkron sentimen | Simpan review dulu lalu panggil AI; cara update `sentiment` | Ulya + Fawwaz | sebelum AI-10 |
+| C5 | Sinkron/asinkron sentimen | **Disepakati AI dan FS, 10 Des:** analisis sentimen sinkron; backend menyimpan review terlebih dahulu, memanggil `/analyze-sentiment`, lalu memperbarui `sentiment` dan `confidence` pada review yang sama. Jika analisis gagal, review tetap tersimpan dengan nilai sentimen dan confidence `null`, disertai `analisis_gagal`; frontend menampilkan pesan gagal memuat. | Ulya + Fawwaz | selesai |
 | C6 | Bentuk `/health` | `{status, gemini, slm, model, version}` dengan HTTP 200 | Ulya | sebelum AI-08 |
 | C7 | Review DS untuk `chat_logs` dan `reviews` | Libatkan DS sejak H-01 vs cukup FS + AI | Ketua + DS | sebelum DS-04 |
 
