@@ -4073,6 +4073,263 @@ Detail pengujian, evaluasi model, independent review,
 error analysis, dan keterbatasan tersedia pada
 QA Report AI-10.
 
+## AI-06: Chatbot Routing dan Endpoint Chat
+
+Tanggal checkpoint implementasi dan pengujian: 11 Desember 2026.
+
+Status: **In Progress - ready for draft review**.
+
+AI-06 mengintegrasikan classifier E13, Classification Service,
+SOP Connector, dynamic product context, dan routing chatbot
+Madani Fried Chicken melalui endpoint `POST /chat`.
+
+Implementasi dikerjakan bersama oleh Ulya Sara dan
+Meiza Zafira Angraini.
+
+### Pembagian Pekerjaan
+
+| Komponen | PIC |
+| --- | --- |
+| Classification Service dan integrasi E13 | Meiza |
+| Guardrail dependency interface dan keputusan OOS | Meiza |
+| SOP Connector | Meiza |
+| Chat request dan response schema | Ulya |
+| Stock dan revenue routing | Ulya |
+| Complaint dan OOS response template | Ulya |
+| Chat Service orchestration | Ulya |
+| Endpoint POST /chat dan authentication | Ulya |
+| Chat Runtime dan backend client lifecycle | Ulya |
+| Final routing integration | Ulya dan Meiza |
+
+### Struktur Implementasi
+
+| File | Fungsi |
+| --- | --- |
+| `app/schemas/chat.py` | Validasi request dan response |
+| `app/services/classification_service.py` | Integrasi E13 dan guardrail |
+| `app/services/sop_service.py` | Penghubung ke RAG provider |
+| `app/services/stock_service.py` | Routing stok deterministik |
+| `app/services/sales_service.py` | Routing omzet deterministik |
+| `app/services/static_response_service.py` | Respons keluhan dan OOS |
+| `app/services/chat_service.py` | Orkestrasi routing chatbot |
+| `app/services/chat_runtime.py` | Dependency wiring dan HTTP client lifecycle |
+| `app/routers/chat.py` | Endpoint HTTP dan error handling |
+| `app/main.py` | Registrasi router dan application lifespan |
+
+### Endpoint Specification
+
+| Parameter | Ketentuan |
+| --- | --- |
+| Method | POST |
+| Path | `/chat` |
+| Authentication | HTTP Bearer |
+| Service token | `AI_SERVICE_TOKEN` |
+| Content-Type | application/json |
+| User role | owner |
+| Text length | 1-2000 karakter setelah trim |
+
+Contoh request:
+
+```json
+{
+  "text": "Paha atas di freezer sisa berapa?",
+  "user_role": "owner"
+}
+```
+
+Contoh response menggunakan data simulasi:
+
+```json
+{
+  "intent": "cek_stok_potongan",
+  "confidence": 0.9801,
+  "answer": "Paha Atas di freezer tersisa 12 potong.",
+  "source": "database",
+  "fallback": false
+}
+```
+
+### Routing Behavior
+
+| Routing intent | Source | Fallback |
+| --- | --- | --- |
+| cek_stok_potongan | database | false |
+| cek_omzet | database | false |
+| tanya_sop | rag | false |
+| tanya_sop dengan generation fallback | fallback | true |
+| keluhan | keluhan | false |
+| out_of_scope | out_of_scope | false |
+
+Ketentuan routing:
+
+- Model E13 digunakan tanpa retraining.
+- Classifier dan guardrail dievaluasi satu kali per request.
+- Confidence diteruskan ke guardrail sebelum pembulatan.
+- Stock snapshot diambil maksimal sekali per request.
+- Katalog kosong dibedakan dari katalog unavailable.
+- Jawaban stok dan omzet tidak menggunakan LLM.
+- Omzet menggunakan tanggal bisnis Asia/Jakarta.
+- Permintaan omzet di luar cakupan periode yang didukung
+  tidak menghasilkan angka yang dibuat-buat.
+- Penolakan OOS berasal dari keputusan guardrail, bukan
+  kelas kelima pada classifier E13.
+- Keluhan menggunakan respons statis. Penyimpanan chat log
+  merupakan tanggung jawab backend.
+- Kegagalan backend tidak otomatis dianggap sebagai OOS.
+
+### Backend Configuration dan Lifecycle
+
+| Environment variable | Fungsi |
+| --- | --- |
+| `BACKEND_URL` | Base URL backend |
+| `INTERNAL_SERVICE_TOKEN` | Autentikasi AI ke backend |
+| `AI_SERVICE_TOKEN` | Autentikasi backend ke AI |
+| `INTERNAL_REQUEST_TIMEOUT_MS` | Timeout HTTP internal, default 2000 ms |
+
+Timeout konfigurasi internal dibatasi pada rentang
+1-2000 ms. Stock Service dan Sales Service menggunakan
+application-level deadline 2 detik per internal request
+tanpa retry.
+
+Model E13 dimuat melalui FastAPI lifespan.
+Shared asynchronous HTTP client digunakan kembali
+selama runtime aktif dan ditutup saat shutdown.
+
+Chat runtime tidak diaktifkan apabila guardrail belum
+tersedia atau konfigurasi backend tidak valid.
+
+Tidak ada guardrail accept-all maupun mock provider
+yang digunakan sebagai default production.
+
+### Authentication dan Error Handling
+
+Endpoint menggunakan shared authentication AI-05.
+
+| HTTP status | Kondisi |
+| --- | --- |
+| 200 | Routing berhasil atau penolakan eksplisit guardrail |
+| 401 | Service token request hilang atau tidak valid |
+| 422 | Request gagal validasi |
+| 503 | Autentikasi server atau chat runtime unavailable |
+| 503 | Backend atau keputusan guardrail unavailable |
+| 500 | Internal error tidak terduga |
+
+Pemetaan error sementara untuk kegagalan backend:
+
+```json
+{
+  "detail": {
+    "code": "BACKEND_UNAVAILABLE",
+    "message": "Data backend belum tersedia. Silakan coba lagi."
+  }
+}
+```
+
+Chat runtime yang belum tersedia menggunakan kode
+`CHAT_UNAVAILABLE`.
+
+HTTP 500 merupakan error default FastAPI dan belum
+dideklarasikan secara eksplisit pada OpenAPI checkpoint ini.
+
+Pemetaan C4 masih bersifat sementara dan memerlukan
+konfirmasi Full Stack. Bentuk error authentication dan
+validation mengikuti implementasi FastAPI yang tersedia.
+
+C2 dan C3 juga masih menunggu konfirmasi.
+Confidence classifier saat ini dipertahankan untuk
+respons keluhan dan out_of_scope.
+
+### Automated Testing
+
+Jalankan dari direktori `ai-service/` dengan virtual
+environment aktif:
+
+```powershell
+python -m pytest tests -q
+```
+
+Hasil pengujian lokal:
+
+| Test suite | Passed |
+| --- | ---: |
+| Existing AI Service | 111 |
+| Classification Integration | 40 |
+| SOP Integration | 22 |
+| Chat Schema | 84 |
+| Stock Service | 50 |
+| Sales Service | 79 |
+| Static Response Service | 28 |
+| Chat Service | 28 |
+| Chat Endpoint | 27 |
+| Chat Runtime | 17 |
+| Chat Integration | 9 |
+| Total | 495 |
+
+Regression testing setelah rebase:
+
+```text
+495 passed, 1 warning in 14.02s
+```
+
+Regression testing setelah pembaruan OpenAPI dan QA:
+
+```text
+495 passed, 1 warning in 13.44s
+```
+
+Combined focused testing menghasilkan 143 passed.
+Focused integration testing dengan model E13 aktual
+menghasilkan 9 passed.
+
+Pengujian menggunakan model E13 aktual pada smoke
+integration cases, HTTP TestClient, simulated guardrail,
+mock backend, dan simulated RAG provider.
+
+Warning berasal dari deprecation OpenTelemetry pada
+dependency FastAPI.
+
+Durasi automated test suite bukan ukuran latency
+request chatbot production.
+
+### OpenAPI dan Dokumentasi QA
+
+Spesifikasi OpenAPI dihasilkan langsung dari
+`app.openapi()` dan telah lolos consistency verification.
+
+- [OpenAPI AI Service](../docs/openapi-ai-service.json)
+- [QA Report AI-06](../docs/testing/AI-06/README.md)
+- [System Design](../docs/system-design.md)
+- [Open Questions](../docs/open-questions.md)
+
+### Status Integrasi dan Batasan
+
+Implementasi routing, schema, endpoint, authentication,
+dan lifecycle telah tersedia dan lulus automated testing.
+
+Namun, AI-06 belum dinyatakan selesai secara keseluruhan.
+
+Pekerjaan yang masih diperlukan:
+
+- Integrasi guardrail aktual AI-09.
+- Integrasi RAG provider aktual AI-07.
+- Integrasi generation failover AI-08.
+- Konfirmasi keputusan C2, C3, dan C4 bersama Full Stack.
+- Verifikasi budget generation 20 detik.
+- Verifikasi latency jalur database di bawah 5 detik.
+- Pengujian endpoint internal backend aktual.
+- Verifikasi penyimpanan chat logs melalui backend.
+- Independent review dan acceptance testing.
+
+Dokumen SOP v0 telah tersedia melalui PR #46,
+tetapi belum diintegrasikan ke RAG provider aktual.
+
+Endpoint `/chat` dengan request dan token valid masih
+mengembalikan HTTP 503 apabila guardrail aktual belum
+dihubungkan ke application runtime.
+
+Status checkpoint ini mendukung Draft Pull Request
+untuk review, bukan klaim kesiapan production.
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.
@@ -4093,8 +4350,8 @@ QA Report AI-10.
   tanpa akselerasi GPU belum dilakukan.
 - Perbandingan terkontrol antar kandidat SLM belum dilakukan.
 - Model embedding belum dievaluasi menggunakan SOP asli.
-- Model klasifikasi intent E13 telah diintegrasikan pada endpoint `/predict-intent` melalui AI-05. Integrasi classifier ke alur chatbot `/chat` belum dilakukan.
-- Endpoint chatbot sesuai kontrak API belum tersedia.
+- Model E13 telah diintegrasikan melalui `/predict-intent` pada AI-05 dan pipeline `/chat` pada AI-06. Integrasi guardrail aktual masih diperlukan.
+- Endpoint `/chat` telah tersedia dan lulus automated testing. Finalisasi kontrak, dependency aktual, dan acceptance testing masih diperlukan.
 - Konektivitas Ollama dari AI service online belum diuji.
 - Classifier E13 telah menyelesaikan configuration lock dan final intent testing pada AI-04. Keterbatasan hasil evaluasi resmi tetap dipertahankan.
 - Recall keluhan sebesar 100% diperoleh dari 35 sampel validation.
@@ -4116,8 +4373,8 @@ QA Report AI-10.
 - Final OOS testing belum dilakukan.
 - Shared Backend Client dan Dynamic Product Context baru diverifikasi melalui unit testing dan mock HTTP testing.
 - Mapping sinonim produk masih terbatas pada contoh dokumentasi.
-- HTTP timeout backend belum merupakan pembatas total waktu request.
-- Validasi environment, lifecycle client, pemetaan error, dan integrasi backend aktual dilanjutkan pada AI-06.
+- Stock dan Sales Service telah menggunakan application-level deadline 2 detik per internal request tanpa retry. Latency keseluruhan chatbot belum diverifikasi.
+- Validasi environment, lifecycle client, dan pemetaan error sementara telah diimplementasikan pada AI-06. Integrasi backend aktual dan finalisasi C4 masih diperlukan.
 - Kegagalan akses backend harus dibedakan dari produk tidak terdaftar dan pesan out-of-scope.
 - Reproduksi notebook telah berhasil, tetapi belum diuji pada environment deployment yang bersih.
 - Configuration lock dan final intent testing telah selesai tanpa tuning ulang berdasarkan hasil testing.
