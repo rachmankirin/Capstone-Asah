@@ -1,0 +1,212 @@
+"""AI-06 composition tests: real service interfaces, simulated dependencies."""
+
+import asyncio
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock
+
+import httpx
+import pytest
+
+from app.schemas.chat import ChatRequest
+from app.services.backend_client import create_backend_client
+from app.services.chat_service import ChatRoutingUnavailable, ChatService
+from app.services.classification_service import ClassificationService
+from app.services.sales_service import SalesDataUnavailable, PERIOD_UNSUPPORTED
+from app.services.sop_service import SopResult, SopService, SOP_UNAVAILABLE_ANSWER
+from app.services.static_response_service import COMPLAINT_ANSWER, OUT_OF_SCOPE_ANSWER
+from app.services.stock_service import StockDataUnavailable
+
+
+@pytest.fixture
+def stock_payload():
+    return {"success": True, "data": {
+        "as_of": "2026-12-10T03:00:00Z", "business_date": "2026-12-10",
+        "items": [{
+            "product_id": "a", "product_name": "Paha Atas", "kategori": "potongan_ayam",
+            "location": "freezer", "qty": 12, "unit": "potong", "min_stock": None,
+            "is_below_min": False, "track_stock": True,
+        }], "paket_availability": [],
+    }}
+
+
+async def run_chat(payload, text, predicted, *, accepted=True, confidence=0.980123,
+                   stock_status=200, sales_status=200, sop_result=None,
+                   sop_error=None, stock_error=None, sales_date=None):
+    calls = []
+
+    def handler(request):
+        assert request.headers["Authorization"] == "Bearer dummy-internal-token"
+        assert request.method == "GET"
+        calls.append(request)
+        if request.url.path == "/api/v1/internal/stock-summary":
+            if stock_error is not None:
+                raise stock_error
+            return httpx.Response(stock_status, json=payload)
+        assert request.url.path == "/api/v1/internal/sales-summary"
+        return httpx.Response(sales_status, json={"success": True, "data": {
+            "business_date": sales_date or request.url.params["date"],
+            "timezone": "Asia/Jakarta", "total_omzet": 1250000, "jumlah_transaksi": 43,
+        }})
+
+    classifier = Mock()
+    classifier.predict.return_value = (predicted, confidence)
+    guardrail = Mock()
+    guardrail.evaluate.return_value = SimpleNamespace(accepted=accepted, reason="simulated_decision")
+    provider = SimpleNamespace(answer=AsyncMock(return_value=sop_result, side_effect=sop_error))
+    async with create_backend_client("https://backend.test", "dummy-internal-token",
+                                     transport=httpx.MockTransport(handler)) as client:
+        service = ChatService(ClassificationService(classifier, guardrail), SopService(provider), client)
+        request = ChatRequest(text=text, user_role="owner")
+        try:
+            result = await service.answer(request)
+        except Exception as exc:
+            result = exc
+    classifier.predict.assert_called_once_with(text.strip())
+    guardrail.evaluate.assert_called_once()
+    assert guardrail.evaluate.call_args.kwargs["confidence"] == confidence
+    return result, calls, guardrail, provider
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Paha atas di freezer sisa berapa?", "Paha Atas di freezer tersisa 12 potong."),
+    ("stok pahas di freezer", "Paha Atas di freezer tersisa 12 potong."),
+    ("stok minyak goreng", "Produk itu belum terdaftar di sistem"),
+])
+def test_stock_routing(stock_payload, text, expected):
+    result, calls, guardrail, provider = asyncio.run(run_chat(stock_payload, text, "cek_stok_potongan"))
+    assert result.intent == "cek_stok_potongan"
+    assert expected in result.answer
+    assert result.source == "database" and result.fallback is False
+    assert result.confidence == 0.9801
+    assert len(calls) == 1
+    assert guardrail.evaluate.call_args.kwargs["product_names"] == ["paha atas"]
+    provider.answer.assert_not_awaited()
+
+
+def test_sales_routing(stock_payload):
+    result, calls, _, provider = asyncio.run(run_chat(stock_payload, "omzet 2024-11-25", "cek_omzet"))
+    assert result.intent == "cek_omzet" and result.source == "database"
+    assert result.fallback is False
+    assert "Rp1.250.000" in result.answer and "43 transaksi" in result.answer
+    assert len(calls) == 2 and calls[1].url.params["date"] == "2024-11-25"
+    provider.answer.assert_not_awaited()
+
+
+def test_unsupported_sales_period(stock_payload):
+    result, calls, _, provider = asyncio.run(run_chat(stock_payload, "omzet minggu ini", "cek_omzet"))
+    assert result.answer == PERIOD_UNSUPPORTED
+    assert result.intent == "cek_omzet" and result.source == "database"
+    assert len(calls) == 1  # catalog only, no sales request
+    provider.answer.assert_not_awaited()
+
+
+@pytest.mark.parametrize("sop,expected,source,fallback", [
+    (SopResult("Gunakan SOP toko.", "rag", False), "Gunakan SOP toko.", "rag", False),
+    (SopResult("Jawaban cadangan.", "fallback", True), "Jawaban cadangan.", "fallback", True),
+    (None, SOP_UNAVAILABLE_ANSWER, "rag", False),
+])
+def test_sop_routing(stock_payload, sop, expected, source, fallback):
+    result, calls, _, provider = asyncio.run(run_chat(stock_payload, "cara cuci alat?", "tanya_sop", sop_result=sop))
+    assert result.intent == "tanya_sop" and result.answer == expected
+    assert result.source == source and result.fallback is fallback
+    provider.answer.assert_awaited_once_with("cara cuci alat?")
+    assert len(calls) == 1
+
+
+def test_complaint_routing(stock_payload):
+    result, calls, _, provider = asyncio.run(run_chat(stock_payload, "stok sering selisih", "keluhan"))
+    assert result.intent == result.source == "keluhan"
+    assert result.answer == COMPLAINT_ANSWER and result.fallback is False
+    assert len(calls) == 1
+    provider.answer.assert_not_awaited()
+
+
+@pytest.mark.parametrize("predicted", ["cek_stok_potongan", "cek_omzet", "tanya_sop", "keluhan"])
+def test_rejected_guardrail_routes_only_to_oos(stock_payload, predicted):
+    result, calls, _, provider = asyncio.run(run_chat(stock_payload, "pertanyaan di luar toko", predicted,
+                                                       accepted=False, confidence=0.38996))
+    assert result.intent == result.source == "out_of_scope"
+    assert result.answer == OUT_OF_SCOPE_ANSWER and result.fallback is False
+    assert result.confidence == 0.39
+    assert len(calls) == 1
+    provider.answer.assert_not_awaited()
+
+
+@pytest.mark.parametrize("stock_status", [200, 503])
+def test_unavailable_guardrail_is_not_oos(stock_payload, stock_status):
+    result, calls, guardrail, provider = asyncio.run(run_chat(stock_payload, "stok produk", "cek_stok_potongan",
+                                                                accepted=None, stock_status=stock_status))
+    assert isinstance(result, ChatRoutingUnavailable)
+    assert guardrail.evaluate.call_args.kwargs["product_names"] == (["paha atas"] if stock_status == 200 else None)
+    assert len(calls) == 1
+    provider.answer.assert_not_awaited()
+
+
+@pytest.mark.parametrize("status", [401, 500, 503])
+def test_accepted_stock_requires_snapshot(stock_payload, status):
+    result, calls, guardrail, provider = asyncio.run(run_chat(stock_payload, "stok paha atas", "cek_stok_potongan",
+                                                                stock_status=status))
+    assert isinstance(result, StockDataUnavailable)
+    assert guardrail.evaluate.call_args.kwargs["product_names"] is None
+    assert len(calls) == 1
+    provider.answer.assert_not_awaited()
+
+
+@pytest.mark.parametrize("predicted,text", [("keluhan", "stok selisih"), ("tanya_sop", "cara bersihkan alat"),
+                                              ("cek_omzet", "omzet 2024-11-25")])
+def test_nonstock_can_proceed_if_guardrail_explicitly_accepts(stock_payload, predicted, text):
+    result, calls, guardrail, _ = asyncio.run(run_chat(stock_payload, text, predicted, stock_status=503))
+    assert result.intent == predicted
+    assert guardrail.evaluate.call_args.kwargs["product_names"] is None
+    assert len(calls) == (2 if predicted == "cek_omzet" else 1)
+
+
+def test_explicit_rejection_with_missing_catalog(stock_payload):
+    result, calls, guardrail, provider = asyncio.run(run_chat(stock_payload, "cuaca?", "keluhan", accepted=False, stock_status=503))
+    assert result.intent == "out_of_scope"
+    assert guardrail.evaluate.call_args.kwargs["product_names"] is None
+    assert len(calls) == 1
+    provider.answer.assert_not_awaited()
+
+
+def test_empty_catalog_is_not_missing(stock_payload):
+    stock_payload["data"]["items"] = []
+    result, calls, guardrail, _ = asyncio.run(run_chat(stock_payload, "stok minyak goreng", "cek_stok_potongan"))
+    assert result.intent == "cek_stok_potongan"
+    assert guardrail.evaluate.call_args.kwargs["product_names"] == []
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("status,wrong_date", [(500, None), (503, None), (200, "2024-11-24")])
+def test_sales_error_not_fabricated(stock_payload, status, wrong_date):
+    result, calls, _, provider = asyncio.run(run_chat(stock_payload, "omzet 2024-11-25", "cek_omzet",
+                                                       sales_status=status, sales_date=wrong_date))
+    assert isinstance(result, SalesDataUnavailable)
+    assert len(calls) == 2
+    provider.answer.assert_not_awaited()
+
+
+def test_sop_error_propagates(stock_payload):
+    result, calls, _, provider = asyncio.run(run_chat(stock_payload, "cara cuci alat", "tanya_sop", sop_error=RuntimeError("provider error")))
+    assert isinstance(result, RuntimeError) and str(result) == "provider error"
+    assert len(calls) == 1
+    provider.answer.assert_awaited_once()
+
+
+def test_cancellation_propagates():
+    async def scenario():
+        entered = asyncio.Event()
+        async def handler(request):
+            entered.set()
+            await asyncio.Event().wait()
+        classifier = Mock()
+        async with create_backend_client("https://backend.test", "dummy-internal-token",
+                                         transport=httpx.MockTransport(handler)) as client:
+            service = ChatService(classifier, SopService(), client)
+            task = asyncio.create_task(service.answer(ChatRequest(text="stok", user_role="owner")))
+            await asyncio.wait_for(entered.wait(), timeout=1)
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+        classifier.classify.assert_not_called()
+    asyncio.run(scenario())
