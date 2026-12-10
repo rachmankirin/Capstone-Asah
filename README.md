@@ -13,7 +13,7 @@ Capstone Project Asah 2026 led by Dicoding supported by GoTo · Tim **A26-CS177*
 
 | Tautan | URL |
 | --- | --- |
-| Aplikasi web (mobile-first) | [TODO] |
+| Aplikasi web (mobile-first) | https://madani-pos-madanipos.vercel.app |
 | Dokumentasi API AI service (Swagger) | [TODO]/docs |
 | Dasbor analisis (Streamlit) | [TODO] |
 | Video demo (10 menit) | [TODO] |
@@ -162,6 +162,8 @@ Aplikasi demo di-deploy di Vercel sebagai **dua project dari satu repo**:
 | --- | --- | --- |
 | `madani-backend` | `backend` | Express 5 dijalankan sebagai Vercel Functions; `backend/api/v1/[...path].ts` menangkap seluruh request `/api/v1/*` dengan `maxDuration` 60 detik |
 | `madani-pos` | `frontend` | React + Vite (SPA); `frontend/vercel.json` mem-proxy `/api/*` ke domain backend agar cookie refresh HttpOnly tetap same-origin |
+
+**URL produksi:** frontend https://madani-pos-madanipos.vercel.app · backend https://madani-backend-madanipos.vercel.app/api/v1
 
 Environment project backend: `NODE_ENV=production`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY`, `CORS_ORIGIN` (domain frontend), `INTERNAL_SERVICE_TOKEN`, dan `INCLUDE_DUMMY_DATA=true` untuk demo. Project frontend hanya membutuhkan `VITE_API_BASE_URL=/api/v1`; tidak ada secret di frontend. AI service belum di-deploy sehingga `AI_SERVICE_URL` dikosongkan dan endpoint chatbot membalas error yang jelas (FS-12).
 
