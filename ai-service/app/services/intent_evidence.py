@@ -147,6 +147,21 @@ def extract_intent_evidence(
         )
     ) or product_match
 
+    stock_matches = [
+        match.group()
+        for match in COMPILED_EVIDENCE["stock"].finditer(
+            normalized_text
+        )
+    ]
+
+    if stock_matches and all(
+        word in {"cukup", "cekap"}
+        for word in stock_matches
+    ):
+        signals["stock"] = bool(
+            strong_ops or signals["location"]
+        )
+
     revenue_matches = [
         match.group()
         for match in COMPILED_EVIDENCE[

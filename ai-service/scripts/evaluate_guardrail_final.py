@@ -124,7 +124,7 @@ def verify_candidate():
 
     require(
         manifest["configuration"].get("candidate_id")
-        == "C2-R3B",
+        == "C2-R4B",
         "Candidate ID mismatch",
     )
 
@@ -300,8 +300,8 @@ def evaluate_final_oos(manifest, lock):
         str(AI_SERVICE_DIR),
     )
 
-    from app.services.domain_rules import (
-        normalize_domain_text,
+    from app.services.intent_service import (
+        preprocess_text,
     )
 
     from app.services.guardrail_service import (
@@ -374,9 +374,12 @@ def evaluate_final_oos(manifest, lock):
         "evaluation_catalog"
     ]["products"]
 
-    texts = dataframe["text"].map(
-        normalize_domain_text
-    ).tolist()
+    raw_texts = dataframe["text"].tolist()
+
+    texts = [
+        preprocess_text(text)
+        for text in raw_texts
+    ]
 
     predictions = model.predict(texts)
     probabilities = model.predict_proba(texts)
@@ -415,7 +418,7 @@ def evaluate_final_oos(manifest, lock):
 
     records = []
 
-    for index, text in enumerate(texts):
+    for index, text in enumerate(raw_texts):
         predicted_intent = str(
             predictions[index]
         )
@@ -540,6 +543,13 @@ def main():
         return
 
     lock = verify_lock()
+
+    require(
+        manifest["protocol"].get(
+            "evaluation_protocol_agreed"
+        ) is True,
+        "Evaluation protocol agreement is missing",
+    )
 
     register_execution(lock)
 

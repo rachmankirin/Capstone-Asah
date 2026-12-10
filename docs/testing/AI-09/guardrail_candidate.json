@@ -3,11 +3,16 @@
   "project": "Madani POS & Stok",
   "team": "A26-CS177",
   "status": "pending_review",
-  "created_at": "2026-12-09T17:15:21.124680+00:00",
+  "created_at": "2026-12-10T16:28:55.173921+00:00",
   "references": {
     "intent_model_pr": 21,
     "guardrail_spike_pr": 38,
-    "ds11_dataset_commit": "55850aa"
+    "ds11_dataset_commit": "55850aa",
+    "ds05_pr": 45,
+    "ds05_dataset_commit": "237e3d1",
+    "previous_reviewed_commit": "4be5ce9",
+    "rebase_checkpoint": "f81cc91",
+    "historical_manifest": "docs/testing/AI-09/guardrail_candidate_legacy.json"
   },
   "configuration": {
     "classifier": "E13",
@@ -19,7 +24,8 @@
     "similarity_threshold": 0.0,
     "embedding_enabled": false,
     "model_retraining": false,
-    "status": "candidate"
+    "status": "candidate",
+    "candidate_id": "C2-R4B"
   },
   "model": {
     "filename": "intent_e13.joblib",
@@ -33,14 +39,15 @@
     ]
   },
   "implementation_sha256": {
-    "ai-service/app/services/domain_rules.py": "7d543567024adbfa7c85768209e15421c4db37c2d3085c046bcba00b9c04a630",
-    "ai-service/app/services/intent_evidence.py": "50787ec0c966b1685f9ff003b7b9969ec743627af90b6e1d8eef0f9e1f81ab7a",
-    "ai-service/app/services/guardrail_service.py": "910b4bc15af99be1bdb6751d4a793d93b4d70c875e1d99986d0a4ab62b794e19",
-    "ai-service/app/services/product_context_service.py": "6833457da8693c7a2035710e5ca6447e30ec5d818f27bddd75aa4325602e2614",
-    "ai-service/app/services/backend_client.py": "0d7698049d96e623a561dd295b6a4cc33190823554597b914d7dabe2a1ce61e8"
+    "ai-service/app/services/domain_rules.py": "16f7fc4966143b66b8f1cdefec1dcfd92673242c45ca992c6d73ae421849d436",
+    "ai-service/app/services/intent_evidence.py": "89e6f58f7d85ba8dba61f992544785473666212cc7d60622b8ee76baad5b60b0",
+    "ai-service/app/services/guardrail_service.py": "2de4bc459bc37b09efccc262ecb0a75da823c6fde74e51f31cf20de6742e1c31",
+    "ai-service/app/services/product_context_service.py": "347d7fb616e6b216e58218d1cf1d66c90d5c74df2b52d58d5e7f4fcd176acf5d",
+    "ai-service/app/services/backend_client.py": "1b00f8ddf6ae7dab0c78d2d907af58750bfcc51f7c77d7192339a37c875f07ab",
+    "ai-service/app/services/intent_service.py": "413eff8253d2fff41f06d9ad09fcfe94333da4baeac0dc7933bc66ce6481b982"
   },
   "environment": {
-    "Python": "3.11.9",
+    "Python": "3.11",
     "scikit-learn": "1.9.1",
     "numpy": "2.4.6",
     "pandas": "3.1.2",
@@ -99,47 +106,214 @@
   },
   "development": {
     "dataset": "oos_dev.csv",
-    "dataset_sha256": "98ff70b44fa8590dc39be3bf9e23968fd84f584920d6942683cdd35f48ba7ccf",
-    "total": 50,
-    "rejected": 43,
+    "dataset_sha256": "5ee8fd1bace68769f6b4cca1343dcda19bca22f09b08687dd62d3bff2c776899",
+    "total": 60,
+    "rejected": 53,
     "accepted": 7,
-    "rejection_rate": 0.86,
-    "decision_agreement": 1.0
-  },
-  "validation_datasets": [
-    {
-      "Dataset": "intent_val.csv",
-      "Rows": 135,
-      "SHA-256": "a6dd9a5f0887ef06dfa1424467de79184ef184f129711b5239a678da80b04310",
-      "Identical to DS-11": true
+    "unavailable": 0,
+    "rejection_rate": 0.8833333333333333,
+    "decision_agreement": 1.0,
+    "decision_agreement_scope": "Production acceptance decisions compared with the C2-R4B development experiment",
+    "original_oos": {
+      "total": 50,
+      "rejected": 44,
+      "accepted": 6,
+      "rejection_rate": 0.88
     },
-    {
-      "Dataset": "oos_val.csv",
-      "Rows": 25,
-      "SHA-256": "2dd4128288741232bcdf9c9cd49e3b8b2d9feaa86381572784f89e4f1c378cc0",
-      "Identical to DS-11": true
-    }
-  ],
-  "validation_metrics": {
-    "Valid Total": 135,
-    "Valid Accepted": 129,
-    "Valid Rejected": 6,
-    "False Rejection Rate (%)": 4.444444444444445,
-    "Coverage (%)": 95.55555555555556,
-    "Accepted Accuracy (%)": 97.67441860465115,
-    "Complaint Total": 35,
-    "Complaint Correct and Accepted": 33,
-    "Effective Recall Keluhan (%)": 94.28571428571428,
-    "OOS Total": 25,
-    "OOS Rejected": 21,
-    "OOS Accepted": 4,
-    "OOS Rejection Rate (%)": 84.0
+    "additional_oos": {
+      "total": 10,
+      "rejected": 9,
+      "accepted": 1,
+      "rejection_rate": 0.9
+    },
+    "accepted_oos_ids": [
+      "OOS_D0013",
+      "OOS_D0017",
+      "OOS_D0020",
+      "OOS_D0032",
+      "OOS_D0048",
+      "OOS_D0050",
+      "OOS_D0060"
+    ]
   },
+  "validation_datasets": [],
+  "validation_metrics": null,
   "protocol": {
     "model_retrained": false,
     "validation_tuning": false,
     "validation_independent": false,
     "configuration_locked": false,
-    "final_test_executed": false
-  }
+    "final_test_executed": false,
+    "historical_heldout_text_exposure": true,
+    "heldout_text_used_for_r4b_rule_selection": false,
+    "reviewer_probes_used_in_r4b_selection": false,
+    "fresh_blind_evaluation_recommended": true,
+    "evaluation_protocol_agreed": false,
+    "validation_execution_status": "hold",
+    "configuration_lock_status": "hold",
+    "final_execution_status": "hold"
+  },
+  "environment_details": {
+    "Python_full_version": "3.11.9",
+    "platform": "Windows",
+    "architecture": "AMD64",
+    "pytest": "9.2.0",
+    "development_evaluator": "Meiza Zafira Angraini",
+    "final_evaluator_proposed": "Meiza Zafira Angraini",
+    "final_evaluator_status": "pending_team_approval"
+  },
+  "training_regression": {
+    "dataset": "intent_train.csv",
+    "dataset_sha256": "1501fb5dae4623353b2bc1fafce7aa4cff0e0f5c843c9c30aca8b2c8b12cce18",
+    "total": 560,
+    "accepted": 554,
+    "rejected": 6,
+    "unavailable": 0,
+    "false_rejection_rate": 0.010714285714285714,
+    "complaint_total": 144,
+    "complaint_correct_and_accepted": 144,
+    "effective_complaint_recall": 1.0,
+    "rejected_ids": [
+      "TRN0190",
+      "TRN0194",
+      "TRN0212",
+      "TRN0226",
+      "TRN0235",
+      "TRN0304"
+    ]
+  },
+  "development_stress": {
+    "total": 31,
+    "passed": 29,
+    "failed": 2,
+    "new_failures_against_baseline": 0,
+    "production_parity": true,
+    "groups": {
+      "original_oos": {
+        "passed": 6,
+        "total": 6
+      },
+      "original_valid": {
+        "passed": 4,
+        "total": 4
+      },
+      "stock_oos": {
+        "passed": 6,
+        "total": 6
+      },
+      "stock_valid": {
+        "passed": 4,
+        "total": 4
+      },
+      "revenue_oos": {
+        "passed": 6,
+        "total": 7
+      },
+      "revenue_valid": {
+        "passed": 3,
+        "total": 4
+      }
+    },
+    "independent_generalization_evaluation": false
+  },
+  "automated_testing": {
+    "previous_full_regression_passed": 293,
+    "production_r4b_before_evaluator_update": 314,
+    "full_regression_passed": 315,
+    "full_regression_failed": 0,
+    "new_regression_tests_passed": 21,
+    "evaluator_safeguard_tests_passed": 33,
+    "evaluator_safeguard_tests_failed": 0,
+    "duplicate_test_removed": true,
+    "protocol_agreement_safeguard_added": true,
+    "warnings": 1,
+    "duration_seconds": 19.72,
+    "scope": "Production C2-R4B and updated evaluator"
+  },
+  "evaluation_notebook": {
+    "path": "ai-service/notebooks/06_guardrail_r4b_evaluation.ipynb",
+    "code_cells": 8,
+    "executed_cells": 8,
+    "error_outputs": 0,
+    "development_parity": true,
+    "stress_parity": true
+  },
+  "historical_reviewer_results": {
+    "reviewer": "Abdur Rachman",
+    "role": "Team leader and Data Science reviewer",
+    "reviewed_candidate": "C2-R3B",
+    "reviewed_commit": "4be5ce9",
+    "platform": "macOS",
+    "original_oos_probes_rejected": 4,
+    "revised_oos_probes_rejected": 9,
+    "oos_probes_total": 10,
+    "valid_controls_accepted": 4,
+    "valid_controls_total": 4,
+    "previously_shared_probes_used_in_development": 4,
+    "fully_blind": false,
+    "applies_to_current_candidate": false
+  },
+  "validation_status": "not_executed_for_C2-R4B",
+  "evaluation_limitations": [
+    "Six training revenue false rejections remain.",
+    "Seven OOS development false acceptances remain.",
+    "OOS_D0060 laundry context remains accepted.",
+    "Stress and contrast cases are development examples.",
+    "Historical held-out text exposure limits independence.",
+    "C2-R4B has not undergone revised validation or final evaluation."
+  ],
+  "artifact_sha256": {
+    "ai-service/scripts/evaluate_guardrail_final.py": "7b8ea7e85f355c63b24ff762c98729df0f878c8022245e9dcf12b003e7de728c",
+    "ai-service/tests/test_evaluate_guardrail_final.py": "3d68357c9198ebd3686aa2af9c3a079366979f5dd64e7dbcd5a7c7fb60b8a05c",
+    "ai-service/tests/test_guardrail_weak_stock.py": "b41bb74b3f86068694130d005346706161bf3bc62af1aa9e6894159b9d535d43",
+    "docs/testing/AI-09/guardrail_candidate_legacy.json": "4e50343ae46fb076063914615340e356ceada6fc0393229969a1ba23493cae99",
+    "ai-service/notebooks/06_guardrail_r4b_evaluation.ipynb": "cd9d52131b0eef7591f3705ef42eda37684801dfdfabe09b37e9500e61715f52"
+  },
+  "fingerprint_policy": {
+    "text_normalization": "CRLF to LF",
+    "algorithm": "SHA-256",
+    "binary_model": "Raw bytes",
+    "artifact_fingerprints": "Audit records",
+    "implementation_fingerprints": "Candidate preflight"
+  },
+  "pipeline_parity": {
+    "status": "passed",
+    "reference_pipeline": "IntentService.predict",
+    "comparison_pipeline": "Evaluator batch prediction",
+    "classifier_preprocessing": "preprocess_text",
+    "guardrail_input": "original_text",
+    "samples": 620,
+    "training_samples": 560,
+    "oos_development_samples": 60,
+    "intent_matches": 620,
+    "confidence_matches": 620,
+    "acceptance_matches": 620,
+    "reason_matches": 620,
+    "confidence_absolute_tolerance": 1e-12,
+    "maximum_confidence_difference": 0.0,
+    "mismatches": 0,
+    "accepted": 561,
+    "rejected": 59,
+    "unavailable": 0,
+    "validation_used": false,
+    "final_test_used": false,
+    "reviewer_probes_used": false
+  },
+  "evaluator_safeguards": {
+    "candidate_id_verification": true,
+    "model_fingerprint_verification": true,
+    "implementation_fingerprint_verification": true,
+    "catalog_fingerprint_verification": true,
+    "environment_verification": true,
+    "configuration_lock_required": true,
+    "evaluation_protocol_agreement_required": true,
+    "execution_marker_protection": true,
+    "existing_result_protection": true,
+    "classifier_preprocessing_aligned": true,
+    "raw_guardrail_input_preserved": true,
+    "simulated_final_evaluation_test": "passed",
+    "preflight_before_final_manifest_update": "passed",
+    "final_execution_status": "hold"
+  },
+  "updated_at": "2026-12-10T16:52:42.341538+00:00"
 }

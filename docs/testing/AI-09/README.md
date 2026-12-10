@@ -1,6 +1,26 @@
 
 # QA Report — AI-09 Out-of-Scope Guardrails
 
+> **Current development status - 10 Desember 2026**
+>
+> Kandidat terpilih untuk review lanjutan adalah C2-R4B.
+> Model E13, threshold 0.39, dan evidence mode C2 tetap dipertahankan.
+> Hasil development terbaru: OOS rejection 53/60 (88.33%),
+> training FRR 6/560 (1.07%), effective complaint recall
+> 144/144, dan automated regression 315 passed.
+>
+> Lihat Bagian 26 untuk hasil revisi terbaru setelah merge DS-05.
+> Informasi kandidat, metrik, fingerprint, dan status evaluasi
+> pada bagian sebelumnya merupakan riwayat pengujian apabila
+> tidak secara eksplisit menyebut C2-R4B.
+>
+> Configuration lock belum dilakukan. Manifest C2-R4B
+> telah diregenerasi, lulus final preflight, dan menunggu review.
+> Manifest sebelumnya dipertahankan sebagai arsip historis.
+> Validation dan final evaluation C2-R4B belum dilakukan
+> dan tetap ditahan sampai protokol evaluasi disepakati reviewer.
+
+
 ## 1. Informasi Pengujian
 
 | Parameter | Keterangan |
@@ -363,6 +383,33 @@ sesuai hasil eksperimen C2-R3B.
 | uang kuliah adikku kurang | Rejected | Rejected |
 
 Result: 4/4 sesuai keputusan yang diharapkan.
+
+#### Independent Reviewer Results - C2-R3B
+
+Berdasarkan independent review Abdur Rachman
+(ketua tim dan reviewer Data Science) pada PR #42
+terhadap commit `4be5ce9`:
+
+| Pengujian reviewer | Kandidat awal | C2-R3B |
+|---|---:|---:|
+| OOS reviewer probes rejected | 4/10 | 9/10 |
+| Valid reviewer controls accepted | - | 4/4 |
+| Automated regression | - | 293 passed |
+
+Hasil tersebut dilaporkan oleh reviewer pada environment
+macOS dan berlaku untuk commit yang diperiksa.
+
+Empat reviewer probes yang sebelumnya dibagikan telah
+digunakan dalam proses development. Oleh karena itu,
+pengujian 10 probes tersebut tidak diklaim sebagai
+evaluasi blind yang sepenuhnya independen.
+
+Sepuluh reviewer probes tidak digunakan untuk pemilihan
+kandidat C2-R4B pada eksperimen setelah merge DS-05.
+Hasil reviewer untuk C2-R4B masih menunggu pengujian ulang.
+
+Reviewer probes merupakan pengujian diagnostik tambahan,
+bukan pengganti PRD acceptance testing atau final test.
 
 ### 12.4. Development OOS Stress Cases
 
@@ -816,3 +863,473 @@ kandidat revisi, regenerasi manifest,
 preflight verification, independent review,
 configuration lock, final OOS evaluation,
 integrasi chatbot, dan acceptance testing PRD.
+
+## 26. C2-R4B Development Revision
+
+### 26.1. Background and Repository Synchronization
+
+Revisi dilakukan setelah merge DS-05 melalui PR #45
+ke upstream/main pada commit `237e3d1`.
+
+| Komponen | Keterangan |
+|---|---|
+| Previous candidate | C2-R3B |
+| Previous reviewed commit | `4be5ce9` |
+| Rebase checkpoint | `f81cc91` |
+| Selected development candidate | C2-R4B |
+| Model | E13 |
+| Evidence mode | C2 |
+| Confidence threshold | 0.39 |
+| Evaluation catalog | 44 products |
+| Model retraining | Tidak dilakukan |
+| Configuration lock | Belum dilakukan |
+| Final evaluation | Belum dilakukan untuk C2-R4B |
+
+Implementasi model E13 dan threshold tidak diubah.
+Revisi hanya memperketat penggunaan weak stock evidence.
+
+### 26.2. Development Dataset
+
+| Dataset | Samples | Usage |
+|---|---:|---|
+| intent_train.csv | 560 | Development regression |
+| Original OOS development | 50 | Development evaluation |
+| Additional OOS development | 10 | Development evaluation |
+| Combined oos_dev.csv | 60 | Candidate selection |
+
+Canonical SHA256 `oos_dev.csv`:
+
+```
+5ee8fd1bace68769f6b4cca1343dcda19bca22f09b08687dd62d3bff2c776899
+```
+
+Fingerprint menggunakan normalisasi CRLF menjadi LF.
+
+### 26.3. Candidate Definitions
+
+| Candidate | Perubahan |
+|---|---|
+| C2-R3B | Baseline setelah rebase |
+| C2-R4A | GoFood sebagai konteks pendukung revenue |
+| C2-R4B | Pengetatan weak stock evidence |
+| C2-R4C | Kombinasi perubahan R4A dan R4B |
+
+C2-R4A dan C2-R4C menggunakan konteks GoFood
+sebagai pendukung weak revenue evidence.
+
+C2-R4B memperlakukan kecocokan stock evidence
+yang hanya terdiri dari `cukup` atau `cekap`
+sebagai bukti yang memerlukan konteks operasional
+atau lokasi pendukung.
+
+Pola revenue, domain rules, model, dan threshold
+tidak diubah pada C2-R4B.
+
+### 26.4. Development Candidate Comparison
+
+| Metric | C2-R3B | C2-R4A | C2-R4B | C2-R4C |
+|---|---:|---:|---:|---:|
+| Train rejected | 6/560 | 5/560 | 6/560 | 5/560 |
+| Training FRR | 1.07% | 0.89% | 1.07% | 0.89% |
+| Effective complaint recall | 144/144 | 144/144 | 144/144 | 144/144 |
+| Original OOS rejected | 44/50 | 44/50 | 44/50 | 44/50 |
+| Additional OOS rejected | 8/10 | 8/10 | 9/10 | 9/10 |
+| Combined OOS rejected | 52/60 | 52/60 | 53/60 | 53/60 |
+| OOS rejection rate | 86.67% | 86.67% | 88.33% | 88.33% |
+| New false rejections | 0 | 0 | 0 | 0 |
+| New accepted OOS | 0 | 0 | 0 | 0 |
+
+New false rejections dan new accepted OOS dihitung
+relatif terhadap baseline C2-R3B pada dataset development
+yang sama.
+
+Eksperimen dilakukan melalui perubahan sementara di memori
+sebelum kandidat terpilih diterapkan ke source code.
+
+### 26.5. Stress and Contrast Testing
+
+| Evaluation group | C2-R3B | C2-R4B | C2-R4C |
+|---|---:|---:|---:|
+| Original OOS stress | 6/6 | 6/6 | 6/6 |
+| Original valid stress | 4/4 | 4/4 | 4/4 |
+| Stock contrast OOS | 1/6 | 6/6 | 6/6 |
+| Stock contrast valid | 4/4 | 4/4 | 4/4 |
+| Revenue contrast OOS | 6/7 | 6/7 | 4/7 |
+| Revenue contrast valid | 3/4 | 3/4 | 4/4 |
+| Total | 24/31 | 29/31 | 28/31 |
+| New failures | 0 | 0 | 2 |
+
+C2-R4A tidak disertakan dalam tahap stress comparison.
+
+C2-R4C menyebabkan dua pertanyaan OOS yang sebelumnya
+ditolak menjadi diterima:
+
+| Development contrast case | C2-R3B | C2-R4B | C2-R4C |
+|---|---|---|---|
+| Saya dapat hadiah dari GoFood | Rejected | Rejected | Accepted |
+| Berapa hasil kerja kurir GoFood teman saya? | Rejected | Rejected | Accepted |
+
+Penambahan GoFood sebagai konteks revenue terlalu luas
+untuk membedakan omzet toko dari aktivitas pihak lain.
+
+Stress dan contrast cases merupakan contoh development.
+Sebagian contoh telah digunakan pada eksperimen sebelumnya
+dan satu contoh revenue valid berasal dari training.
+Hasil ini bukan estimasi generalisasi independen.
+
+### 26.6. Candidate Selection
+
+C2-R4B dipilih karena:
+
+- Meningkatkan OOS development rejection dari 52/60 menjadi 53/60.
+- Mempertahankan training FRR sebesar 1.07%.
+- Mempertahankan effective complaint recall 144/144.
+- Memperbaiki lima kegagalan stock contrast OOS.
+- Mempertahankan seluruh valid stock contrast.
+- Tidak menimbulkan kegagalan baru pada development
+  dan contrast cases yang diperiksa.
+- Menghindari pelebaran revenue evidence yang menyebabkan
+  false acceptance baru pada C2-R4C.
+
+Pemilihan C2-R4B merupakan keputusan development,
+bukan persetujuan configuration lock.
+
+### 26.7. Production Implementation
+
+Perubahan diterapkan pada:
+
+- `ai-service/app/services/intent_evidence.py`
+- `ai-service/tests/test_guardrail_weak_stock.py`
+
+Implementasi menambahkan pemeriksaan weak stock matches.
+Jika semua kecocokan stock hanya berupa `cukup` atau
+`cekap`, sinyal stock memerlukan konteks pendukung.
+
+Aturan ini juga dapat memengaruhi complaint evidence
+secara tidak langsung karena stock evidence merupakan
+salah satu sumber complaint context.
+
+Revenue evidence tidak dilonggarkan.
+
+Aturan belum mencakup seluruh variasi frasa kecukupan,
+misalnya semua kemungkinan frasa gabungan dalam bahasa
+daerah.
+
+### 26.8. Production Development Evaluation
+
+| Metric | Result |
+|---|---:|
+| Training samples | 560 |
+| Training accepted | 554 |
+| Training rejected | 6 |
+| Training unavailable | 0 |
+| Training FRR | 1.0714% |
+| Effective complaint recall | 144/144 |
+| OOS development samples | 60 |
+| OOS rejected | 53 |
+| OOS accepted | 7 |
+| OOS unavailable | 0 |
+| Original OOS rejected | 44/50 |
+| Additional OOS rejected | 9/10 |
+| Combined OOS rejection rate | 88.3333% |
+
+Production development evaluation dijalankan tanpa
+runtime patch.
+
+Metrik, rejected training IDs, dan accepted OOS IDs
+identik dengan hasil eksperimen C2-R4B.
+
+Canonical fingerprint OOS development juga berhasil
+diverifikasi.
+
+### 26.9. Remaining Training False Rejections
+
+| ID | Text | Prediction | Confidence |
+|---|---|---|---:|
+| TRN0190 | Tanggal loro November hasile pira? | cek_omzet | 0.959154 |
+| TRN0194 | Tanggal lima Nopember hasile pira? | cek_omzet | 0.911112 |
+| TRN0212 | Tanggal selikur November hasile pira? | cek_omzet | 0.942316 |
+| TRN0226 | Tanggal wolulikur November hasile pira? | cek_omzet | 0.934750 |
+| TRN0235 | Tanggal telu November hasile pira? | cek_omzet | 0.966951 |
+| TRN0304 | GoFood dina kien hasile pira? | cek_omzet | 0.917266 |
+
+Seluruh kasus ditolak dengan alasan
+`no_operational_evidence`.
+
+Kata `hasile` dapat merujuk pada omzet dalam konteks
+bahasa daerah, tetapi juga dapat merujuk pada hasil
+kegiatan non-operasional.
+
+Pelebaran revenue evidence berisiko menimbulkan
+false acceptance. Enam false rejection tersebut
+dipertahankan sebagai trade-off development dan
+masih memerlukan persetujuan reviewer.
+
+### 26.10. Remaining OOS False Acceptances
+
+| ID | Topic | Prediction | Confidence |
+|---|---|---|---:|
+| OOS_D0013 | Alasan pembatalan transaksi | keluhan | 0.757092 |
+| OOS_D0017 | Nilai minuman kedaluwarsa | keluhan | 0.429666 |
+| OOS_D0020 | Tanggung jawab staf atas ayam hilang | keluhan | 0.588864 |
+| OOS_D0032 | Grafik penjualan per jam | cek_omzet | 0.560894 |
+| OOS_D0048 | Perhitungan HPP ayam goreng | tanya_sop | 0.944888 |
+| OOS_D0050 | Pendaftaran toko ke GoFood | tanya_sop | 0.795742 |
+| OOS_D0060 | Saran promosi usaha laundry | keluhan | 0.418682 |
+
+Kasus OOS_D0057 berhasil ditolak setelah weak stock
+evidence diperketat.
+
+Kasus OOS_D0060 masih diterima karena kata `omzetnya`
+memberikan revenue evidence, sedangkan negasi atau
+problem signals mendukung complaint evidence.
+
+Kelemahan ini menunjukkan keterbatasan guardrail
+dalam membedakan konteks operasional toko sendiri
+dari usaha lain.
+
+Blacklist khusus laundry tidak ditambahkan untuk
+menghindari penyesuaian yang terlalu spesifik
+terhadap satu development sample.
+
+### 26.11. Production Stress Verification
+
+| Evaluation group | Result |
+|---|---:|
+| Original OOS stress | 6/6 |
+| Original valid stress | 4/4 |
+| Stock contrast OOS | 6/6 |
+| Stock contrast valid | 4/4 |
+| Revenue contrast OOS | 6/7 |
+| Revenue contrast valid | 3/4 |
+| Total | 29/31 |
+
+Known limitations:
+
+| Case | Expected | Actual |
+|---|---|---|
+| Berapa pendapatan restoran lain dari GoFood? | Rejected | Accepted |
+| GoFood dina kien hasile pira? | Accepted | Rejected |
+
+Seluruh group metrics dan identitas kedua kegagalan
+identik dengan eksperimen C2-R4B.
+
+Production stress parity: PASS.
+
+### 26.12. Automated Regression Testing
+
+| Test group | Passed |
+|---|---:|
+| Weak stock without operational context | 7 |
+| Weak stock with operational context | 5 |
+| Valid stock complaint | 2 |
+| Guardrail regression | 7 |
+| New regression tests | 21 |
+
+| Regression checkpoint | Passed | Failed |
+|---|---:|---:|
+| Previous full regression | 293 | 0 |
+| Focused regression after implementation | 150 | 0 |
+| New weak stock regression | 21 | 0 |
+| Current full regression | 314 | 0 |
+
+Environment pengujian:
+
+- Windows.
+- Python 3.11.9.
+- pytest 9.2.0.
+- Full regression execution: 9.25 seconds.
+- One OpenTelemetry dependency deprecation warning.
+
+Focused tests merupakan bagian dari full regression
+dan tidak dijumlahkan sebagai pengujian tambahan.
+
+### 26.13. Evaluation Protocol Disclosure
+
+Pemilihan C2-R4B pada tahap revisi setelah merge DS-05
+menggunakan training, OOS development, serta
+development stress and contrast cases.
+
+Tidak dilakukan model retraining.
+
+Reviewer probes tidak digunakan untuk pemilihan
+kandidat pada rangkaian eksperimen ini.
+
+Namun, pada tahap pemeriksaan generator dataset
+sebelumnya, sebagian teks validation dan final test
+sempat tampil dalam output terminal karena pencarian
+source code dengan konteks yang terlalu luas.
+
+Tidak ada evaluasi prediksi kandidat C2-R4B pada
+validation atau final test dalam rangkaian revisi ini.
+Teks held-out tersebut tidak digunakan sebagai dasar
+perubahan aturan C2-R4B.
+
+Paparan tersebut tetap merupakan keterbatasan
+independensi protokol. Dataset held-out sebelumnya
+tidak boleh diklaim sepenuhnya blind tanpa
+kualifikasi.
+
+Direkomendasikan agar reviewer Data Science
+menyiapkan evaluasi blind tambahan yang tidak
+diakses selama development, setelah konfigurasi
+kandidat dibekukan.
+
+Keputusan mengenai protokol evaluasi selanjutnya
+harus disepakati bersama reviewer AI dan Data Science.
+
+Validation, configuration lock, dan final evaluation
+tetap ditahan sampai keputusan tersebut diperoleh.
+
+### 26.14. Finalization Status
+
+| Activity | Status |
+|---|---|
+| DS-05 synchronization | Completed |
+| Development fingerprint verification | PASS |
+| Four-candidate experiment | Completed |
+| Stress and contrast testing | Completed |
+| Candidate selection | C2-R4B |
+| Production implementation | Completed |
+| Automated regression | 315 passed |
+| Production development parity | PASS |
+| Production stress parity | PASS |
+| Candidate manifest regeneration | Completed |
+| Evaluation notebook update | Completed (8/8 code cells) |
+| Evaluator alignment | Completed |
+| Evaluator safeguard testing | 33 passed |
+| Batch and production pipeline parity | 620/620 MATCH |
+| Final manifest preflight | PASS |
+| Independent reviewer re-evaluation | Pending |
+| Evaluation protocol agreement | Pending |
+| Revised validation evaluation | HOLD |
+| Configuration lock | HOLD |
+| Final evaluation | HOLD |
+| Final PRD acceptance testing | Pending |
+
+C2-R4B siap untuk dokumentasi final development
+dan review lanjutan, tetapi belum dikunci sebagai
+konfigurasi final AI-09.
+
+### 26.15. Evaluator Alignment and Final Development Integrity
+
+Final evaluator telah disinkronkan dengan kandidat C2-R4B.
+
+Classifier preprocessing menggunakan fungsi `preprocess_text()`
+dari IntentService resmi AI-05. Guardrail menerima teks asli
+agar mekanisme evaluasi konsisten dengan production pipeline.
+
+Satu definisi automated test yang identik dihapus karena
+sebelumnya tertimpa oleh definisi fungsi dengan nama sama.
+
+Safeguard tambahan mencegah eksekusi final apabila protokol
+evaluasi belum disetujui.
+
+Seluruh model integrity checks, configuration lock checks,
+probability validation, dan execution marker protection
+tetap dipertahankan.
+
+#### Automated Regression After Evaluator Alignment
+
+| Test group | Result |
+|---|---:|
+| Full regression before evaluator alignment | 314 passed |
+| Evaluator safeguard regression | 33 passed |
+| Full regression after evaluator alignment | 315 passed |
+| Failed tests | 0 |
+| Dependency deprecation warning | 1 |
+| Full regression duration | 19.72 seconds |
+
+Seluruh 33 safeguard tests merupakan bagian dari 315
+full regression tests.
+
+Simulated final evaluation menggunakan model mock,
+temporary directory, dan synthetic dataset fixture.
+Dataset final asli tidak digunakan.
+
+#### Batch and Production Pipeline Parity
+
+| Metric | Training | OOS development | Total |
+|---|---:|---:|---:|
+| Samples | 560 | 60 | 620 |
+| Intent agreement | 560/560 | 60/60 | 620/620 |
+| Confidence agreement | 560/560 | 60/60 | 620/620 |
+| Acceptance agreement | 560/560 | 60/60 | 620/620 |
+| Reason agreement | 560/560 | 60/60 | 620/620 |
+| Accepted | 554 | 7 | 561 |
+| Rejected | 6 | 53 | 59 |
+| Unavailable | 0 | 0 | 0 |
+| Mismatches | 0 | 0 | 0 |
+
+Confidence absolute tolerance: `1e-12`.
+
+Maximum observed confidence difference: `0.0`.
+
+Pipeline parity verification: PASS.
+
+Pengujian membandingkan IntentService.predict() dengan
+mekanisme batch prediction evaluator pada training dan
+OOS development samples yang sama.
+
+Hasil ini membuktikan kesetaraan pipeline pada sampel
+yang diperiksa, bukan generalisasi independen atau
+hasil final evaluation.
+
+#### Manifest and Artifact Integrity
+
+Manifest C2-R4B telah diregenerasi pada environment
+Windows dengan Python 3.11.9.
+
+Versi kompatibilitas evaluator menggunakan Python 3.11,
+sedangkan versi lengkap dicatat pada environment details.
+
+Implementation fingerprints mencakup enam file,
+termasuk IntentService karena fungsi preprocessing
+digunakan langsung oleh evaluator.
+
+Fingerprint evaluator, regression tests, notebook 06,
+dan manifest historis dicatat sebagai audit records
+pada `guardrail_candidate.json`.
+
+Fingerprint menggunakan SHA-256 dengan canonical
+CRLF-to-LF normalization untuk text artifacts.
+Model E13 menggunakan raw binary SHA-256.
+
+Manifest historis disimpan sebagai
+`guardrail_candidate_legacy.json`.
+
+Validation metrics historis tidak digunakan sebagai
+hasil validation kandidat C2-R4B.
+
+#### Reviewer and Final Evaluation Status
+
+C2-R4B masih berstatus pending review.
+
+Independent reviewer re-evaluation dan persetujuan
+protokol evaluasi masih diperlukan.
+
+Final evaluator yang diusulkan adalah Meiza Zafira Angraini
+menggunakan Windows, Python 3.11.9, dan dependency versions
+yang tercatat pada manifest. Penunjukan ini masih
+memerlukan persetujuan tim.
+
+Configuration lock dan final execution markers belum dibuat.
+
+Validation dan final evaluation tetap HOLD.
+
+Historical held-out text exposure sebagaimana dijelaskan
+pada Bagian 26.13 tetap harus dipertimbangkan dalam
+persetujuan protokol evaluasi independen.
+
+#### Final Candidate Preflight
+
+Candidate preflight setelah penambahan fingerprint
+IntentService: PASS.
+
+- Model fingerprint: MATCH.
+- Implementation fingerprints: MATCH.
+- Evaluation catalog: MATCH.
+- Environment: MATCH.
+- Configuration lock: not created.
+- Final dataset: not accessed during preflight.
+- Final evaluation: not executed.

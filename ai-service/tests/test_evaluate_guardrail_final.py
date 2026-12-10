@@ -120,13 +120,14 @@ def setup_evaluation(tmp_path, monkeypatch):
         "task": "AI-09",
         "status": "pending_review",
         "configuration": {
-            "candidate_id": "C2-R3B",
+            "candidate_id": "C2-R4B",
             "confidence_threshold": 0.39,
             "evidence_mode": "C2",
         },
         "protocol": {
             "model_retrained": False,
             "validation_tuning": False,
+            "evaluation_protocol_agreed": True,
             "configuration_locked": False,
             "final_test_executed": False,
         },
@@ -506,6 +507,27 @@ def test_successful_simulated_final_evaluation(
         lock,
     )
 
+    from app.services.guardrail_service import GuardrailService
+
+    original_evaluate = GuardrailService.evaluate
+
+    received_texts = []
+
+    def capture_evaluate(self, *args, **kwargs):
+        received_texts.append(kwargs["text"])
+
+        return original_evaluate(
+            self,
+            *args,
+            **kwargs,
+        )
+
+    monkeypatch.setattr(
+        GuardrailService,
+        "evaluate",
+        capture_evaluate,
+    )
+
     model = Mock()
 
     model.classes_ = [
@@ -552,10 +574,22 @@ def test_successful_simulated_final_evaluation(
     assert result["unavailable"] == 0
     assert result["oos_rejection_rate"] == 0.5
     assert result["confidence_threshold"] == 0.39
-    assert result["configuration"] == "C2-R3B"
+    assert result["configuration"] == "C2-R4B"
 
-    model.predict.assert_called_once()
-    model.predict_proba.assert_called_once()
+    assert received_texts == [
+        "Belajar astronomi",
+        "Berapa stok planet Mars?",
+    ]
+
+    model.predict.assert_called_once_with([
+        "belajar astronomi",
+        "berapa stok planet mars?",
+    ])
+
+    model.predict_proba.assert_called_once_with([
+        "belajar astronomi",
+        "berapa stok planet mars?",
+    ])
 
     assert model.fit.call_count == 0
 
@@ -832,27 +866,51 @@ def test_candidate_id_mismatch(
     assert not evaluation.RESULT_PATH.exists()
 
 
-
-def test_candidate_id_mismatch(
+def test_pending_protocol_blocks_final_execution(
     setup_evaluation,
+    monkeypatch,
 ):
-    manifest, _ = setup_evaluation
+    manifest, lock = setup_evaluation
 
-    manifest["configuration"][
-        "candidate_id"
-    ] = "C2"
+    manifest["protocol"][
+        "evaluation_protocol_agreed"
+    ] = False
 
     write_json(
         evaluation.CANDIDATE_PATH,
         manifest,
     )
 
+    lock["candidate_sha256"] = sha256(
+        evaluation.CANDIDATE_PATH
+    )
+
+    write_json(
+        evaluation.LOCK_PATH,
+        lock,
+    )
+
+    evaluate_final = Mock()
+
+    monkeypatch.setattr(
+        evaluation,
+        "evaluate_final_oos",
+        evaluate_final,
+    )
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        ["evaluate_guardrail_final.py", "--run-final"],
+    )
+
     with pytest.raises(
         RuntimeError,
-        match="Candidate ID mismatch",
+        match="Evaluation protocol agreement is missing",
     ):
-        evaluation.verify_candidate()
+        evaluation.main()
+
+    evaluate_final.assert_not_called()
 
     assert not evaluation.STARTED_PATH.exists()
-
     assert not evaluation.RESULT_PATH.exists()
