@@ -1,0 +1,216 @@
+"""Daily sales routing tests with synthetic data and mocked HTTP only."""
+
+import asyncio
+from datetime import date, datetime, timezone
+from decimal import Decimal
+
+import httpx
+import pytest
+
+from app.services.backend_client import create_backend_client
+from app.services.sales_service import (
+    DATE_UNCLEAR, PERIOD_UNSUPPORTED, SalesDataUnavailable,
+    answer_sales, build_sales_answer, fetch_sales_summary, format_rupiah,
+    parse_sales_summary, resolve_sales_period, wib_today,
+)
+
+TODAY = date(2026, 12, 10)
+
+
+def payload(day=TODAY, amount=1250000, count=43):
+    return {"success": True, "data": {
+        "business_date": day.isoformat(), "timezone": "Asia/Jakarta",
+        "total_omzet": amount, "jumlah_transaksi": count,
+    }}
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("Berapa omzet?", TODAY),
+    ("Omzet penjualan hari ini", TODAY),
+    ("OMSET KEMARIN BERAPA?", date(2026, 12, 9)),
+    ("omzet kemaren", date(2026, 12, 9)),
+    ("omzet periode hari ini", TODAY),
+    ("cek omzet tanggal 20 November", date(2026, 11, 20)),
+    ("omzet 22 November 2026", date(2026, 11, 22)),
+    ("omzet 2026-11-25", date(2026, 11, 25)),
+    ("omzet 25/11/2026", date(2026, 11, 25)),
+    ("omzet 25-11-2026", date(2026, 11, 25)),
+    ("total transaksi penjualan hari ini berapa?", TODAY),
+    ("omzet 29 februari 2024", date(2024, 2, 29)),
+    ("  cek   omzet tanggal 1 Desember  ", date(2026, 12, 1)),
+])
+def test_supported_periods(text, expected):
+    result = resolve_sales_period(text, today=TODAY)
+    assert result.business_date == expected
+    assert result.answer is None
+
+
+@pytest.mark.parametrize("text", [
+    "omzet minggu ini", "omzet bulan lalu", "omzet mingguan",
+    "omzet bulanan", "omzet 7 hari terakhir", "omzet tahun ini",
+    "omzet dari 1 Desember sampai 5 Desember", "omzet hari ini dan kemarin",
+    "omzet 2026-12-01 dan 2026-12-02", "omzet pagi ini",
+    "omzet sejak kemarin", "omzet besok", "omzet hari senin",
+])
+def test_unsupported_period(text):
+    result = resolve_sales_period(text, today=TODAY)
+    assert result.business_date is None
+    assert result.answer == PERIOD_UNSUPPORTED
+
+
+@pytest.mark.parametrize("text", [
+    "omzet tanggal 31 November", "omzet 29 Februari 2026", "omzet tanggal 20",
+    "omzet 2026-13-01", "omzet 20/11", "omzet 25/11-2026",
+    "omzet tanggal 20 Nopember", "omzet November", "omzet 20", "omzet tanggal 2026-12-01-02",
+])
+def test_invalid_date(text):
+    result = resolve_sales_period(text, today=TODAY)
+    assert result.business_date is None
+    assert result.answer == DATE_UNCLEAR
+
+
+def test_future_date():
+    result = resolve_sales_period("omzet 2026-12-11", today=TODAY)
+    assert result.business_date is None
+    assert "belum terjadi" in result.answer
+
+
+def test_yesterday_across_new_year():
+    assert resolve_sales_period("kemarin", today=date(2027, 1, 1)).business_date == date(2026, 12, 31)
+
+
+def test_wib_boundary():
+    assert wib_today(datetime(2026, 12, 9, 16, 59, tzinfo=timezone.utc)) == date(2026, 12, 9)
+    assert wib_today(datetime(2026, 12, 9, 17, 0, tzinfo=timezone.utc)) == TODAY
+
+
+@pytest.mark.parametrize("amount,expected", [(Decimal("1250000"), "Rp1.250.000"), (Decimal("0"), "Rp0"), (Decimal("1234.56"), "Rp1.234,56"), (Decimal("1234.50"), "Rp1.234,5")])
+def test_exact_currency(amount, expected):
+    assert format_rupiah(amount) == expected
+
+
+def test_valid_answer():
+    assert build_sales_answer(parse_sales_summary(payload(), TODAY)) == "Omzet pada tanggal 2026-12-10 (WIB) adalah Rp1.250.000 dengan 43 transaksi."
+
+
+def test_zero_transactions():
+    answer = build_sales_answer(parse_sales_summary(payload(amount=0, count=0), TODAY))
+    assert "Rp0 dengan 0 transaksi" in answer
+
+
+@pytest.mark.parametrize("field,value", [
+    ("business_date", "2026-12-09"), ("timezone", "UTC"),
+    ("total_omzet", -1), ("total_omzet", True), ("total_omzet", "1250000"),
+    ("total_omzet", None), ("total_omzet", float("nan")), ("total_omzet", float("inf")),
+    ("jumlah_transaksi", -1), ("jumlah_transaksi", True), ("jumlah_transaksi", 43.5),
+    ("jumlah_transaksi", "43"), ("jumlah_transaksi", 0),
+])
+def test_invalid_sales_fields(field, value):
+    data = payload()
+    data["data"][field] = value
+    with pytest.raises(SalesDataUnavailable):
+        parse_sales_summary(data, TODAY)
+
+
+@pytest.mark.parametrize("data", [None, {}, {"success": False}, {"success": True, "data": []}, {"success": True, "data": {}}])
+def test_invalid_envelope(data):
+    with pytest.raises(SalesDataUnavailable):
+        parse_sales_summary(data, TODAY)
+
+
+def test_single_http_request_and_token():
+    calls = []
+    async def handler(request):
+        calls.append(request)
+        return httpx.Response(200, json=payload(date(2026, 12, 9)))
+    async def run():
+        async with create_backend_client("https://backend.example", "dummy-token", transport=httpx.MockTransport(handler)) as client:
+            answer = await answer_sales("omzet kemarin", client, today=TODAY)
+        assert "2026-12-09" in answer
+    asyncio.run(run())
+    assert len(calls) == 1
+    assert calls[0].url.path == "/api/v1/internal/sales-summary"
+    assert dict(calls[0].url.params) == {"date": "2026-12-09"}
+    assert calls[0].headers["Authorization"] == "Bearer dummy-token"
+
+
+@pytest.mark.parametrize("question", ["omzet minggu ini", "omzet tanggal 31 November", "omzet 2026-12-11"])
+def test_no_backend_call_for_unsupported_period(question):
+    async def handler(request):
+        pytest.fail("Unexpected backend request")
+    async def run():
+        async with create_backend_client("https://backend.example", "dummy", transport=httpx.MockTransport(handler)) as client:
+            assert await answer_sales(question, client, today=TODAY)
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("status", [401, 403, 404, 500, 503])
+def test_http_errors_no_retry(status):
+    calls = []
+    async def handler(request):
+        calls.append(request)
+        return httpx.Response(status)
+    async def run():
+        async with create_backend_client("https://backend.example", "dummy", transport=httpx.MockTransport(handler)) as client:
+            with pytest.raises(SalesDataUnavailable):
+                await fetch_sales_summary(client, TODAY)
+    asyncio.run(run())
+    assert len(calls) == 1
+
+
+@pytest.mark.parametrize("failure", ["timeout", "connection", "malformed_json", "wrong_date"])
+def test_backend_failures_no_retry(failure):
+    calls = []
+    async def handler(request):
+        calls.append(request)
+        if failure == "timeout":
+            raise httpx.ReadTimeout("mock timeout", request=request)
+        if failure == "connection":
+            raise httpx.ConnectError("mock connection failure", request=request)
+        if failure == "malformed_json":
+            return httpx.Response(200, content=b"not json")
+        return httpx.Response(200, json=payload(date(2026, 12, 9)))
+    async def run():
+        async with create_backend_client("https://backend.example", "dummy", transport=httpx.MockTransport(handler)) as client:
+            with pytest.raises(SalesDataUnavailable):
+                await fetch_sales_summary(client, TODAY)
+    asyncio.run(run())
+    assert len(calls) == 1
+
+
+def test_application_deadline():
+    calls = []
+    async def handler(request):
+        calls.append(request)
+        await asyncio.sleep(10)
+    async def run():
+        async with create_backend_client("https://backend.example", "dummy", transport=httpx.MockTransport(handler)) as client:
+            with pytest.raises(SalesDataUnavailable) as exc:
+                await asyncio.wait_for(fetch_sales_summary(client, TODAY), timeout=4)
+            assert isinstance(exc.value.__cause__, TimeoutError)
+    asyncio.run(run())
+    assert len(calls) == 1
+
+
+def test_cancellation_propagates():
+    async def run():
+        started = asyncio.Event()
+        async def handler(request):
+            started.set()
+            await asyncio.sleep(10)
+        async with create_backend_client("https://backend.example", "dummy", transport=httpx.MockTransport(handler)) as client:
+            task = asyncio.create_task(fetch_sales_summary(client, TODAY))
+            await asyncio.wait_for(started.wait(), timeout=1)
+            task.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await task
+    asyncio.run(run())
+
+
+def test_decimal_json_exact():
+    async def handler(request):
+        return httpx.Response(200, content=b'{"success":true,"data":{"business_date":"2026-12-10","timezone":"Asia/Jakarta","total_omzet":1234.56,"jumlah_transaksi":1}}')
+    async def run():
+        async with create_backend_client("https://backend.example", "dummy", transport=httpx.MockTransport(handler)) as client:
+            assert (await fetch_sales_summary(client, TODAY)).total_omzet == Decimal("1234.56")
+    asyncio.run(run())
