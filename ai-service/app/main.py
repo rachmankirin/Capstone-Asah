@@ -1,4 +1,3 @@
-
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -10,11 +9,12 @@ from app.services.intent_service import IntentService
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    """Load the intent model once during application startup."""
+
     app.state.intent_service = IntentService()
 
     try:
         yield
-
     finally:
         del app.state.intent_service
 
@@ -28,7 +28,6 @@ app = FastAPI(
 
 
 app.include_router(intent_router)
-
 app.include_router(sentiment_router)
 
 

@@ -1,3 +1,4 @@
+"""Service-to-service authentication."""
 
 from secrets import compare_digest
 
@@ -21,6 +22,8 @@ def require_service_token(
         bearer_scheme
     ),
 ) -> None:
+    """Validate the backend-to-AI service token."""
+
     expected_token = config.AI_SERVICE_TOKEN
 
     if not expected_token:

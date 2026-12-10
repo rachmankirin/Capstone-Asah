@@ -2115,8 +2115,9 @@ AI-10 menyediakan klasifikasi sentimen ulasan pelanggan
 Madani Fried Chicken dalam dua kelas, yaitu positif dan
 negatif, melalui endpoint FastAPI `/analyze-sentiment`.
 
-Hasil analisis digunakan oleh backend untuk mendukung
-dashboard owner.
+Hasil analisis digunakan untuk integrasi dan demonstrasi fitur sentimen pada dashboard owner.
+
+T09 merupakan baseline integrasi. Label sentimen belum boleh digunakan sebagai dasar pengambilan keputusan operasional sampai tersedia kandidat model baru yang telah dievaluasi secara memadai.
 
 ### Pembagian Pekerjaan
 
@@ -2142,6 +2143,8 @@ dashboard owner.
 | Probability calibration | Not calibrated |
 
 Model dikembangkan oleh Ulya melalui PR #41.
+
+Berdasarkan keputusan ketua/DS pada 10 Desember 2026, T09 dipertahankan sebagai baseline integrasi tanpa retraining atau pengulangan final test.
 
 ### Model Evaluation
 
@@ -2169,7 +2172,11 @@ Official model SHA-256:
 
 `41bf560c13aec6f4c2188207f60bb93f9f4fa83d2d1ea6abe28c48febe15be3d`
 
-Model loader menggunakan lazy loading dan caching.
+Model loader menggunakan lazy loading dan `lru_cache(maxsize=1)`.
+
+Model dimuat saat endpoint sentimen pertama kali memerlukan inference. Default model path adalah `ai-service/models/sentiment_model.joblib`.
+
+Pengujian artefak T09 asli sebelumnya menggunakan temporary model path menuju worktree review PR #41. Verifikasi default model path masih menunggu merge artefak resmi.
 
 Artefak diverifikasi menggunakan SHA-256 sebelum
 dideserialisasi melalui `BytesIO`.
@@ -2225,6 +2232,10 @@ kontrak API, bukan hasil inference aktual.
 Endpoint tidak memberikan prediksi buatan
 apabila model gagal melakukan inference.
 
+HTTP 401 dan 503 terkait autentikasi mengikuti keputusan kontrak AI-05 bersama Raditya (Full Stack) pada PR #40.
+
+Pada komunikasi antar-service, error tersebut dipetakan oleh backend menjadi `502 AI_ERROR`. `503 AI_UNAVAILABLE` pada backend digunakan ketika AI Service tidak dapat dihubungi atau mengalami timeout.
+
 ### Integration with AI-05
 
 AI-10 telah disinkronisasi dengan AI-05
@@ -2272,6 +2283,17 @@ python -m pytest tests/ -q
 
 Hasil automated testing tidak merepresentasikan
 accuracy atau F1-score model.
+
+Regression setelah revisi scope source code:
+
+| Test group | Passed | Failed | Duration |
+| --- | ---: | ---: | ---: |
+| Focused regression | 79 | 0 | 6.08 s |
+| Full regression | 215 | 0 | 7.23 s |
+
+Komentar dan docstring AI-05 telah dipulihkan tanpa mengubah struktur fungsional kode. Sentiment router dan shared authentication tetap dipertahankan.
+
+Focused tests merupakan bagian dari full regression. Masing-masing pengujian menghasilkan satu dependency deprecation warning.
 
 ### Independent Model Compatibility
 
@@ -2330,9 +2352,6 @@ Remove-Item Env:AI_SERVICE_TOKEN -ErrorAction SilentlyContinue
 
 ### Integration Status
 
-
-### Integration Status
-
 | Component | Status |
 | --- | --- |
 | Sentiment model T09 | Completed on PR #41 |
@@ -2347,7 +2366,9 @@ Remove-Item Env:AI_SERVICE_TOKEN -ErrorAction SilentlyContinue
 | T09 HTTP inference | 8/8 |
 | T09 model/API agreement | 8/8 |
 | Additional manual sentiment correctness | 3/8 |
-| Additional model findings | Pending review on PR #41 |
+| Additional model findings | Documented; T09 retained as integration baseline |
+| T09 operational decision support | Restricted |
+| T10 model improvement | Separate AI and DS task |
 | Sequential cache verification | PASS |
 | Model failure isolation | PASS |
 | GitHub Actions CI | PASS on b5d94f1 |
@@ -2356,13 +2377,79 @@ Remove-Item Env:AI_SERVICE_TOKEN -ErrorAction SilentlyContinue
 | Default model path verification | PENDING |
 | Final Swagger testing | PENDING |
 | Latency testing | PENDING |
-| Decision C5 | PENDING |
+| Decision C5 | Synchronous; written FS confirmation pending |
+| Retry and duplicate prevention | Separate FS follow-up |
 | Backend integration | PENDING |
 | Owner dashboard integration | PENDING |
 | Final independent review | PENDING |
 | Pull Request merge | PENDING |
 
 
+
+### Backend Integration and C5
+
+Alur integrasi menggunakan analisis sentimen sinkron:
+
+1. Backend menerima ulasan dari frontend.
+2. Backend menyimpan review ke database.
+3. Backend memanggil `POST /analyze-sentiment`.
+4. Jika berhasil, sentiment dan confidence diperbarui
+   pada review yang sama.
+5. Jika gagal, review tetap tersimpan dengan sentiment
+   dan confidence bernilai null, disertai `analisis_gagal`.
+6. Frontend menampilkan pesan "Gagal memuat" apabila
+   analisis sentimen gagal.
+
+AI Service tidak menyimpan review atau mengelola ID review.
+
+Keputusan C5 mengikuti koordinasi Ulya dan Fawwaz
+pada 10 Desember 2026. Konfirmasi tertulis Full Stack
+masih perlu dipastikan pada review terkait.
+
+Retry menggunakan ID review yang sudah tersimpan
+merupakan usulan tindak lanjut Full Stack.
+
+Pengiriman ulang `POST /reviews` dapat membuat
+record review baru pada implementasi backend saat ini.
+
+Retry dan pencegahan duplikasi bukan bagian dari
+perubahan kontrak endpoint sentimen.
+
+### T09 Usage Policy and T10 Follow-up
+
+| Metric | Official final test | Manual diagnostic |
+| --- | ---: | ---: |
+| Samples | 48 | 8 |
+| Accuracy | 87.50% | 37.50% |
+| Macro-F1 | 87.48% | Not reported |
+| Negative recall | 83.33% | 0/5 |
+| Positive recall | 91.67% | 3/3 |
+
+Manual diagnostic merupakan pengujian terbatas,
+bukan pengganti final test resmi.
+
+T09 tetap digunakan untuk integrasi endpoint
+dan pengujian end-to-end.
+
+Label sentimen pada dashboard owner belum boleh
+digunakan sebagai dasar keputusan operasional.
+
+Confidence belum dikalibrasi dan tidak boleh
+dianggap sebagai jaminan kebenaran prediksi.
+
+Perbaikan kualitas model dilanjutkan melalui T10
+sebagai tugas terpisah bersama AI dan Data Science.
+
+Rencana pengembangan T10 meliputi:
+
+- Penambahan data ulasan pendek dan informal.
+- Penambahan contoh negasi dan keluhan eksplisit.
+- Eksplorasi Word TF-IDF dan Character TF-IDF.
+- Pemilihan kandidat menggunakan train dan development data.
+- Configuration lock sebelum final evaluation.
+- Fresh independent test set.
+
+Tidak dilakukan retraining atau perubahan artefak T09.
 
 ### Limitations
 
@@ -2386,8 +2473,8 @@ Remove-Item Env:AI_SERVICE_TOKEN -ErrorAction SilentlyContinue
 - Latency inference, deployment, dan pengujian
   concurrent requests belum diverifikasi.
 - Backend dan dashboard owner belum diuji end-to-end.
-- Mekanisme sinkron/asinkron dan pembaruan sentiment
-  masih mengikuti keputusan C5 bersama Full-Stack.
+- C5 menggunakan mekanisme sinkron sesuai hasil koordinasi Ulya dan Fawwaz pada 10 Desember 2026. Konfirmasi tertulis Full Stack masih perlu dipastikan.
+- Mekanisme retry dan pencegahan duplikasi review belum menjadi keputusan final.
 
 Detail temuan dan hasil pengujian tersedia pada
 QA Report AI-10.

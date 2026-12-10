@@ -870,28 +870,36 @@ menunggu merge artefak T09 dari PR #41.
 
 ## 21. Backend Integration and Decision C5
 
-Usulan alur integrasi:
+Alur integrasi sinkron berdasarkan koordinasi C5
+Ulya dan Fawwaz pada 10 Desember 2026:
 
 1. Kasir mengirim ulasan melalui frontend.
 2. Backend menyimpan review ke database.
 3. Backend memanggil `/analyze-sentiment`.
 4. AI Service mengembalikan label dan confidence.
-5. Backend memperbarui sentiment review.
-6. Dashboard owner menampilkan hasil analisis.
+5. Backend memperbarui sentiment dan confidence
+   pada review yang sama jika analisis berhasil.
+6. Dashboard owner dapat menampilkan hasil untuk
+   kebutuhan integrasi dan demonstrasi.
 
-Apabila AI gagal, review tetap tersimpan dengan
-`sentiment = null` sesuai usulan System Design.
+Apabila AI gagal, review tetap tersimpan dengan `sentiment = null` dan `confidence = null`, disertai `analisis_gagal`.
+
+Frontend menampilkan pesan "Gagal memuat".
 
 | Decision | Status |
 | --- | --- |
-| Save review before AI inference | Proposed |
-| Synchronous or asynchronous processing | PENDING |
-| Sentiment update mechanism | PENDING |
-| Retry mechanism | PENDING |
-| Backend error mapping | PENDING |
+| Save review before AI inference | Agreed in C5 coordination |
+| Synchronous or asynchronous processing | Synchronous |
+| Sentiment update mechanism | Update the same review |
+| Retry mechanism | Separate FS follow-up; pending decision |
+| Backend error mapping | Documented; runtime integration verification pending |
 | Owner dashboard integration | PENDING |
 
-Keputusan C5 mengikuti koordinasi Ulya dan Fawwaz.
+Keputusan C5 mengikuti koordinasi Ulya dan Fawwaz pada 10 Desember 2026.
+
+Konfirmasi tertulis Full Stack masih perlu dipastikan.
+
+Pengiriman ulang melalui POST /reviews dapat membuat record review baru. Retry menggunakan ID review yang sama dan pencegahan duplikasi merupakan tindak lanjut Full Stack, bukan perubahan kontrak endpoint AI-10.
 
 AI Service tidak melakukan penyimpanan review
 atau pembaruan database secara langsung.
@@ -910,7 +918,7 @@ di upstream/main.
 | Real positive sentiment inference | PENDING |
 | Real negative sentiment inference | PENDING |
 | Real model HTTP 200 response | PENDING |
-| Combined E13 and T09 runtime testing | PENDING |
+| Combined E13 and T09 runtime testing | PASS with temporary path; default path pending |
 | Cold and warm inference latency | PENDING |
 | Final Swagger testing | PENDING |
 
@@ -962,8 +970,9 @@ owner berhasil diverifikasi.
 - Kesalahan klasifikasi ulasan negatif menjadi positif
   berpotensi memengaruhi interpretasi kepuasan
   pelanggan pada dashboard owner.
-- Temuan klasifikasi negatif memerlukan koordinasi
-  bersama pengembang model melalui PR #41.
+- Temuan klasifikasi negatif telah didokumentasikan dalam review PR #41. T09 dipertahankan sebagai baseline sesuai keputusan ketua/DS.
+- Label sentimen pada dashboard owner belum boleh digunakan sebagai dasar keputusan operasional.
+- Perbaikan model melalui T10 menjadi tugas terpisah bersama AI dan Data Science.
 - Pengujian kompatibilitas T09 menggunakan worktree
   terpisah dan penyesuaian model path sementara.
 - Official model integration melalui default path
@@ -974,7 +983,7 @@ owner berhasil diverifikasi.
 - Latency inference model asli belum diukur.
 - Pengujian deployment belum dilakukan.
 - Backend dan dashboard owner belum diuji end-to-end.
-- Keputusan C5 belum dikonfirmasi.
+- Mekanisme sinkron C5 telah dikoordinasikan. Konfirmasi tertulis Full Stack masih perlu dipastikan.
 
 
 
@@ -999,7 +1008,9 @@ owner berhasil diverifikasi.
 | T09 successful HTTP inference | 8/8 |
 | T09 model/API prediction agreement | 8/8 |
 | Additional manual sentiment correctness | 3/8 |
-| Negative sentiment classification findings | Pending model developer review |
+| Negative sentiment classification findings | Documented; baseline restriction established |
+| T09 operational decision support | Restricted |
+| T10 development | Separate AI and DS task |
 | Sequential model cache verification | PASS |
 | Missing model failure isolation | PASS |
 | Model artifact integrity | PASS |
@@ -1007,7 +1018,8 @@ owner berhasil diverifikasi.
 | Official T09 artifact integration | PENDING |
 | Final Swagger testing | PENDING |
 | Latency testing | PENDING |
-| C5 decision | PENDING |
+| C5 decision | Synchronous; written FS confirmation pending |
+| Retry and duplicate prevention | Separate FS follow-up |
 | Backend integration | PENDING |
 | Owner dashboard integration | PENDING |
 | Endpoint Pull Request | Draft PR #44 |
@@ -1077,3 +1089,146 @@ dan dashboard owner, serta review tim.
 
 Status AI-10: In Progress — Draft PR #44.
 
+## 27. Review Revision Verification
+
+Revisi ini menindaklanjuti hasil independent review
+Abdur Rachman pada PR #44.
+
+Revision baseline: `dab6069`.
+
+### 27.1. Source Scope Correction
+
+| File | Revision |
+| --- | --- |
+| `app/config.py` | Restored to AI-05 source |
+| `app/main.py` | Restored lifespan docstring and formatting |
+| `app/security.py` | Restored authentication docstrings |
+
+Sentiment router tetap terdaftar pada aplikasi.
+
+Validasi Bearer scheme tetap dipertahankan.
+
+Functional AST comparison sebelum dan sesudah
+source scope correction: MATCH untuk ketiga file.
+
+Model loader, sentiment schema, sentiment inference,
+dan sentiment endpoint tidak diubah.
+
+Confidence tetap menggunakan probabilitas asli
+kelas hasil prediksi. Pembulatan empat desimal
+tidak diterapkan karena merupakan catatan opsional.
+
+### 27.2. Regression After Source Scope Correction
+
+| Test group | Passed | Failed | Duration |
+| --- | ---: | ---: | ---: |
+| Baseline full regression | 215 | 0 | 9.08 s |
+| Focused regression | 79 | 0 | 6.08 s |
+| Full regression after correction | 215 | 0 | 7.23 s |
+
+Environment: Windows, Python 3.11.9.
+
+Setiap pengujian menghasilkan satu OpenTelemetry
+dependency deprecation warning.
+
+Focused tests mencakup configuration, security,
+application setup, intent endpoint, dan sentiment endpoint.
+
+Focused tests merupakan bagian dari full regression.
+
+### 27.3. API Contract Documentation
+
+Autentikasi HTTP 401 dan 503 mengikuti keputusan
+kontrak AI-05 bersama Raditya pada PR #40.
+
+Respons tersebut dipetakan oleh backend menjadi
+HTTP 502 AI_ERROR sesuai kontrak antar-service.
+
+HTTP 503 AI_UNAVAILABLE pada backend digunakan
+apabila AI Service tidak dapat dihubungi atau timeout.
+
+Dokumentasi model loader diperbarui untuk membedakan
+mock testing, real model testing dengan temporary path,
+dan integrasi resmi melalui default model path.
+
+Tidak ada perubahan request atau response endpoint.
+
+### 27.4. C5 Coordination
+
+C5 mengikuti mekanisme analisis sentimen sinkron.
+
+Backend menyimpan review sebelum inference dan
+memperbarui sentiment serta confidence pada review
+yang sama apabila inference berhasil.
+
+Jika inference gagal, review tetap tersimpan,
+sentiment dan confidence bernilai null, serta
+disertai analisis_gagal.
+
+Frontend menampilkan pesan gagal memuat.
+
+Konfirmasi tertulis Full Stack masih perlu dipastikan.
+
+Retry menggunakan review ID yang sama dan
+pencegahan duplikasi merupakan tindak lanjut FS.
+
+### 27.5. T09 Baseline and Operational Restriction
+
+Berdasarkan keputusan ketua/DS pada PR #41,
+T09 dipertahankan sebagai baseline integrasi.
+
+| Metric | Official final test | Manual diagnostic |
+| --- | ---: | ---: |
+| Samples | 48 | 8 |
+| Accuracy | 87.50% | 37.50% |
+| Macro-F1 | 87.48% | Not reported |
+| Negative recall | 83.33% | 0/5 |
+| Positive recall | 91.67% | 3/3 |
+
+Hasil diagnostic testing tidak menggantikan hasil
+final test resmi dan bukan estimasi generalisasi
+yang representatif.
+
+Label sentimen pada dashboard owner belum boleh
+digunakan sebagai dasar keputusan operasional.
+
+Confidence belum dikalibrasi.
+
+Perbaikan kualitas model dilanjutkan melalui T10
+sebagai tugas terpisah bersama AI dan Data Science.
+
+T10 menggunakan train dan development data untuk
+pemilihan kandidat, configuration lock, dan fresh
+independent test set untuk final evaluation.
+
+Tidak dilakukan retraining, retuning, atau pengulangan
+final test model T09.
+
+### 27.6. Review Revision Status
+
+| Activity | Status |
+| --- | --- |
+| Source scope correction | Completed |
+| Functional AST verification | PASS |
+| Focused regression | 79 passed |
+| Full regression | 215 passed |
+| HTTP error attribution | Updated |
+| Real model loader documentation | Updated |
+| C5 endpoint documentation | Updated |
+| Written FS confirmation | Pending |
+| T09 usage restriction | Documented |
+| T10 follow-up | Documented |
+| Official T09 integration | Pending PR #41 merge |
+| Default model path verification | Pending |
+| Final OpenAPI verification | Pending |
+| Final Swagger testing | Pending |
+| Latency testing | Pending |
+| Backend and dashboard E2E | Pending |
+| Final independent review | Pending |
+
+Riwayat pengujian sebelumnya dipertahankan.
+
+Bagian ini mencatat status revisi sebelum sinkronisasi
+artefak model T09 dari upstream/main.
+
+AI-10 belum dinyatakan selesai secara keseluruhan.
