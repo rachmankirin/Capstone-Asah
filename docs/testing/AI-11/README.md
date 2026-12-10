@@ -1,0 +1,612 @@
+
+# QA Report — AI-11 Chatbot Integration
+
+## 1. Informasi Pengujian
+
+| Parameter | Keterangan |
+| --- | --- |
+| Project | Madani POS & Stok |
+| Team | A26-CS177 |
+| Task | AI-11 |
+| Related Task | FS-10 |
+| Priority | Wajib |
+| AI Engineer | Meiza Zafira Angraini |
+| Full-Stack Engineer | Raditya |
+| Testing Date | 10 Desember 2026 |
+| Branch | `ai/AI-11-integration-tests` |
+| Base Commit | `4d01c52` |
+| Testing Environment | Local isolated Git worktree |
+| Testing Method | Mock-based integration testing |
+| Overall Status | In Progress |
+
+## 2. Tujuan
+
+AI-11 bertujuan mengintegrasikan chatbot dengan
+website owner Madani Fried Chicken.
+
+Berdasarkan PRD, owner harus dapat mengirim pertanyaan
+dan menerima jawaban chatbot atau pesan error yang jelas.
+
+Pengujian tahap awal berfokus pada kesiapan backend
+untuk menerima respons AI Service dan menyimpan
+riwayat percakapan.
+
+Pengujian dilakukan sebelum integrasi routing AI-06
+dan frontend chatbot tersedia secara lengkap.
+
+## 3. Referensi
+
+- [PRD AI-11 dan FS-10](../../PRD.md).
+- [System Design](../../system-design.md).
+- [API Contract](../../api-contract.md).
+- [Open Questions](../../open-questions.md).
+- [Backend README](../../../backend/README.md).
+- [QA Report AI-05](../AI-05/README.md).
+
+## 4. Scope
+
+### 4.1. In Scope
+
+- Backend-to-AI Service communication contract.
+- Bearer service authentication header.
+- AI request payload.
+- AI response handling.
+- HTTP error mapping.
+- Chat history insertion.
+- Chat history retrieval.
+- WIB date filtering.
+- Source and intent filtering.
+- Database failure handling.
+- Backend regression testing.
+
+### 4.2. Out of Scope for Current Testing
+
+- Real AI-06 routing inference.
+- Real stock and revenue retrieval.
+- Real RAG retrieval.
+- Actual Gemini and Ollama failover.
+- Final AI-09 guardrail evaluation.
+- Real Supabase persistence.
+- Frontend chatbot integration.
+- Production deployment.
+- End-to-end acceptance testing.
+
+## 5. Architecture
+
+Alur integrasi chatbot:
+
+1. Owner mengirim pertanyaan melalui website.
+2. Frontend memanggil backend POST `/api/v1/chat`.
+3. Backend memverifikasi token dan role owner.
+4. Backend melakukan validasi input.
+5. Backend memanggil AI Service POST `/chat`.
+6. AI Service menjalankan klasifikasi, guardrail,
+   routing, dan penyusunan jawaban.
+7. Backend menerima respons AI Service.
+8. Backend menyimpan riwayat pada `chat_logs`.
+9. Backend mengembalikan jawaban kepada frontend.
+10. Website menampilkan jawaban atau pesan error.
+
+AI Service tidak diakses langsung oleh frontend.
+
+AI Service tidak mengakses database secara langsung.
+
+## 6. Repository Audit
+
+| Component | Status at Base Commit |
+| --- | --- |
+| Backend chat route | Available |
+| Backend chat service | Available |
+| Backend AI Client | Available |
+| Backend chat history retrieval | Available |
+| Existing chatbot tests | Available |
+| AI-05 intent endpoint | Merged |
+| AI-06 chat endpoint | Not available in upstream/main |
+| AI-07 SOP RAG | Pending |
+| AI-08 failover | Not available in upstream/main |
+| AI-09 guardrail | Pending integration |
+| Frontend chatbot | Not available in upstream/main |
+
+Status tersebut berdasarkan pemeriksaan repository
+pada checkpoint `4d01c52`, bukan status seluruh
+branch pengembangan anggota tim.
+
+## 7. Testing Environment
+
+| Component | Version |
+| --- | --- |
+| Operating System | Windows |
+| Node.js | v24.14.0 |
+| npm | 11.9.0 |
+| Vitest | 5.1.2 |
+| Installation | npm ci |
+| Installed packages | 180 |
+| Reported npm vulnerabilities | 0 |
+| Supabase | Mock |
+| AI Service HTTP communication | Mock |
+| Real environment credentials | Not required |
+
+Pengujian menggunakan Git worktree terpisah.
+
+Tidak dilakukan migration, seed, atau pengujian
+penyimpanan pada database produksi.
+
+## 8. Implementation Audit
+
+| Component | File |
+| --- | --- |
+| AI HTTP client | `backend/src/lib/aiClient.ts` |
+| Chatbot service | `backend/src/services/chat.service.ts` |
+| Chatbot routes | `backend/src/routes/chat.ts` |
+| Existing chatbot tests | `backend/tests/chat.service.test.ts` |
+| Integration contract tests | `backend/tests/ai11-chat-integration.test.ts` |
+| History retrieval tests | `backend/tests/ai11-chat-history.test.ts` |
+
+Tidak dilakukan perubahan terhadap production source
+code backend selama tahap pengujian ini.
+
+## 9. API Contract
+
+### 9.1. Frontend to Backend
+
+| Parameter | Specification |
+| --- | --- |
+| Method | POST |
+| Endpoint | `/api/v1/chat` |
+| Role | owner |
+| Authentication | Owner access token |
+| Input | text |
+| Input length | 1-2000 characters after trim |
+
+### 9.2. Backend to AI Service
+
+Method: POST `/chat`
+
+Request example:
+
+```json
+{
+  "text": "Paha atas di freezer sisa berapa?",
+  "user_role": "owner"
+}
+```
+
+Authentication:
+
+`Authorization: Bearer AI_SERVICE_TOKEN`
+
+Response fixture:
+
+```json
+{
+  "intent": "cek_stok_potongan",
+  "confidence": 0.92,
+  "answer": "Paha Atas di freezer tersisa 12 potong.",
+  "source": "database",
+  "fallback": false
+}
+```
+
+Angka stok pada contoh tersebut merupakan fixture
+simulasi dan bukan data aktual toko.
+
+Backend menambahkan `latency_ms` dan `chat_log_id`
+pada hasil fungsi chatbot.
+
+### 9.3. Supported Sources
+
+- `database`
+- `rag`
+- `fallback`
+- `out_of_scope`
+- `keluhan`
+
+## 10. Baseline Backend Regression
+
+Pengujian sebelum penambahan AI-11 tests:
+
+| Verification | Result |
+| --- | --- |
+| TypeScript typecheck | PASS |
+| Existing chatbot tests | 3 passed |
+| Existing backend test files | 12 passed |
+| Existing backend tests | 57 passed |
+| Failed tests | 0 |
+| Full regression duration | 1.58 seconds |
+
+Existing chatbot tests menguji fungsi
+`mapAiFailure()`.
+
+Pengujian tambahan diperlukan untuk memverifikasi
+jalur aktual `ask()` dan `aiFetch()`.
+
+## 11. Integration Testing Method
+
+Integration contract testing menggunakan implementasi
+asli `chat.service.ts` dan `aiClient.ts`.
+
+Komunikasi HTTP eksternal disimulasikan melalui
+mock fetch.
+
+Operasi Supabase disimulasikan melalui mock query
+dan mock insert.
+
+Dengan demikian, pengujian memverifikasi perilaku
+kode backend terhadap kontrak AI Service tanpa
+menunggu implementasi routing AI-06 tersedia.
+
+Seluruh jawaban dan angka operasional yang digunakan
+dalam pengujian merupakan fixture simulasi.
+
+## 12. Integration Contract Testing
+
+Test file:
+
+`backend/tests/ai11-chat-integration.test.ts`
+
+### 12.1. Functional Scenarios
+
+| ID | Scenario | Result |
+| --- | --- | --- |
+| CT-01 | Stock database response | PASS |
+| CT-02 | Revenue database response | PASS |
+| CT-03 | SOP RAG response | PASS |
+| CT-04 | Complaint response | PASS |
+| CT-05 | Out-of-scope response | PASS |
+| CT-06 | Fallback response | PASS |
+
+Enam skenario tersebut memverifikasi:
+
+- Request dikirim ke endpoint `/chat`.
+- Bearer service token diteruskan.
+- Request body berisi text dan user_role.
+- Intent dan confidence diterima.
+- Answer dan source diterima.
+- Fallback flag diterima.
+- Chat history insertion dipanggil.
+- Latency dicatat.
+- Chat log ID diteruskan pada response.
+
+### 12.2. Error Handling Scenarios
+
+| ID | Scenario | Expected | Result |
+| --- | --- | --- | --- |
+| CT-07 | AI HTTP 422 | Backend 400 | PASS |
+| CT-08 | AI HTTP 500 | Backend 502 | PASS |
+| CT-09 | AI HTTP 503 | Backend 502 | PASS |
+| CT-10 | AI HTTP 401 | Backend 502 | PASS |
+| CT-11 | Missing AI configuration | Backend 503 | PASS |
+| CT-12 | AI connection failure | Backend 503 | PASS |
+| CT-13 | Invalid AI JSON | Backend 502 | PASS |
+| CT-14 | Unsupported source | Backend 502 | PASS |
+| CT-15 | Long answer storage | 4000 characters | PASS |
+| CT-16 | Chat history insert failure | Error propagated | PASS |
+
+Pada pengujian tingkat service, pemetaan error
+diverifikasi melalui properti AppError.
+
+Skenario tersebut belum menggantikan pengujian
+HTTP route aktual untuk seluruh kondisi error.
+
+### 12.3. Test Result
+
+| Metric | Result |
+| --- | --- |
+| Test files | 1 passed |
+| Total tests | 16 |
+| Passed | 16 |
+| Failed | 0 |
+| Duration | 369 ms |
+
+## 13. Chat History Retrieval Testing
+
+Test file:
+
+`backend/tests/ai11-chat-history.test.ts`
+
+### 13.1. Test Scenarios
+
+| ID | Scenario | Result |
+| --- | --- | --- |
+| HT-01 | WIB date boundaries | PASS |
+| HT-02 | Source filter | PASS |
+| HT-03 | Intent filter | PASS |
+| HT-04 | Combined source and intent filters | PASS |
+| HT-05 | Empty history response | PASS |
+| HT-06 | Database retrieval failure | PASS |
+
+### 13.2. WIB Date Verification
+
+Tanggal pengujian: 10 Desember 2026.
+
+| Boundary | Expected UTC |
+| --- | --- |
+| Start of day WIB | 2026-12-09T17:00:00.000Z |
+| End of day WIB | 2026-12-10T16:59:59.999Z |
+
+Query menggunakan:
+
+- Filter `created_at`.
+- Descending date order.
+- Maximum 200 records.
+- Optional source filter.
+- Optional intent filter.
+
+Pengujian memverifikasi parameter query yang
+dikirim melalui service.
+
+Database filtering aktual belum diuji terhadap
+Supabase asli.
+
+### 13.3. Test Result
+
+| Metric | Result |
+| --- | --- |
+| Test files | 1 passed |
+| Total tests | 6 |
+| Passed | 6 |
+| Failed | 0 |
+| Duration | 322 ms |
+
+## 14. Full Regression Testing
+
+| Development Stage | Test Files | Passed | Failed |
+| --- | ---: | ---: | ---: |
+| Baseline backend | 12 | 57 | 0 |
+| After integration contract tests | 13 | 73 | 0 |
+| After chat history tests | 14 | 79 | 0 |
+
+Final full regression output:
+
+```text
+Test Files  14 passed (14)
+     Tests  79 passed (79)
+   Duration  865ms
+```
+
+Total tambahan automated tests: 22.
+
+Jumlah pengujian meningkat 38.60% dari baseline.
+
+Tidak terdapat failed test pada full regression.
+
+Durasi test suite bukan latency chatbot aktual.
+
+## 15. HTTP Error Mapping
+
+| AI Service Condition | Backend Code | Expected HTTP |
+| --- | --- | ---: |
+| Invalid AI input | VALIDATION_ERROR | 400 |
+| AI inference failure | AI_ERROR | 502 |
+| AI HTTP 503 response | AI_ERROR | 502 |
+| Invalid service token | AI_ERROR | 502 |
+| Invalid JSON response | AI_ERROR | 502 |
+| Unsupported response source | AI_ERROR | 502 |
+| AI configuration unavailable | AI_UNAVAILABLE | 503 |
+| AI connection failure | AI_UNAVAILABLE | 503 |
+
+Error mapping telah diverifikasi pada level
+backend service menggunakan mock.
+
+Frontend error presentation masih memerlukan
+pengujian bersama Full-Stack.
+
+## 16. Static Code Review Findings
+
+### 16.1. Response Validation
+
+Backend memvalidasi bahwa intent dan answer
+merupakan string serta source termasuk nilai
+yang didukung.
+
+Validasi tambahan terhadap enum intent,
+confidence range, dan tipe fallback dapat
+dipertimbangkan bersama Full-Stack.
+
+Temuan ini merupakan hasil static code review,
+bukan confirmed runtime failure.
+
+### 16.2. Chat History Answer Length
+
+Backend membatasi jawaban yang disimpan pada
+chat history hingga 4000 karakter.
+
+Pengujian menunjukkan bahwa response awal tetap
+dapat memuat jawaban lengkap, sedangkan history
+menyimpan versi yang telah dibatasi.
+
+Perbedaan tersebut perlu diperhatikan ketika
+frontend menampilkan kembali riwayat chatbot.
+
+### 16.3. Latency Measurement
+
+Latency backend dihitung sejak fungsi ask()
+dimulai hingga AI response selesai diterima
+dan diperiksa.
+
+Pengukuran dilakukan sebelum chat_logs insert.
+
+Latency tersebut tidak mencakup seluruh durasi
+penyimpanan database dan rendering frontend.
+
+Pengukuran end-to-end latency masih diperlukan.
+
+### 16.4. Chat History Persistence
+
+Pada implementasi yang diperiksa, chat log baru
+disimpan setelah AI response berhasil diterima
+dan melewati validasi.
+
+Kegagalan komunikasi AI tidak menghasilkan
+chat history insert pada skenario yang diuji.
+
+Kebutuhan pencatatan failed requests perlu
+diselaraskan dengan Full-Stack apabila diperlukan
+untuk audit latency dan error.
+
+## 17. Open Questions
+
+| Decision | Status |
+| --- | --- |
+| C1 - Timeout and generation budget | Agreed |
+| C2 - Guardrail placement | Pending confirmation |
+| C3 - Confidence for non-model responses | Pending confirmation |
+| C4 - Backend data failure response | Pending confirmation |
+
+Keputusan C5 terkait sentimen dibahas melalui
+PR #44 dan tidak ditetapkan ulang pada AI-11.
+
+Implementasi akhir mengikuti keputusan kontrak
+API yang disepakati tim.
+
+## 18. Planned End-to-End Testing
+
+Seluruh skenario berikut belum dijalankan
+terhadap aplikasi terintegrasi.
+
+| ID | Scenario | Expected Result | Status |
+| --- | --- | --- | --- |
+| E2E-01 | Owner opens chatbot | Chatbot available | PENDING |
+| E2E-02 | Ask freezer stock | Same quantity as stock page | PENDING |
+| E2E-03 | Ask daily revenue | Same amount as backend data | PENDING |
+| E2E-04 | Unknown product | Clear information message | PENDING |
+| E2E-05 | Invalid product location | Correct location information | PENDING |
+| E2E-06 | Submit operational complaint | Complaint recorded | PENDING |
+| E2E-07 | Ask SOP | Grounded SOP response | PENDING |
+| E2E-08 | Out-of-scope question | Polite rejection | PENDING |
+| E2E-09 | AI service unavailable | Clear website error | PENDING |
+| E2E-10 | Backend data unavailable | No fabricated numbers | PENDING |
+| E2E-11 | Gemini failure | Expected failover behavior | PENDING |
+| E2E-12 | View chat history | Stored conversation displayed | PENDING |
+| E2E-13 | Non-owner access | Access denied | PENDING |
+| E2E-14 | Empty chat input | Validation error | PENDING |
+| E2E-15 | Chat latency | Meets agreed budget | PENDING |
+
+## 19. How to Run Tests
+
+Jalankan dari direktori `backend/`.
+
+Install dependencies:
+
+```powershell
+npm ci
+```
+
+TypeScript verification:
+
+```powershell
+npm run typecheck
+```
+
+Integration contract tests:
+
+```powershell
+npm test -- tests/ai11-chat-integration.test.ts
+```
+
+Chat history retrieval tests:
+
+```powershell
+npm test -- tests/ai11-chat-history.test.ts
+```
+
+Full regression:
+
+```powershell
+npm test
+```
+
+Pengujian tambahan menggunakan mock AI Service
+dan Supabase.
+
+Tidak diperlukan kredensial production untuk
+menjalankan kedua test file tambahan tersebut.
+
+## 20. Limitations
+
+- Pengujian menggunakan mock AI Service.
+- Pengujian menggunakan mock Supabase.
+- Jawaban dan angka operasional merupakan fixture.
+- Real AI-06 routing belum diuji.
+- Kualitas jawaban model belum diverifikasi.
+- Guardrail aktual belum diuji pada jalur backend.
+- RAG dan failover aktual belum diuji.
+- Penyimpanan dan retrieval database asli belum diuji.
+- Authorization route chatbot secara end-to-end
+  belum diverifikasi melalui test tambahan ini.
+- Frontend chatbot belum diuji.
+- Production deployment belum diuji.
+- End-to-end latency belum diukur.
+- Keberhasilan 79 automated tests bukan bukti
+  seluruh acceptance criteria AI-11 terpenuhi.
+
+## 21. Integration Readiness
+
+| Component | Status |
+| --- | --- |
+| PRD requirement audit | Completed |
+| Backend implementation audit | Completed |
+| API contract audit | Completed |
+| Baseline backend regression | 57 passed |
+| Integration contract testing | 16 passed |
+| Chat history retrieval testing | 6 passed |
+| Full backend regression | 79 passed |
+| Coordination with Full-Stack | PENDING |
+| AI-06 integration | PENDING |
+| AI-07 integration | PENDING |
+| AI-08 integration | PENDING |
+| AI-09 integration | PENDING |
+| Frontend integration | PENDING |
+| End-to-end testing | PENDING |
+| Final independent review | PENDING |
+| PRD acceptance testing | PENDING |
+
+## 22. PRD Acceptance Criteria
+
+| Acceptance Criteria | Status |
+| --- | --- |
+| Website owner can submit a question | PENDING |
+| Chatbot displays a valid answer | PENDING |
+| Website displays a clear error message | PENDING |
+| Backend communicates with AI Service | PASS with mock |
+| Chat history insertion | PASS with mock |
+| Chat history retrieval | PASS with mock |
+
+Acceptance criteria utama AI-11 belum dinyatakan
+selesai karena website dan AI Service belum diuji
+secara terintegrasi.
+
+## 23. Conclusion
+
+Backend readiness testing untuk AI-11 berhasil
+dilakukan pada checkpoint `4d01c52`.
+
+Baseline backend regression menghasilkan 57 passed.
+
+Sebanyak 22 automated tests ditambahkan untuk
+memverifikasi integration contract dan chat history.
+
+Integration contract testing menghasilkan
+16 passed.
+
+Chat history retrieval testing menghasilkan
+6 passed.
+
+Full regression menghasilkan 79 passed,
+14 test files passed, dan 0 failed.
+
+Pengujian tidak mengubah production source code
+backend dan tidak menggunakan database produksi.
+
+Hasil pengujian menunjukkan kesiapan awal backend
+untuk menerima respons AI Service berdasarkan
+kontrak yang diuji.
+
+Pengujian tersebut belum menggantikan integrasi
+AI Service asli, Supabase, dan frontend chatbot.
+
+Tahap berikutnya adalah koordinasi bersama Raditya
+dan pengujian end-to-end setelah routing AI-06
+serta komponen terkait tersedia.
+
+Status AI-11: In Progress.
