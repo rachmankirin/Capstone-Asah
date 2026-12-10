@@ -120,6 +120,7 @@ def setup_evaluation(tmp_path, monkeypatch):
         "task": "AI-09",
         "status": "pending_review",
         "configuration": {
+            "candidate_id": "C2-R3B",
             "confidence_threshold": 0.39,
             "evidence_mode": "C2",
         },
@@ -551,6 +552,7 @@ def test_successful_simulated_final_evaluation(
     assert result["unavailable"] == 0
     assert result["oos_rejection_rate"] == 0.5
     assert result["confidence_threshold"] == 0.39
+    assert result["configuration"] == "C2-R3B"
 
     model.predict.assert_called_once()
     model.predict_proba.assert_called_once()
@@ -798,6 +800,58 @@ def test_configuration_lock_accepts_equivalent_newlines(
         result["candidate_sha256"]
         == lock["candidate_sha256"]
     )
+
+    assert not evaluation.STARTED_PATH.exists()
+
+    assert not evaluation.RESULT_PATH.exists()
+
+
+
+def test_candidate_id_mismatch(
+    setup_evaluation,
+):
+    manifest, _ = setup_evaluation
+
+    manifest["configuration"][
+        "candidate_id"
+    ] = "C2"
+
+    write_json(
+        evaluation.CANDIDATE_PATH,
+        manifest,
+    )
+
+    with pytest.raises(
+        RuntimeError,
+        match="Candidate ID mismatch",
+    ):
+        evaluation.verify_candidate()
+
+    assert not evaluation.STARTED_PATH.exists()
+
+    assert not evaluation.RESULT_PATH.exists()
+
+
+
+def test_candidate_id_mismatch(
+    setup_evaluation,
+):
+    manifest, _ = setup_evaluation
+
+    manifest["configuration"][
+        "candidate_id"
+    ] = "C2"
+
+    write_json(
+        evaluation.CANDIDATE_PATH,
+        manifest,
+    )
+
+    with pytest.raises(
+        RuntimeError,
+        match="Candidate ID mismatch",
+    ):
+        evaluation.verify_candidate()
 
     assert not evaluation.STARTED_PATH.exists()
 

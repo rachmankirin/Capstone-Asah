@@ -123,6 +123,12 @@ def verify_candidate():
     )
 
     require(
+        manifest["configuration"].get("candidate_id")
+        == "C2-R3B",
+        "Candidate ID mismatch",
+    )
+
+    require(
         manifest["protocol"]["model_retrained"] is False,
         "Model retraining is not permitted",
     )
@@ -469,7 +475,7 @@ def evaluate_final_oos(manifest, lock):
     result = {
         "task": "AI-09",
         "completed_at": utc_now(),
-        "configuration": "C2",
+        "configuration": manifest["configuration"]["candidate_id"],
         "confidence_threshold": 0.39,
         "model_sha256": EXPECTED_MODEL_SHA256,
         "configuration_lock_sha256": (
