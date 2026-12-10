@@ -45,6 +45,10 @@ EVIDENCE_PATTERNS = {
         r"bungkus\w*|dus|kardus|sangu|sega|cai|"
         r"magic com|rice cooker|rak|kloter|preheating|wajan)\b"
     ),
+    "complaint_ops": (
+        r"\b(?:pembayaran qr|cuci piring|wastafel|"
+        r"ngumbah panangan|jeding|tutup gelas)\b"
+    ),
     "problem": (
         r"\b(?:tidak|tdk|nggak|ngga|gak|ga|ora|teu|"
         r"henteu|kurang|kirang|rusak|ruksak|mati|pareum|"
@@ -78,6 +82,27 @@ SYNONYMS = {
     r"\bsega\b": "nasi",
     r"\bhayam\b": "ayam",
 }
+
+
+WEAK_REVENUE = re.compile(
+    r"\b(?:hasil\w*|dapat|dapet|dpt|masuk)\b"
+)
+
+
+STRONG_OPERATIONAL_CONTEXT = re.compile(
+    r"\b(?:toko|kasir|pelanggan|palanggan|"
+    r"pembeli|pesanan|pesenan|dapur|"
+    r"etalase|freezer|frezer|frizer|"
+    r"gudang|stok\w*|shift|opname|"
+    r"transaksi|penjualan|omzet\w*|omset\w*)\b"
+)
+
+
+NON_OPERATIONAL_CONTEXT = re.compile(
+    r"\b(?:kuliah|sekolah|ujian|konser|"
+    r"(?:di|ke|dari)\s+rumah"
+    r"(?!\s+makan\b))\b"
+)
 
 
 def normalize_evidence_text(text: str) -> str:
@@ -116,13 +141,67 @@ def extract_intent_evidence(
         )
     )
 
+    strong_ops = bool(
+        STRONG_OPERATIONAL_CONTEXT.search(
+            normalized_text
+        )
+    ) or product_match
+
+    revenue_matches = [
+        match.group()
+        for match in COMPILED_EVIDENCE[
+            "revenue"
+        ].finditer(normalized_text)
+    ]
+
+    specific_revenue = any(
+        not WEAK_REVENUE.fullmatch(word)
+        for word in revenue_matches
+    )
+
+    revenue_evidence = (
+        specific_revenue
+        or (
+            bool(revenue_matches)
+            and strong_ops
+        )
+    )
+
+    complaint_ops_match = any(
+        match.group() != "uang"
+        for match in COMPILED_EVIDENCE[
+            "ops_noun"
+        ].finditer(normalized_text)
+    )
+
+    additional_complaint_ops = signals[
+        "complaint_ops"
+    ]
+
+    if (
+        NON_OPERATIONAL_CONTEXT.search(
+            normalized_text
+        )
+        and not strong_ops
+    ):
+        additional_complaint_ops = False
+
+    complaint_context = (
+        complaint_ops_match
+        or additional_complaint_ops
+        or signals["stock"]
+        or signals["location"]
+        or revenue_evidence
+        or product_match
+    )
+
     return {
         "cek_stok_potongan": (
             signals["stock"]
             or signals["location"]
             or product_match
         ),
-        "cek_omzet": signals["revenue"],
+        "cek_omzet": revenue_evidence,
         "tanya_sop": (
             signals["procedure"]
             and (
@@ -130,7 +209,10 @@ def extract_intent_evidence(
                 or product_match
             )
         ),
-        "keluhan": signals["problem"],
+        "keluhan": (
+            signals["problem"]
+            and complaint_context
+        ),
     }
 
 

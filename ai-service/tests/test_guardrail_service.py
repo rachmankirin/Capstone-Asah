@@ -323,3 +323,165 @@ def test_empty_text(service):
 
     assert result.accepted is False
     assert result.reason == "empty_text"
+
+@pytest.mark.parametrize(
+    "text, confidence",
+    [
+        ("Aku tidak bisa tidur semalam", 0.95),
+        ("Harga emas hari ini naik tidak?", 0.67),
+        ("Cuaca besok hujan nggak", 0.66),
+        ("Saya kurang sehat", 0.90),
+        ("Kenapa internet di rumah lama?", 0.99),
+    ],
+)
+def test_generic_complaint_rejected(
+    service, text, confidence
+):
+    result = service.evaluate(
+        text=text,
+        predicted_intent="keluhan",
+        confidence=confidence,
+        product_names=[],
+    )
+
+    assert result.accepted is False
+    assert result.domain_passed is True
+    assert result.confidence_passed is True
+    assert result.evidence_passed is False
+    assert result.reason == "no_operational_evidence"
+
+
+@pytest.mark.parametrize(
+    "text, product_names",
+    [
+        ("Printer kasir rusak", []),
+        ("Ayam kurang matang", []),
+        ("Stok teu sinkron", []),
+        ("Freezer tidak dingin", []),
+        ("Omzet tidak sesuai", []),
+        ("Produk Contoh Delta rusak", [
+            "Produk Contoh Delta",
+        ]),
+    ],
+)
+def test_operational_complaint_remains_accepted(
+    service, text, product_names
+):
+    result = service.evaluate(
+        text=text,
+        predicted_intent="keluhan",
+        confidence=0.90,
+        product_names=product_names,
+    )
+
+    assert result.accepted is True
+    assert result.evidence_passed is True
+    assert result.reason == "accepted"
+
+
+def test_missing_complaint_context_catalog_unavailable(
+    service,
+):
+    result = service.evaluate(
+        text="Produk Contoh Delta rusak",
+        predicted_intent="keluhan",
+        confidence=0.90,
+        product_names=None,
+    )
+
+    assert result.accepted is None
+    assert result.evidence_passed is None
+    assert result.catalog_available is False
+    assert result.reason == "product_context_unavailable"
+
+
+
+def test_generic_money_complaint_rejected(service):
+    result = service.evaluate(
+        text="Uang kuliah adikku kurang",
+        predicted_intent="keluhan",
+        confidence=0.906377,
+        product_names=[],
+    )
+
+    assert result.accepted is False
+    assert result.domain_passed is True
+    assert result.confidence_passed is True
+    assert result.evidence_passed is False
+    assert result.reason == "no_operational_evidence"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Uang kasir kurang",
+        "Pembayaran QR gagal",
+        "Wastafel mampet",
+    ],
+)
+def test_extended_operational_complaint_accepted(
+    service, text
+):
+    result = service.evaluate(
+        text=text,
+        predicted_intent="keluhan",
+        confidence=0.95,
+        product_names=[],
+    )
+
+    assert result.accepted is True
+    assert result.evidence_passed is True
+    assert result.reason == "accepted"
+
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Wastafel di rumah saya mampet",
+        "Saluran cuci piring di rumah tersumbat",
+        "Pembayaran QR uang kuliah gagal",
+        "Tutup gelas di rumah saya rusak",
+        "Hasil ujian sekolah saya jelek",
+        "Saya tidak dapat tiket konser",
+    ],
+)
+def test_refined_non_operational_context_rejected(
+    service, text
+):
+    result = service.evaluate(
+        text=text,
+        predicted_intent="keluhan",
+        confidence=0.95,
+        product_names=[],
+    )
+
+    assert result.accepted is False
+    assert result.domain_passed is True
+    assert result.confidence_passed is True
+    assert result.evidence_passed is False
+    assert result.reason == "no_operational_evidence"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Uang kasir kurang",
+        "Pembayaran QR di toko gagal",
+        "Wastafel dapur toko mampet",
+        "Tutup gelas pesanan pelanggan rusak",
+    ],
+)
+def test_refined_operational_context_accepted(
+    service, text
+):
+    result = service.evaluate(
+        text=text,
+        predicted_intent="keluhan",
+        confidence=0.95,
+        product_names=[],
+    )
+
+    assert result.accepted is True
+    assert result.evidence_passed is True
+    assert result.reason == "accepted"
