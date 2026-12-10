@@ -95,14 +95,15 @@ diuji secara lokal.
 | Ollama Error Handling | 18/18 passed |
 | Failover Service | 19/19 passed |
 | Health Service | 18/18 passed |
-| Health Endpoint | 10/10 passed |
-| Full Regression Testing | 124/124 passed |
-| Swagger Health Check | HTTP 200 |
+| Health Endpoint | 17/17 passed |
+| Full Regression Testing | 183/183 passed |
+| Swagger Authentication and Regression Testing | 5/5 PASS |
 | Actual Gemini Generation | Passed |
 | Actual Ollama Failover | Passed pada uji ulang |
 | Dual Engine Failure | Passed |
 | Warm Model Testing | 5/5 passed |
-| Finalisasi Kontrak C6 | Pending review |
+| OpenAPI Specification | Updated |
+| Finalisasi Kontrak C6 | Implemented and tested, pending FS confirmation |
 | Integrasi /chat | Pending |
 | End-to-End Acceptance Testing | Pending |
 
@@ -483,20 +484,100 @@ HTTP 200 dikembalikan selama endpoint berhasil
 menyelesaikan health check, termasuk ketika kedua
 engine berstatus down.
 
-Endpoint dapat diuji melalui Swagger UI:
+##### Authentication and Access Policy
+
+Endpoint `GET /health` menggunakan autentikasi
+antar-service melalui Bearer `AI_SERVICE_TOKEN`.
+
+Implementasi menggunakan kembali dependency
+`require_service_token` dari AI-05 tanpa membuat
+mekanisme autentikasi baru.
+
+Endpoint root `GET /` tetap dapat diakses tanpa token
+untuk kebutuhan pemeriksaan dasar aplikasi dan
+deployment health probe.
+
+| Endpoint | Authentication |
+| --- | --- |
+| `GET /` | Public |
+| `GET /health` | Bearer AI_SERVICE_TOKEN |
+| `POST /predict-intent` | Bearer AI_SERVICE_TOKEN |
+
+| HTTP Status | Kondisi |
+| --- | --- |
+| 200 | Health check berhasil diselesaikan dengan token valid |
+| 401 | Token request tidak tersedia atau tidak valid |
+| 503 | Konfigurasi service token pada server tidak tersedia |
+
+Request yang gagal autentikasi tidak menjalankan
+pemeriksaan Gemini maupun Ollama.
+
+##### Cara Menguji Health Endpoint
+
+Jalankan AI Service dari direktori `ai-service/`
+menggunakan virtual environment aktif.
+
+```powershell
+$env:AI_SERVICE_TOKEN = "local-test-token"
+
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Token tersebut hanya digunakan untuk pengujian lokal
+dan bukan kredensial production.
+
+Buka Swagger UI melalui:
 
 http://127.0.0.1:8000/docs
 
-Atau melalui PowerShell:
+Klik Authorize, masukkan token pengujian tanpa
+awalan Bearer, kemudian jalankan `GET /health`.
+
+Alternatif pengujian menggunakan PowerShell:
+
+Buka terminal PowerShell kedua tanpa menghentikan
+server Uvicorn.
 
 ```powershell
-Invoke-RestMethod -Uri "http://127.0.0.1:8000/health"
+$headers = @{
+    Authorization = "Bearer local-test-token"
+}
+
+Invoke-RestMethod `
+    -Uri "http://127.0.0.1:8000/health" `
+    -Headers $headers
 ```
 
-Implementasi saat ini telah diuji secara lokal tanpa
-bearer token. Kebijakan autentikasi dan akses pada
-environment deployment masih menunggu finalisasi C6
-dan review Full Stack.
+Root endpoint dapat diuji tanpa autentikasi:
+
+```powershell
+Invoke-RestMethod `
+    -Uri "http://127.0.0.1:8000/"
+```
+
+Setelah pengujian selesai, hentikan Uvicorn dengan
+Ctrl+C dan hapus token sementara:
+
+```powershell
+Remove-Item Env:AI_SERVICE_TOKEN -ErrorAction SilentlyContinue
+```
+
+##### Status Keputusan C6
+
+Implementasi awal AI-08 menggunakan endpoint health
+check tanpa autentikasi.
+
+Berdasarkan review PR #43 pada 10 Desember 2026,
+autentikasi Bearer service token telah diimplementasikan
+dan diverifikasi secara lokal menggunakan mekanisme
+autentikasi bersama dari AI-05.
+
+Konfirmasi resmi Full Stack terhadap kebijakan akses
+C6 masih diperlukan sebelum finalisasi keputusan.
+
+Spesifikasi OpenAPI aktual tersedia pada:
+
+[OpenAPI AI Service](../docs/openapi-ai-service.json)
 
 ## Model AI
 
@@ -2270,6 +2351,68 @@ Satu warning berasal dari deprecation OpenTelemetry
 pada dependency FastAPI dan tidak menyebabkan
 kegagalan pengujian.
 
+### Post-Rebase Regression Testing
+
+Pada 10 Desember 2026, branch AI-08 disinkronkan
+dengan upstream/main setelah merge AI-05 PR #40.
+
+| Komponen | Commit |
+| --- | --- |
+| AI-08 sebelum rebase | `1963990` |
+| Upstream AI-05 | `4d01c52` |
+| AI-08 setelah rebase | `9de7693` |
+
+Resolusi konflik mempertahankan lifecycle model E13,
+intent router, health router, serta dokumentasi
+AI-05 dan AI-08.
+
+Hasil regression testing setelah rebase:
+
+```text
+176 passed, 1 warning in 5.59s
+```
+
+Setelah implementasi autentikasi `/health`,
+ditambahkan tujuh automated test baru.
+
+| Test Suite | Passed | Failed |
+| --- | ---: | ---: |
+| Setup Testing | 6 | 0 |
+| Configuration Testing | 12 | 0 |
+| Backend Client | 14 | 0 |
+| Dynamic Product Context | 33 | 0 |
+| Intent Service | 19 | 0 |
+| Predict Intent Endpoint | 27 | 0 |
+| Ollama Error Handling | 18 | 0 |
+| Failover Service | 19 | 0 |
+| Health Service | 18 | 0 |
+| Health Endpoint | 17 | 0 |
+| **Total** | **183** | **0** |
+
+Hasil targeted health endpoint testing:
+
+```text
+17 passed, 1 warning in 1.56s
+```
+
+Hasil full regression testing:
+
+```text
+183 passed, 1 warning in 5.88s
+```
+
+Warning berasal dari DeprecationWarning OpenTelemetry
+pada dependency FastAPI dan tidak menyebabkan
+kegagalan pengujian.
+
+Pengujian autentikasi mencakup token valid, token
+kosong, token salah, authentication scheme salah,
+konfigurasi token server yang tidak tersedia,
+root endpoint tanpa autentikasi, dan kontrak OpenAPI.
+
+Request yang gagal autentikasi telah diverifikasi
+tidak menjalankan provider health check.
+
 ### Actual Health Check
 
 Endpoint GET /health diuji melalui Swagger UI
@@ -2293,6 +2436,73 @@ check, bukan latency generation chatbot.
 Bukti pengujian:
 
 [Swagger Health Check AI-08](../docs/testing/AI-08/AI-08-health-swagger-success.jpeg)
+
+### Actual Authentication and Regression Testing
+
+Pengujian aktual dilakukan pada 10 Desember 2026
+menggunakan Uvicorn, Swagger UI, dummy service token,
+Gemini API, dan Ollama lokal.
+
+| ID | Skenario | Expected HTTP | Actual HTTP | Status |
+| --- | --- | ---: | ---: | --- |
+| HC-01 | Root tanpa token | 200 | 200 | PASS |
+| HC-02 | Health tanpa token | 401 | 401 | PASS |
+| HC-03 | Health dengan token salah | 401 | 401 | PASS |
+| HC-04 | Health dengan token valid | 200 | 200 | PASS |
+| HC-05 | Predict intent dengan token valid | 200 | 200 | PASS |
+| **Total** | **5 skenario** | | | **5/5 PASS** |
+
+Hasil actual health check dengan token valid:
+
+```json
+{
+  "status": "ok",
+  "gemini": "up",
+  "slm": "up",
+  "model": "gemini-3.5-flash-lite",
+  "version": "0.1.0"
+}
+```
+
+Regression smoke test AI-05 menggunakan input:
+
+```json
+{
+  "text": "paha atas di freezer sisa berapa?"
+}
+```
+
+Hasil aktual:
+
+```json
+{
+  "intent": "cek_stok_potongan",
+  "confidence": 0.9801
+}
+```
+
+Hasil tersebut konsisten dengan smoke test AI-05
+sebelumnya dan tidak menunjukkan regresi pada
+skenario klasifikasi intent yang diuji.
+
+Bukti pengujian:
+
+| ID | Dokumentasi |
+| --- | --- |
+| HC-01 | [Root Public](../docs/testing/AI-08/HC-01-root-public.png) |
+| HC-02 | [Missing Token](../docs/testing/AI-08/HC-02-health-missing-token.png) |
+| HC-03 | [Invalid Token](../docs/testing/AI-08/HC-03-health-invalid-token.png) |
+| HC-04 | [Valid Token](../docs/testing/AI-08/HC-04-health-valid-token.png) |
+| HC-05 | [Predict Intent Regression](../docs/testing/AI-08/HC-05-predict-intent-regression.png) |
+
+Pengujian dilakukan pada environment lokal.
+Skenario HTTP 503 dan seluruh kombinasi status
+generation engine diverifikasi melalui automated
+testing.
+
+Pengujian ini belum mencakup deployment production,
+concurrent requests, maupun integrasi chatbot
+end-to-end.
 
 ### Actual Failover Testing
 
@@ -2391,13 +2601,19 @@ automatic warm-up pada startup AI Service.
 
 | Acceptance criteria | Status |
 | --- | --- |
-| Input string kosong menghasilkan HTTP 422 | Pending integrasi endpoint |
+| Input string kosong menghasilkan HTTP 422 | Pending integrasi endpoint /chat |
 | Gemini gagal, Ollama memberikan jawaban | PASS pada pengujian service dan uji ulang |
 | Kedua engine gagal, fallback tanpa crash | PASS pada pengujian service |
-| Health check HTTP 200 | PASS |
-| Full regression testing | 124/124 PASS |
-| Finalisasi kontrak C6 | Pending review |
+| Health check HTTP 200 dengan token valid | PASS |
+| Health check menolak request tanpa token valid | PASS |
+| Root endpoint tanpa token | PASS |
+| Health endpoint automated testing | 17/17 PASS |
+| Full regression testing | 183/183 PASS |
+| Actual Swagger testing | 5/5 PASS |
+| OpenAPI specification | Updated |
+| Finalisasi kontrak C6 | Implemented and tested, pending FS confirmation |
 | Integrasi Failover Service ke /chat | Pending AI-06 dan AI-07 |
+| Budget generation 20 detik end-to-end | Pending |
 | Pengujian end-to-end bersama Full Stack | Pending |
 | CI dan reviewer approval | Pending |
 
@@ -2480,8 +2696,15 @@ aplikasi web masih perlu dilakukan.
 - Automatic warm-up belum diimplementasikan.
 - Status up pada health check tidak menjamin keberhasilan
   generation dalam budget timeout.
-- Kebijakan autentikasi endpoint /health masih menunggu
-  finalisasi C6 dan review Full Stack.
+- Autentikasi Bearer service token pada endpoint `/health`
+  telah diimplementasikan dan diuji secara lokal.
+- Konfirmasi resmi Full Stack terhadap kebijakan akses
+  C6 masih diperlukan.
+- Pengujian autentikasi pada environment deployment
+  production dan concurrent requests belum dilakukan.
+- Root endpoint tetap terbuka sebagai pemeriksaan dasar
+  aplikasi, bukan pemeriksaan menyeluruh terhadap
+  seluruh komponen AI Service.
 - Acceptance testing AI-08 melalui endpoint chatbot dan
   aplikasi web belum dilakukan.
 

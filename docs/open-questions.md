@@ -181,7 +181,7 @@ Rincian lengkap ada di `docs/system-design.md` § Kontrak API, tabel "Butir kont
 | C3 | `confidence` jawaban non-model | Simpan confidence intent untuk semua respons vs `null` untuk OOS/keluhan | Ulya + Fawwaz | sebelum FS-10 |
 | C4 | Respons `/chat` saat data backend gagal | Error terstruktur; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |
 | C5 | Sinkron/asinkron sentimen | Simpan review dulu lalu panggil AI; cara update `sentiment` | Ulya + Fawwaz | sebelum AI-10 |
-| C6 | Bentuk `/health` | `{status, gemini, slm, model, version}` dengan HTTP 200 | Ulya | sebelum AI-08 |
+| C6 | Bentuk `/health`, status HTTP, dan kebijakan akses | **Usulan AI, 10 Des 2026:** `/health` menggunakan Bearer `AI_SERVICE_TOKEN` dengan format `{status, gemini, slm, model, version}`. HTTP `200` untuk health check yang berhasil diselesaikan, `401` untuk token request tidak valid atau tidak tersedia, dan `503` untuk konfigurasi token server yang tidak tersedia. Root `/` tetap terbuka. Implementasi dan pengujian lokal telah selesai; menunggu konfirmasi FS. | Ulya + Fawwaz | Pending konfirmasi FS |
 | C7 | Review DS untuk `chat_logs` dan `reviews` | Libatkan DS sejak H-01 vs cukup FS + AI | Ketua + DS | sebelum DS-04 |
 
 ## 5c. Penerapan ledger bahan perkedel (FS-06, PR #23)

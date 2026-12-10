@@ -408,10 +408,34 @@ atau pemenuhan budget latency chatbot.
 Health check tidak mencakup pemeriksaan ChromaDB,
 classifier intent, atau konektivitas backend.
 
-Implementasi saat ini telah diuji secara lokal tanpa
-bearer token. Kebijakan autentikasi dan akses pada
-environment deployment masih menunggu review FS
-dan finalisasi C6.
+**Usulan finalisasi C6 (AI, 10 Desember 2026)**
+
+- `GET /health` menggunakan autentikasi Bearer
+  `AI_SERVICE_TOKEN` melalui dependency bersama
+  `require_service_token` dari AI-05.
+- `GET /` tetap terbuka untuk pemeriksaan dasar aplikasi
+  dan deployment health probe.
+- Request tanpa token atau dengan token tidak valid
+  menghasilkan HTTP `401`.
+- Konfigurasi service token yang tidak tersedia pada
+  server menghasilkan HTTP `503`.
+- Request yang gagal autentikasi tidak menjalankan
+  pemeriksaan Gemini maupun Ollama.
+- HTTP `200` dikembalikan untuk health check yang
+  berhasil diselesaikan dengan autentikasi valid,
+  termasuk ketika kedua engine berstatus `down`.
+- Service token hanya digunakan pada komunikasi
+  antar-service dan tidak diteruskan ke frontend.
+
+Kebijakan akses tersebut telah diimplementasikan
+dan diverifikasi secara lokal berdasarkan review
+PR #43. Konfirmasi resmi Full Stack masih diperlukan.
+
+Hasil pengujian tersedia pada
+[QA Report AI-08](testing/AI-08/README.md).
+
+Spesifikasi OpenAPI tersedia pada
+[OpenAPI AI Service](openapi-ai-service.json).
 
 `POST /predict-intent`
 
@@ -591,7 +615,7 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 | C3 | `confidence` untuk jawaban non-model | Apakah disimpan untuk semua respons atau `null` untuk `out_of_scope`/`keluhan` | Ulya + Fawwaz | sebelum FS-10 |
 | C4 | Respons `/chat` saat endpoint internal gagal | Bentuk respons dan kode error belum ditetapkan; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |
 | C5 | Sinkron/asinkron sentimen | Usulan backend simpan review lalu panggil `/analyze-sentiment`; mekanisme update `sentiment` belum final | Ulya + Fawwaz | sebelum AI-10 |
-| C6 | Bentuk `/health`, status HTTP, dan kebijakan akses | Format `{status, gemini, slm, model, version}` dengan HTTP `200` telah diimplementasikan dan diuji secara lokal pada AI-08. Finalisasi autentikasi dan kebijakan akses masih menunggu review FS. | Ulya | sebelum AI-08 |
+| C6 | Bentuk `/health`, status HTTP, dan kebijakan akses | **Usulan AI, 10 Des 2026:** `GET /health` menggunakan Bearer `AI_SERVICE_TOKEN`; `GET /` tetap terbuka untuk deployment health probe. Format `{status, gemini, slm, model, version}` dengan HTTP `200` pada health check yang berhasil diselesaikan; HTTP `401` untuk token request tidak valid atau tidak tersedia dan `503` untuk konfigurasi token server yang tidak tersedia. Implementasi dan pengujian lokal telah selesai, menunggu konfirmasi FS. | Ulya + Fawwaz | Pending konfirmasi FS |
 | C7 | Review DS untuk `chat_logs` dan `reviews` | Disepakati DS dilibatkan; jadwal dan daftar field yang wajib belum ditetapkan | Ketua + DS | sebelum DS-04 |
 
 ## Alur data Data Science
