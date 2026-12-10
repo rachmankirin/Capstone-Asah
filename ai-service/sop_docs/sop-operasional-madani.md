@@ -24,12 +24,12 @@ Isi SOP ini **belum dibaca atau disetujui Mas Fawad**. Setiap bagian mencantumka
 Aplikasi Madani POS & Stok punya tiga peran.
 
 - **Owner**: akses penuh, termasuk Menu Makanan, Persediaan, Koreksi Stok, Stock Opname, Riwayat Mutasi, Pesanan, buka/tutup toko, Pengaturan pengguna, dashboard, dan chatbot.
-- **Kasir**: mencatat pesanan dan pembayaran, melihat stok, membatalkan (void) transaksinya sendiri karena salah input, serta membuka dan menutup toko.
+- **Kasir**: mencatat pesanan dan pembayaran, melihat stok di katalog halaman **Pesanan**, membatalkan (void) transaksinya sendiri karena salah input, membatalkan pesanan ojol, serta membuka dan menutup toko.
 - **Staf Dapur**: mencatat stok masuk, penggorengan, dan produksi perkedel di menu Persediaan.
 
-Kasir tidak bisa mengelola persediaan. Hanya Owner yang boleh mengoreksi stok dan mengunci stock opname.
+Kasir tidak punya menu Persediaan dan tidak bisa mengelola persediaan. Hanya Owner yang boleh mengoreksi stok dan mengunci stock opname.
 
-Sumber: keputusan FS 19 Nov dan `user-guide.md`.
+Sumber: keputusan FS 19 Nov berisi tiga kalimat: owner boleh semuanya, kasir melihat stok saja, staf dapur input stok. Rincian hak akses di atas adalah perluasan desain dari keputusan itu (`database-schema.md` §9.2), bukan pernyataan mitra *(perlu konfirmasi mitra)*. Menu per peran dari `user-guide.md`.
 
 ## Prosedur membuka toko
 
@@ -103,7 +103,7 @@ Semua penjualan, termasuk pesanan WhatsApp dan ojol, dicatat lewat halaman **Pes
 4. Pilih **metode pembayaran**: tunai atau QR (QRIS).
 5. Periksa total, lalu konfirmasi.
 
-Setelah dikonfirmasi, stok Etalase Matang dan produk lain di pesanan terpotong otomatis. Kalau stok sudah di bawah batas minimum, peringatan stok menipis muncul di layar kasir.
+Setelah dikonfirmasi, stok Etalase Matang dan produk lain di pesanan terpotong otomatis, baik bayar tunai maupun QR. Pesanan tunai langsung selesai dan masuk omzet. Pesanan QR masih menunggu pembayaran dan baru masuk omzet setelah pembayarannya diselesaikan (lihat prosedur pembayaran tunai dan QRIS). Kalau stok sudah di bawah batas minimum, produk ditandai **Menipis** di katalog kasir.
 
 Sumber: `user-guide.md` §6; pencatatan WhatsApp/ojol lewat kasir yang sama diputuskan FS 19 Nov.
 
@@ -115,22 +115,28 @@ Pesanan dari WhatsApp dan ojol (GrabFood, GoFood, ShopeeFood) dicatat lewat kasi
 2. Pilih kanal **WhatsApp** atau **ojol**.
 3. Untuk ojol, tulis nama platformnya (mis. GrabFood) di catatan pesanan.
 
+Kalau pesanan ojol dibatalkan oleh pihak ojol, gunakan prosedur membatalkan pesanan ojol, bukan void biasa.
+
 Sumber: keputusan FS 19 Nov dan `database-schema.md` *(perlu konfirmasi mitra)*.
 
 ## Prosedur pembayaran tunai dan QRIS
 
-- **Tunai**: periksa jumlah uang yang diterima dan kembalian yang tampil di layar sebelum konfirmasi.
-- **QRIS**: periksa bukti pembayaran di perangkat merchant sebelum menandai pembayaran berhasil. Aplikasi tidak memverifikasi pembayaran otomatis lewat payment gateway.
-- **QR gagal**: ganti ke tunai atau batalkan sesuai kondisi sebenarnya. Jangan membuat transaksi baru untuk pembayaran yang sama, supaya tidak tercatat dobel.
+- **Tunai**: periksa jumlah uang yang diterima dan kembalian yang tampil di layar sebelum konfirmasi. Transaksi tunai langsung berstatus selesai dan masuk omzet.
+- **QRIS**: mengonfirmasi pesanan **belum** berarti pembayarannya selesai. Setelah pesanan QR dikonfirmasi, stok sudah terpotong, tetapi transaksi masih berstatus **menunggu pembayaran** dan belum masuk omzet.
+  1. Periksa bukti pembayaran di perangkat merchant.
+  2. Kalau sudah masuk, buka transaksi di riwayat dan tekan **Konfirmasi bayar**. Transaksi menjadi selesai dan masuk omzet.
+  3. Aplikasi tidak memverifikasi pembayaran otomatis lewat payment gateway, jadi jangan menandai berhasil sebelum bukti terlihat.
+- **QR gagal**: tandai gagal, lalu pilih **Ganti tunai** kalau pelanggan membayar tunai, atau batalkan transaksinya sesuai kondisi sebenarnya. Jangan membuat transaksi baru untuk pembayaran yang sama, supaya tidak tercatat dobel dan stok tidak terpotong dua kali.
+- Transaksi QR yang belum diselesaikan akan muncul sebagai peringatan saat menutup toko.
 
-Sumber: `user-guide.md` §6.
+Sumber: `user-guide.md` §6; status pembayaran QR dari `database-schema.md` §7.2 dan §7.2.5.
 
 ## Prosedur membatalkan transaksi (void)
 
-Transaksi yang sudah dikonfirmasi bisa dibatalkan dari riwayat transaksi.
+Transaksi bisa dibatalkan dari riwayat transaksi. Prosedur ini untuk pembatalan biasa. Pesanan ojol yang dibatalkan pihak ojol memakai prosedur membatalkan pesanan ojol.
 
-1. Buka riwayat transaksi dan pilih transaksi yang mau dibatalkan.
-2. Pilih **kode alasan**. Kasir hanya bisa memilih **salah input** dan hanya untuk transaksinya sendiri. Owner bisa memilih alasan lain: pelanggan batal, ojol batal, stok habis, atau lainnya.
+1. Buka riwayat transaksi dan pilih transaksi yang mau dibatalkan, lalu tekan **Batalkan transaksi**.
+2. Pilih **kategori alasan**. Kasir hanya bisa memilih **salah input** dan hanya untuk transaksinya sendiri. Owner bisa memilih alasan lain: pelanggan batal, stok habis, atau lainnya.
 3. Tulis alasan singkat minimal 5 karakter. Kalau memilih "lainnya", jelaskan kejadiannya di alasan.
 4. Baca peringatan yang muncul, lalu konfirmasi.
 
@@ -139,21 +145,39 @@ Yang perlu diingat:
 - Pembatalan **tidak mengembalikan stok** dan tidak mengembalikan uang secara otomatis.
 - Transaksi dari sesi toko yang sudah ditutup tidak bisa dibatalkan lagi.
 
-Sumber: `user-guide.md` §6 dan `database-schema.md` (fungsi void); aturan stok tidak kembali diputuskan FS 19 Nov *(perlu konfirmasi mitra)*.
+Sumber: `user-guide.md` §6 dan `database-schema.md` §7.2.2 (fungsi void); aturan stok tidak kembali diputuskan FS 19 Nov *(perlu konfirmasi mitra)*.
+
+## Prosedur membatalkan pesanan ojol
+
+Dipakai kalau pesanan ojol (GrabFood, GoFood, ShopeeFood) dibatalkan oleh pihak ojol setelah dicatat. Jalurnya berbeda dari void biasa.
+
+1. Buka riwayat transaksi dan pilih pesanan berkanal **ojol**, lalu tekan **Batalkan pesanan Ojol**.
+2. Isi nama platform (boleh dikosongkan).
+3. Tulis alasan singkat minimal 5 karakter, lalu konfirmasi.
+
+Yang perlu diingat:
+
+- Kasir boleh membatalkan pesanan ojol tanpa persetujuan Owner. Jalur ini hanya berlaku untuk pesanan berkanal ojol; pesanan offline atau WhatsApp ditolak.
+- Kode alasan otomatis **ojol batal**. Kerugiannya dicatat sebagai kerugian toko, bukan kesalahan kasir.
+- Stok **tidak dikembalikan**, karena makanan sudah disiapkan.
+
+Sumber: `database-schema.md` §7.2.3 dan §9.2; pembatalan ojol sebagai kerugian toko diputuskan Radit & Fawwaz (FS) 19 dan 21 Nov, bukan jawaban mitra. Stok tidak kembali untuk pesanan yang belum sempat dimasak *(perlu konfirmasi mitra)*.
 
 ## Prosedur mengecek stok
 
-- Di aplikasi: buka **Persediaan** untuk melihat stok Freezer, Etalase, dan Gudang. Gunakan pencarian, filter kategori, dan status.
-- Lewat chatbot (Owner): tanya langsung, misalnya "Paha atas di freezer sisa berapa?". Jawaban diambil dari data stok saat itu.
-- Peringatan stok menipis muncul kalau stok di bawah batas minimum yang diatur per produk di **Menu Makanan**. Peringatan hanya tampil untuk Kasir, Staf Dapur, dan Owner, tidak untuk pelanggan.
+- **Owner dan Staf Dapur**: buka **Persediaan** untuk melihat stok Freezer, Etalase, dan Gudang. Gunakan pencarian, filter kategori, dan status.
+- **Kasir**: Kasir tidak punya menu Persediaan. Stok terlihat di katalog halaman **Pesanan**: tiap produk menampilkan sisa stok di lokasi jualnya (Etalase untuk ayam, Gudang untuk produk lain) dan label **Menipis** atau **Habis**.
+- **Lewat chatbot (Owner)**: tanya langsung, misalnya "Paha atas di freezer sisa berapa?". Jawaban diambil dari data stok saat itu.
 
-Sumber: `user-guide.md` §4–5; aturan peringatan dari keputusan FS 19 Nov. Nilai batas minimum per produk *(perlu konfirmasi mitra)*.
+Batas minimum stok berlaku **per produk dan per lokasi**. Ayam punya batas sendiri untuk Freezer dan untuk Etalase: Freezer menipis berarti perlu belanja atau potong lagi, sedangkan Etalase menipis berarti perlu goreng kloter baru. Owner mengatur batasnya lewat tombol **Minimum Stok** di Persediaan (pilih lokasinya); batas lokasi jual juga bisa diisi saat menambah menu di **Menu Makanan**. Kalau batas belum diatur, produk itu tidak pernah ditandai menipis. Label menipis hanya tampil untuk Kasir, Staf Dapur, dan Owner, tidak untuk pelanggan.
+
+Sumber: `user-guide.md` §4–6 dan `database-schema.md` §5.3.1; aturan peringatan dari keputusan FS 19 Nov. Nilai batas minimum per produk per lokasi *(perlu konfirmasi mitra)*.
 
 ## Prosedur menutup toko (tutup kasir)
 
 Toko ditutup setiap hari oleh Kasir atau Owner. Setelah toko ditutup, transaksi baru ditolak.
 
-1. Selesaikan semua transaksi yang masih draft.
+1. Selesaikan semua transaksi yang masih draft, termasuk pembayaran QR yang belum dikonfirmasi. Aplikasi memberi peringatan kalau masih ada.
 2. Tekan **Tutup toko**.
 3. Hitung fisik semua ayam di etalase yang masih ada saldonya, lalu konfirmasi jumlahnya di aplikasi.
 4. Kalau jumlah fisik berbeda dari aplikasi: Owner melakukan koreksi stok beralasan di Persediaan, sedangkan Kasir menghubungi Owner. Muat ulang data sebelum mencoba menutup lagi.
@@ -214,6 +238,7 @@ Untuk kendala di aplikasi:
 | Stok tidak cukup saat mencatat | Periksa stok di lokasi asal sebelum mengulang |
 | Toko belum dibuka atau ada sesi lama tertunda | Tutup sesi lama bila ada, lalu buka toko |
 | Stok fisik berbeda saat tutup toko | Owner mengoreksi stok dengan alasan; Kasir menghubungi Owner |
-| Pembayaran QR belum jelas | Periksa bukti di perangkat merchant, lalu selesaikan status transaksi |
+| Pembayaran QR masih menunggu | Periksa bukti di perangkat merchant, lalu tekan Konfirmasi bayar atau Ganti tunai |
+| Pesanan ojol dibatalkan pihak ojol | Pakai Batalkan pesanan Ojol, bukan void biasa |
 
 Sumber: `user-guide.md` §8; pencatatan keluhan di riwayat chat dari PRD AI-06.

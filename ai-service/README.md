@@ -147,7 +147,7 @@ ai-service/
 - `models/`: artefak model kecil; model besar melalui GitHub Releases.
 - `notebooks/`: eksperimen pengembangan classifier dan guardrail AI-04.
 - `sop_docs/`: dokumen SOP sumber RAG. Isinya saat ini `sop-operasional-madani.md` (v0, draf tim):
-  16 prosedur operasional disusun dari `docs/user-guide.md`, aturan bisnis wawancara mitra 18 Okt,
+  17 bagian (peran dan 16 prosedur) disusun dari `docs/user-guide.md`, aturan bisnis wawancara mitra 18 Okt,
   dan keputusan FS 19 Nov. Draf ini belum dikonfirmasi Mas Fawad; bagian bertanda
   *(perlu konfirmasi mitra)* bisa berubah. Satu bagian `##` = satu prosedur, sehingga bisa dipakai
   sebagai satuan chunk. Topik yang sengaja tidak dimuat (resep, suhu freezer, standar pelayanan,
