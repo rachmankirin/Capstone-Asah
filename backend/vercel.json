@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "api/v1/[...path].ts": {
+      "maxDuration": 60
+    }
+  }
+}
