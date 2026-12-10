@@ -368,12 +368,50 @@ Chatbot hanya dipakai owner, jadi keluhan dicatat, bukan diteruskan. Generation 
   "status": "ok",
   "gemini": "up",
   "slm": "down",
-  "model": "<nama model generasi>",
+  "model": "<nama model Gemini yang dikonfigurasi>",
   "version": "0.1.0"
 }
 ```
 
-`gemini` dan `slm` bernilai `up` | `down` | `unknown`; keduanya diperlukan karena Gemini adalah engine utama dan Ollama cadangan. Usul: HTTP `200` selama service hidup, status engine ada di body (C6).
+
+`GET /health` diimplementasikan pada AI-08 sebagai
+endpoint diagnostik AI Service dan generation engine.
+
+Ketentuan implementasi C6 yang telah diuji secara lokal:
+
+- Endpoint tidak membutuhkan request body atau parameter.
+- HTTP `200` selama AI Service berhasil menyelesaikan
+  health check, termasuk ketika kedua engine berstatus
+  `down`.
+- `status`: bernilai `ok` sebagai indikator bahwa AI
+  Service berhasil merespons.
+- `gemini` dan `slm`: bernilai `up` | `down` | `unknown`.
+- `up`: pemeriksaan akses dan ketersediaan model berhasil.
+- `down`: pemeriksaan gagal, timeout, respons tidak valid,
+  atau model tidak tersedia.
+- `unknown`: konfigurasi engine belum lengkap.
+- `model`: nama model Gemini yang dikonfigurasi atau
+  `unknown` jika belum tersedia.
+- `version`: versi aplikasi FastAPI.
+
+Pemeriksaan Gemini menggunakan model metadata.
+Pemeriksaan Ollama menggunakan endpoint `/api/tags`
+dan memeriksa ketersediaan model yang dikonfigurasi.
+
+Kedua pemeriksaan dijalankan secara asynchronous
+dan paralel dengan application timeout 3 detik
+per engine, tanpa menjalankan generation.
+
+Status `up` tidak menjamin keberhasilan generation
+atau pemenuhan budget latency chatbot.
+
+Health check tidak mencakup pemeriksaan ChromaDB,
+classifier intent, atau konektivitas backend.
+
+Implementasi saat ini telah diuji secara lokal tanpa
+bearer token. Kebijakan autentikasi dan akses pada
+environment deployment masih menunggu review FS
+dan finalisasi C6.
 
 `POST /predict-intent`
 
@@ -553,7 +591,7 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 | C3 | `confidence` untuk jawaban non-model | Apakah disimpan untuk semua respons atau `null` untuk `out_of_scope`/`keluhan` | Ulya + Fawwaz | sebelum FS-10 |
 | C4 | Respons `/chat` saat endpoint internal gagal | Bentuk respons dan kode error belum ditetapkan; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |
 | C5 | Sinkron/asinkron sentimen | Usulan backend simpan review lalu panggil `/analyze-sentiment`; mekanisme update `sentiment` belum final | Ulya + Fawwaz | sebelum AI-10 |
-| C6 | Bentuk `/health` dan status HTTP | Usulan `{status, gemini, slm, model, version}` dengan `200` | Ulya | sebelum AI-08 |
+| C6 | Bentuk `/health`, status HTTP, dan kebijakan akses | Format `{status, gemini, slm, model, version}` dengan HTTP `200` telah diimplementasikan dan diuji secara lokal pada AI-08. Finalisasi autentikasi dan kebijakan akses masih menunggu review FS. | Ulya | sebelum AI-08 |
 | C7 | Review DS untuk `chat_logs` dan `reviews` | Disepakati DS dilibatkan; jadwal dan daftar field yang wajib belum ditetapkan | Ketua + DS | sebelum DS-04 |
 
 ## Alur data Data Science
