@@ -15,7 +15,10 @@
 | Branch | `ai/AI-10-endpoint-sentiment` |
 | Model | T09 |
 | Implementation Checkpoint | `a193c58` |
-| Testing Status | Post-merge regression passed |
+| Testing Status | Post-merge regression and combined runtime passed |
+| Endpoint Pull Request | #44 — Draft |
+| CI Status | PASS on b5d94f1 |
+| Additional Model Findings | Pending review on PR #41 |
 | Official Model Integration | Pending PR #41 merge |
 | Overall Status | In Progress |
 
@@ -426,8 +429,18 @@ membutuhkan inference.
 Desain tersebut memungkinkan endpoint intent tetap
 berjalan ketika model sentimen belum tersedia.
 
-Combined runtime smoke test diperlukan untuk
-memverifikasi perilaku tersebut secara aktual.
+
+Combined runtime testing berhasil memverifikasi
+bahwa endpoint intent tetap menghasilkan HTTP 200
+setelah endpoint sentimen mengembalikan HTTP 503
+karena artefak T09 belum tersedia.
+
+Setelah path sementara menuju artefak resmi T09
+dikonfigurasi, kedua model berhasil digunakan
+dalam satu FastAPI application.
+
+Detail pengujian tersedia pada bagian 20.
+
 
 ### 15.3. Shared Authentication
 
@@ -611,24 +624,249 @@ COMMITTED OPENAPI: PASSED
 Verifikasi tersebut memastikan registrasi endpoint
 dan deklarasi autentikasi pada OpenAPI.
 
-Pengujian ini tidak menggantikan combined runtime
-smoke test atau inference dengan artefak resmi.
+
+Kesesuaian committed OpenAPI dengan app.openapi()
+juga berhasil diverifikasi pada combined runtime
+testing yang didokumentasikan pada bagian 20.
+
+Spesifikasi OpenAPI konsisten dengan aplikasi
+yang menjalankan kedua endpoint.
+
+
 
 ## 20. Combined API Runtime Verification
 
-| Verification | Status |
+### 20.1. Testing Configuration
+
+Tanggal pengujian: 10 Desember 2026.
+
+Pengujian dilakukan menggunakan FastAPI TestClient
+pada branch `ai/AI-10-endpoint-sentiment`.
+
+Model E13 menggunakan default model path, sedangkan
+model T09 menggunakan path sementara menuju worktree
+review PR #41 pada commit `c84f1ba`.
+
+Kedua model menggunakan artefak asli tanpa mock
+inference dan tanpa retraining.
+
+| Parameter | Configuration |
 | --- | --- |
-| Root endpoint runtime | Pending verification record |
-| Real E13 inference | Pending combined smoke test record |
-| Missing T09 handling | Pending combined smoke test record |
-| E13 after sentiment failure | Pending verification record |
-| Application lifecycle cleanup | Pending verification record |
-| Both models available in one application | PENDING |
+| Intent model | E13 |
+| Sentiment model | T09 |
+| E13 model path | Default path |
+| T09 model path | Temporary review worktree path |
+| Model review commit | `c84f1ba` |
+| Authentication | Dummy integration token |
+| HTTP client | FastAPI TestClient |
+| Inference | Real models |
+| Model retraining | No |
+| Final test accessed | No |
 
-Combined smoke test perlu memastikan kegagalan
-loading model T09 tidak mengganggu inference E13.
+### 20.2. Combined Runtime Results
 
-Bagian ini dilengkapi berdasarkan hasil pengujian aktual.
+| Verification | Result |
+| --- | --- |
+| E13 fingerprint | MATCH |
+| T09 fingerprint | MATCH |
+| Committed OpenAPI matches application | PASS |
+| Root endpoint | HTTP 200 |
+| E13 inference | HTTP 200 |
+| Missing T09 handling | HTTP 503 |
+| E13 inference after T09 failure | PASS |
+| Intent HTTP inference | 4/4 |
+| Intent manual correctness | 4/4 |
+| Sentiment HTTP inference | 8/8 |
+| Sentiment model/API agreement | 8/8 |
+| Shared authentication | PASS |
+| Invalid input validation | PASS |
+| Application lifecycle cleanup | PASS |
+
+### 20.3. Intent Inference Results
+
+| Input | Expected | Predicted | Confidence |
+| --- | --- | --- | ---: |
+| Berapa omzet toko hari ini? | cek_omzet | cek_omzet | 96.69% |
+| Berapa stok potongan ayam sekarang? | cek_stok_potongan | cek_stok_potongan | 73.31% |
+| Bagaimana SOP membersihkan dapur? | tanya_sop | tanya_sop | 96.55% |
+| Stok ayam di freezer tidak sesuai catatan | keluhan | keluhan | 88.02% |
+
+Seluruh empat contoh intent menghasilkan HTTP 200
+dan label sesuai ekspektasi manual.
+
+Hasil tersebut menunjukkan bahwa integrasi endpoint
+sentimen tidak mengganggu inference E13 pada
+skenario yang diuji.
+
+Pengujian ini merupakan smoke testing, bukan
+estimasi akurasi independen model E13.
+
+### 20.4. Sentiment Inference Results
+
+| Input | Manual Expected | Model Prediction | API Prediction | Confidence |
+| --- | --- | --- | --- | ---: |
+| Ayamnya enak dan pelayanan ramah | positif | positif | positif | 86.85% |
+| Pelayanannya buruk dan sangat lama | negatif | positif | positif | 78.59% |
+| Ayamnya renyah dan gurih | positif | positif | positif | 91.48% |
+| Pesanan saya dingin dan tidak lengkap | negatif | positif | positif | 62.99% |
+| ga enak, pelayanannya lama bgt | negatif | positif | positif | 70.96% |
+| Ayamnya tidak enak sama sekali | negatif | positif | positif | 80.15% |
+| Harganya murah tapi ayamnya kurang matang | negatif | positif | positif | 56.93% |
+| Pelayanan sangat memuaskan | positif | positif | positif | 83.04% |
+
+Seluruh request menghasilkan HTTP 200.
+
+Label dan confidence API konsisten dengan direct
+model inference pada seluruh delapan contoh.
+
+Expected label ditentukan berdasarkan interpretasi
+manual terhadap isi ulasan, bukan label dataset resmi.
+
+Ulasan campuran mengenai harga murah dan ayam kurang
+matang dinilai negatif karena terdapat keluhan
+terhadap kualitas makanan.
+
+### 20.5. Additional Model Error Analysis
+
+| Metric | Result |
+| --- | ---: |
+| Total manual samples | 8 |
+| Expected positive samples | 3 |
+| Expected negative samples | 5 |
+| Predicted positive samples | 8 |
+| Predicted negative samples | 0 |
+| Correct manual predictions | 3/8 |
+| Incorrect manual predictions | 5/8 |
+| Manual correctness | 37.50% |
+| Positive recall on manual samples | 100% |
+| Negative recall on manual samples | 0% |
+| Model/API agreement | 100% |
+
+Confusion matrix berdasarkan penilaian manual:
+
+| Actual / Predicted | Negatif | Positif |
+| --- | ---: | ---: |
+| Negatif | 0 | 5 |
+| Positif | 0 | 3 |
+
+Seluruh contoh diprediksi positif oleh T09,
+termasuk lima contoh yang dinilai negatif.
+
+Temuan menunjukkan keterbatasan model terhadap
+contoh ulasan negatif, negasi, bahasa informal,
+dan sentimen campuran pada pengujian ini.
+
+Konsistensi direct prediction dan API menunjukkan
+bahwa kesalahan klasifikasi tersebut berasal dari
+output classifier, bukan perbedaan output endpoint.
+
+Penyebab spesifik kesalahan klasifikasi belum
+ditetapkan dan memerlukan analisis lebih lanjut.
+
+Kesalahan klasifikasi ulasan negatif menjadi positif
+berpotensi menyebabkan interpretasi kepuasan
+pelanggan yang terlalu optimistis pada dashboard
+owner.
+
+Hasil ini tidak menggantikan final test resmi
+T09 dengan macro-F1 sebesar 87.48%.
+
+Manual samples bersifat terbatas, mencakup contoh
+yang telah digunakan pada review sebelumnya,
+dan tidak representatif terhadap populasi ulasan.
+
+Pengujian ini tidak membuktikan bahwa T09 selalu
+memprediksi positif pada seluruh input.
+
+Temuan perlu dibahas bersama pengembang model
+melalui PR #41 sebelum finalisasi AI-10.
+
+Tidak dilakukan tuning, retraining, atau perubahan
+aturan klasifikasi berdasarkan hasil pengujian ini.
+
+### 20.6. Model Cache Verification
+
+| Parameter | Result |
+| --- | ---: |
+| Cache hits | 7 |
+| Cache misses | 1 |
+| Cache maximum size | 1 |
+| Cached service instances | 1 |
+
+Model T09 berhasil dimuat satu kali pada rangkaian
+delapan request berurutan.
+
+Tujuh request berikutnya menggunakan cached service.
+
+Hasil tersebut belum membuktikan perilaku cache
+pada concurrent cold-start requests.
+
+### 20.7. Failure Isolation Verification
+
+| Scenario | Expected | Actual | Status |
+| --- | --- | --- | --- |
+| Root endpoint available | HTTP 200 | HTTP 200 | PASS |
+| E13 inference before T09 failure | HTTP 200 | HTTP 200 | PASS |
+| T09 artifact unavailable | HTTP 503 | HTTP 503 | PASS |
+| E13 inference after T09 failure | HTTP 200 | HTTP 200 | PASS |
+| T09 inference after valid model path configured | HTTP 200 | HTTP 200 | PASS |
+
+Ketidaktersediaan artefak T09 tidak menghentikan
+FastAPI application selama artefak E13 tersedia
+dan valid.
+
+Endpoint intent tetap menghasilkan response yang
+konsisten sebelum dan setelah kegagalan loading
+model sentimen.
+
+Setelah path sementara menuju artefak T09 yang valid
+dikonfigurasi, endpoint sentimen berhasil melakukan
+inference.
+
+### 20.8. Shared Authentication Verification
+
+| Endpoint | Missing Token | Invalid Token | Invalid Input |
+| --- | --- | --- | --- |
+| `/predict-intent` | HTTP 401 | HTTP 401 | HTTP 422 |
+| `/analyze-sentiment` | HTTP 401 | HTTP 401 | HTTP 422 |
+
+Kedua endpoint berhasil menggunakan shared
+authentication AIServiceBearer.
+
+Request tanpa token atau dengan token tidak valid
+ditolak sebelum inference.
+
+Input whitespace-only ditolak melalui request
+validation.
+
+### 20.9. Post-Testing Integrity Verification
+
+| Verification | Result |
+| --- | --- |
+| E13 fingerprint unchanged | YES |
+| T09 fingerprint unchanged | YES |
+| Default model path restored | YES |
+| Production source modified | NO |
+| Model retraining performed | NO |
+| Final test accessed | NO |
+| Application lifecycle cleanup | PASS |
+
+Final output:
+
+```text
+COMBINED REAL MODEL VERIFICATION: PASSED
+```
+
+Combined runtime testing berhasil membuktikan
+kompatibilitas teknis kedua model dalam satu
+FastAPI application pada skenario yang diuji.
+
+Keberhasilan integrasi teknis tidak menghilangkan
+keterbatasan kualitas klasifikasi model T09.
+
+Integrasi resmi melalui default model path masih
+menunggu merge artefak T09 dari PR #41.
+
 
 ## 21. Backend Integration and Decision C5
 
@@ -696,24 +934,49 @@ AI-10 belum dianggap selesai secara keseluruhan
 sebelum hasil integrasi backend dan dashboard
 owner berhasil diverifikasi.
 
+
 ## 24. Limitations
 
 - Evaluasi final T09 menghasilkan macro-F1 87.48%.
-- Negative recall lebih rendah daripada positive recall.
+- Negative recall pada final test lebih rendah
+  daripada positive recall.
 - Model masih mengalami kesalahan pada negasi,
   bahasa informal, dan ulasan dengan sentimen campuran.
 - Confidence model belum dikalibrasi.
-- Manual inference testing hanya menggunakan 10 sampel.
+- Independent manual inference testing sebelumnya
+  menggunakan 10 sampel dan menghasilkan 7/10
+  prediksi sesuai ekspektasi manual.
+- Combined runtime testing menghasilkan 8/8
+  model/API agreement.
+- Seluruh delapan contoh sentimen pada combined
+  runtime testing diprediksi positif oleh T09.
+- Lima contoh yang dinilai negatif secara manual
+  tidak berhasil diklasifikasikan sebagai negatif.
+- Manual correctness pada delapan contoh adalah
+  37.50%, dengan negative recall 0%.
+- Manual samples bersifat terbatas, sebagian telah
+  digunakan pada review sebelumnya, dan bukan
+  pengujian independen yang representatif.
 - Prediction agreement bukan pengukuran akurasi.
 - Automated API testing bukan evaluasi kualitas model.
-- Pengujian kompatibilitas T09 sebelumnya menggunakan
-  worktree terpisah dan penyesuaian model path.
-- Official model integration masih menunggu PR #41.
+- Kesalahan klasifikasi ulasan negatif menjadi positif
+  berpotensi memengaruhi interpretasi kepuasan
+  pelanggan pada dashboard owner.
+- Temuan klasifikasi negatif memerlukan koordinasi
+  bersama pengembang model melalui PR #41.
+- Pengujian kompatibilitas T09 menggunakan worktree
+  terpisah dan penyesuaian model path sementara.
+- Official model integration melalui default path
+  masih menunggu PR #41.
 - Concurrent request testing belum dilakukan.
+- Sequential cache testing belum membuktikan
+  single loading pada concurrent cold-start requests.
 - Latency inference model asli belum diukur.
 - Pengujian deployment belum dilakukan.
 - Backend dan dashboard owner belum diuji end-to-end.
 - Keputusan C5 belum dikonfirmasi.
+
+
 
 ## 25. Integration Readiness
 
@@ -729,42 +992,88 @@ owner berhasil diverifikasi.
 | Shared authentication | PASS |
 | Full regression testing | 215 passed |
 | Committed OpenAPI verification | PASS |
-| Combined API runtime verification | Pending verification record |
+| OpenAPI matches application | PASS |
+| GitHub Actions CI | PASS on b5d94f1 |
+| Combined API runtime verification | PASS using temporary T09 path |
+| E13 manual correctness | 4/4 |
+| T09 successful HTTP inference | 8/8 |
+| T09 model/API prediction agreement | 8/8 |
+| Additional manual sentiment correctness | 3/8 |
+| Negative sentiment classification findings | Pending model developer review |
+| Sequential model cache verification | PASS |
+| Missing model failure isolation | PASS |
+| Model artifact integrity | PASS |
+| Application lifecycle cleanup | PASS |
 | Official T09 artifact integration | PENDING |
 | Final Swagger testing | PENDING |
+| Latency testing | PENDING |
 | C5 decision | PENDING |
 | Backend integration | PENDING |
 | Owner dashboard integration | PENDING |
-| Independent review and CI | PENDING |
+| Endpoint Pull Request | Draft PR #44 |
+| Final independent review | PENDING |
 | Pull Request merge | PENDING |
+
+
 
 ## 26. Conclusion
 
 Implementasi Sentiment API AI-10 telah berhasil
 disinkronisasi dengan Intent Classification API AI-05.
 
-Kedua endpoint terdaftar dalam satu FastAPI application
-dan menggunakan shared authentication AIServiceBearer.
+Kedua endpoint menggunakan satu FastAPI application
+dan shared authentication AIServiceBearer.
 
 Post-merge regression testing menghasilkan
 215 passed, 0 failed, dan 1 DeprecationWarning.
 
-Spesifikasi OpenAPI kedua endpoint telah diperbarui
-dan berhasil diverifikasi.
+GitHub Actions pada PR #44 berhasil melewati
+job ai-service dan CI lulus pada commit `b5d94f1`.
 
-Model T09 sebelumnya telah diverifikasi kompatibel
-dengan SentimentService dan HTTP endpoint pada
-worktree review terpisah.
+Committed OpenAPI berhasil diverifikasi dan sesuai
+dengan spesifikasi aplikasi.
+
+Combined runtime testing menghasilkan:
+
+- E13 HTTP inference 4/4.
+- E13 manual correctness 4/4.
+- T09 HTTP inference 8/8.
+- T09 model/API agreement 8/8.
+- Sequential model cache verification PASS.
+- Missing model failure isolation PASS.
+- Shared authentication verification PASS.
+- Application lifecycle cleanup PASS.
+- Model artifact integrity PASS.
 
 Evaluasi resmi T09 menghasilkan accuracy 87.50%
 dan macro-F1 87.48% pada final test.
 
-Model E13 dan T09 tidak dilatih ulang selama
-proses integrasi.
+Namun, seluruh delapan contoh ulasan pada combined
+runtime testing diprediksi positif oleh T09.
+
+Lima contoh yang dinilai negatif secara manual
+tidak berhasil diklasifikasikan sebagai negatif.
+
+Manual correctness pada contoh tersebut adalah
+3/8 atau 37.50%.
+
+Negative recall pada contoh manual adalah 0/5.
+
+Temuan tersebut perlu ditindaklanjuti bersama
+pengembang model melalui PR #41 dan tidak
+disamakan dengan kegagalan integrasi endpoint.
+
+Pengujian manual tidak menggantikan final test
+resmi model T09.
+
+Model E13 dan T09 tidak dilatih ulang atau diubah
+selama proses integrasi.
 
 Penyelesaian AI-10 masih memerlukan integrasi
-artefak resmi T09, combined runtime verification,
-final Swagger testing, keputusan C5, pengujian
-backend dan dashboard owner, serta review tim.
+artefak resmi T09 melalui default model path,
+koordinasi temuan klasifikasi, final Swagger testing,
+latency testing, keputusan C5, pengujian backend
+dan dashboard owner, serta review tim.
 
-Status AI-10: In Progress.
+Status AI-10: In Progress — Draft PR #44.
+

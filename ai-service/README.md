@@ -1901,6 +1901,98 @@ pengujian:
 Remove-Item Env:AI_SERVICE_TOKEN -ErrorAction SilentlyContinue
 ```
 
+### Combined Real Model Verification
+
+Pengujian dilakukan pada 10 Desember 2026
+menggunakan model E13 dan T09 asli dalam
+satu FastAPI application.
+
+| Verification | Result |
+| --- | --- |
+| E13 HTTP inference | 4/4 |
+| E13 manual correctness | 4/4 |
+| T09 HTTP inference | 8/8 |
+| T09 model/API agreement | 8/8 |
+| Sequential cache misses | 1 |
+| Sequential cache hits | 7 |
+| Missing T09 handling | HTTP 503 |
+| E13 inference after T09 failure | PASS |
+| Shared authentication | PASS |
+| Input validation | PASS |
+| Model fingerprints | Unchanged |
+| Application lifecycle cleanup | PASS |
+| Combined runtime verification | PASS |
+
+Model E13 menggunakan default model path.
+
+Model T09 menggunakan temporary model path menuju
+worktree review PR #41 pada commit `c84f1ba`.
+
+Kedua model berhasil digunakan dalam satu aplikasi
+tanpa mock inference dan tanpa retraining.
+
+#### Additional Model Findings
+
+| Metric | Result |
+| --- | ---: |
+| Manual samples | 8 |
+| Expected positive samples | 3 |
+| Expected negative samples | 5 |
+| Predicted positive samples | 8 |
+| Predicted negative samples | 0 |
+| Manual correctness | 3/8 |
+| Manual correctness rate | 37.50% |
+| Positive recall on manual samples | 100% |
+| Negative recall on manual samples | 0% |
+| Model/API agreement | 100% |
+
+Seluruh delapan contoh sentimen menghasilkan label
+positif, termasuk lima contoh yang dinilai negatif
+secara manual.
+
+Prediction agreement 8/8 membuktikan konsistensi
+output endpoint dengan classifier, bukan akurasi
+klasifikasi sebesar 100%.
+
+Temuan tersebut menunjukkan keterbatasan model
+terhadap contoh ulasan negatif yang diuji.
+
+Kesalahan klasifikasi ulasan negatif menjadi positif
+berpotensi memengaruhi interpretasi kepuasan
+pelanggan pada dashboard owner.
+
+Manual samples bersifat terbatas dan bukan
+pengganti final test resmi model T09.
+
+Temuan memerlukan koordinasi bersama pengembang
+model melalui PR #41 sebelum finalisasi.
+
+Tidak dilakukan retraining, perubahan artefak,
+atau pengulangan final test.
+
+Integrasi resmi melalui default model path
+masih menunggu merge PR #41.
+
+### Continuous Integration
+
+Endpoint AI-10 tersedia pada Draft PR #44.
+
+GitHub Actions pada commit `b5d94f1`:
+
+| Job | Status |
+| --- | --- |
+| Deteksi folder yang berubah | Passed |
+| Backend | Skipped |
+| Frontend | Skipped |
+| AI Service | Passed |
+| Data Science | Skipped |
+| CI lulus | Passed |
+
+Tidak terdapat failed CI job pada commit tersebut.
+
+Hasil CI berlaku untuk checkpoint yang diuji.
+Perubahan berikutnya memerlukan CI verification ulang.
+
 ### OpenAPI Specification
 
 Spesifikasi OpenAPI 3.1.0 dihasilkan langsung
@@ -2238,37 +2330,71 @@ Remove-Item Env:AI_SERVICE_TOKEN -ErrorAction SilentlyContinue
 
 ### Integration Status
 
+
+### Integration Status
+
 | Component | Status |
 | --- | --- |
 | Sentiment model T09 | Completed on PR #41 |
 | Sentiment endpoint | Implemented |
+| Model loader and SHA-256 verification | PASS |
 | AI-05 synchronization | Completed |
 | Shared authentication | PASS |
 | Automated regression | 215 passed |
 | Committed OpenAPI | PASS |
-| Combined runtime smoke test record | PENDING |
+| Combined real model verification | PASS |
+| E13 manual correctness | 4/4 |
+| T09 HTTP inference | 8/8 |
+| T09 model/API agreement | 8/8 |
+| Additional manual sentiment correctness | 3/8 |
+| Additional model findings | Pending review on PR #41 |
+| Sequential cache verification | PASS |
+| Model failure isolation | PASS |
+| GitHub Actions CI | PASS on b5d94f1 |
+| Endpoint Pull Request | Draft PR #44 |
 | Official T09 model integration | PENDING |
+| Default model path verification | PENDING |
 | Final Swagger testing | PENDING |
+| Latency testing | PENDING |
 | Decision C5 | PENDING |
 | Backend integration | PENDING |
 | Owner dashboard integration | PENDING |
+| Final independent review | PENDING |
+| Pull Request merge | PENDING |
+
+
 
 ### Limitations
 
-Model masih memiliki keterbatasan pada negasi,
-bahasa informal, dan ulasan dengan sentimen campuran.
+- Model T09 masih memiliki keterbatasan pada negasi,
+  bahasa informal, dan ulasan dengan sentimen campuran.
+- Confidence model belum dikalibrasi.
+- Combined runtime testing menghasilkan 8/8 model/API
+  agreement, tetapi seluruh contoh sentimen diprediksi
+  positif oleh T09.
+- Lima contoh ulasan yang dinilai negatif secara manual
+  tidak berhasil diklasifikasikan sebagai negatif.
+- Manual correctness pada delapan contoh adalah 37.50%.
+- Manual samples bukan pengganti final test resmi
+  dan tidak representatif terhadap populasi ulasan.
+- Prediction agreement bukan pengukuran akurasi model.
+- Pengujian T09 menggunakan temporary model path
+  menuju worktree review PR #41.
+- Integrasi melalui default model path belum diuji.
+- Sequential caching belum membuktikan perilaku
+  model loading pada concurrent cold-start requests.
+- Latency inference, deployment, dan pengujian
+  concurrent requests belum diverifikasi.
+- Backend dan dashboard owner belum diuji end-to-end.
+- Mekanisme sinkron/asinkron dan pembaruan sentiment
+  masih mengikuti keputusan C5 bersama Full-Stack.
 
-Confidence model belum dikalibrasi.
+Detail temuan dan hasil pengujian tersedia pada
+QA Report AI-10.
 
-Pengujian kompatibilitas sebelumnya menggunakan
-worktree terpisah.
+Tidak dilakukan retraining atau perubahan artefak
+model selama integrasi endpoint.
 
-Latency, concurrent requests, deployment, serta
-integrasi backend dan dashboard belum diverifikasi
-secara menyeluruh.
-
-Mekanisme sinkron/asinkron dan pembaruan sentiment
-mengikuti keputusan C5 bersama Full-Stack.
 
 ### Documentation
 
