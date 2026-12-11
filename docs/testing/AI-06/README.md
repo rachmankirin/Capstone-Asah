@@ -619,3 +619,278 @@ Runtime secara sengaja tidak mengaktifkan Chat Service tanpa dependency guardrai
 ### 18.7. Kesimpulan checkpoint
 
 Implementasi routing chatbot Ulya telah terintegrasi secara lokal dengan Classification Service dan SOP Connector Meiza. Full regression 495/495 dan combined focused testing 143/143 lulus pada lingkungan pengujian yang dijelaskan di atas. Hasil ini mendukung review Draft PR, bukan klaim kelulusan acceptance atau kesiapan produksi. Status AI-06 tetap In Progress sampai dependency aktual, kontrak, dan pengujian bersama selesai.
+
+
+## 19. Follow-up Independent Review — F47-01
+
+### 19.1. Review Finding
+
+- Related PR: #47.
+- Reviewed commit: `1404ea3`.
+- Finding: F47-01 — Partial Product Matching.
+- Reviewer: Abdur Rachman (Ketua/DS).
+- Implementation and testing: Ulya Sara (AI).
+- Testing date: 11 December 2026.
+
+Stock Service sebelumnya hanya mendukung pencocokan nama produk lengkap dan alias yang tersedia melalui Product Context Service.
+
+Pertanyaan menggunakan nama produk sebagian, seperti "paha sisa berapa?" dan "stok dada", dapat menghasilkan respons bahwa produk belum terdaftar, meskipun produk terkait tersedia dalam katalog backend.
+
+### 19.2. Implementation
+
+Perbaikan dilakukan pada:
+
+- `ai-service/app/services/stock_service.py`
+- `ai-service/tests/test_stock_service.py`
+
+Perubahan implementasi:
+
+- Menambahkan fungsi `_category_words()`.
+- Menambahkan fungsi `_match_partial_stock_names()`.
+- Menggunakan partial matching berbasis kata utuh dari katalog dinamis.
+- Memprioritaskan exact product matching dan alias yang sudah tersedia.
+- Menjalankan partial matching hanya ketika exact matching tidak menghasilkan produk.
+- Memisahkan pencocokan produk reguler dan paket.
+- Mempertahankan filter lokasi stok.
+- Mempertahankan qualifier pada partial matching untuk menghindari pencocokan produk yang tidak sesuai.
+- Mempertahankan respons produk tidak terdaftar apabila pencocokan tidak ditemukan.
+- Mempertahankan penanganan produk tanpa stock tracking.
+- Mempertahankan validasi snapshot dan mekanisme backend request yang sudah tersedia.
+
+Partial matching diimplementasikan pada Stock Service tanpa mengubah shared Product Context matcher.
+
+### 19.3. Matching Behavior
+
+| Priority | Matching Strategy | Behavior |
+| ---: | --- | --- |
+| 1 | Exact product name | Menggunakan nama produk lengkap |
+| 2 | Existing alias | Menggunakan alias yang sudah tersedia |
+| 3 | Partial product name | Mencocokkan kata utuh dari katalog dinamis |
+| 4 | Category or general query | Mempertahankan routing kategori dan stok umum |
+| 5 | Unknown product | Menampilkan informasi bahwa produk belum terdaftar berdasarkan pencocokan |
+
+Partial matching tidak menggunakan fuzzy matching, substring karakter yang tidak lengkap, maupun daftar nama produk tambahan yang di-hardcode.
+
+### 19.4. Test Environment
+
+| Component | Environment |
+| --- | --- |
+| Operating System | Windows |
+| Python | 3.11.9 |
+| Pytest | 9.2.0 |
+| Branch | `ai/AI-06-chat-routing` |
+| Baseline commit | `1404ea3` |
+| Test data | Synthetic backend responses |
+| Tester | Ulya Sara |
+
+Tidak digunakan dataset validation maupun final test intent classification untuk menyusun regression tests F47-01.
+
+### 19.5. Baseline Testing
+
+Sebelum implementasi:
+
+```powershell
+python -m pytest tests/test_stock_service.py -q
+```
+
+Result:
+
+```text
+50 passed in 2.93s
+```
+
+Baseline Stock Service berhasil diverifikasi sebelum perubahan source code.
+
+### 19.6. RED Testing
+
+Sepuluh regression tests ditambahkan untuk mereproduksi finding F47-01 dan memastikan perilaku sebelumnya tetap dipertahankan.
+
+```powershell
+python -m pytest tests/test_stock_service.py -k "f47_01" -v --tb=short
+```
+
+Result:
+
+```text
+6 failed, 4 passed, 50 deselected in 0.97s
+```
+
+| Test Scenario | RED Result | Expected |
+| --- | :---: | :---: |
+| Partial paha | FAIL | FAIL |
+| Partial dada | FAIL | FAIL |
+| Partial product with location | FAIL | FAIL |
+| Dynamic partial product | FAIL | FAIL |
+| Partial untracked product | FAIL | FAIL |
+| Partial package | FAIL | FAIL |
+| Exact match priority | PASS | PASS |
+| Unknown product behavior | PASS | PASS |
+| Word boundary | PASS | PASS |
+| Category behavior | PASS | PASS |
+
+Seluruh hasil RED testing sesuai ekspektasi.
+
+Keenam kegagalan mereproduksi keterbatasan partial product matching sebelum implementasi.
+
+### 19.7. GREEN Testing
+
+Setelah implementasi partial matching:
+
+```powershell
+python -m pytest tests/test_stock_service.py -k "f47_01" -v --tb=short
+```
+
+Result:
+
+```text
+10 passed, 50 deselected in 0.66s
+```
+
+Initial regression verification:
+
+| Test Suite | Passed | Failed | Duration |
+| --- | ---: | ---: | ---: |
+| F47-01 focused | 10 | 0 | 0.66 s |
+| Stock Service | 60 | 0 | 2.73 s |
+| Stock and Product Context | 93 | 0 | 2.80 s |
+| Full regression | 505 | 0 | 25.28 s |
+
+Tidak terdapat kegagalan setelah implementasi.
+
+### 19.8. Code Cleanup
+
+Perubahan format source code yang tidak berkaitan dengan finding F47-01 dikembalikan ke format baseline.
+
+Fungsi partial matching dan perubahan routing yang diperlukan tetap dipertahankan.
+
+Post-cleanup verification:
+
+```text
+F47-01 cleanup: SUCCESS
+Partial matching helpers: PRESERVED
+Python syntax verification: PASS
+```
+
+Combined regression setelah cleanup:
+
+```text
+93 passed in 2.48s
+```
+
+### 19.9. Additional Edge-case Testing
+
+Delapan regression cases tambahan digunakan untuk memeriksa qualifier yang tidak dikenal, suffix matching, case normalization, location alias, partial package matching, dan existing alias priority.
+
+| No. | Test Query | Expected Behavior | Result |
+| ---: | --- | --- | :---: |
+| 1 | stok paha jumbo | Unknown product | PASS |
+| 2 | stok dada fillet | Unknown product | PASS |
+| 3 | stok paket besar jumbo | Unknown product | PASS |
+| 4 | stok sirup mangga | Unknown product | PASS |
+| 5 | stok melon | Match Sirup Melon | PASS |
+| 6 | STOK PAHA DI FREZER | Match paha products in freezer | PASS |
+| 7 | stok paket besar di gudang | Package availability with location explanation | PASS |
+| 8 | stok paha luhur di freezer | Existing alias priority | PASS |
+
+Final focused result:
+
+```text
+18 passed, 50 deselected in 0.32s
+```
+
+### 19.10. Final Regression Verification
+
+Commands:
+
+```powershell
+python -m pytest tests/test_stock_service.py -k "f47_01" -v --tb=short
+
+python -m pytest tests/test_stock_service.py tests/test_product_context.py -q --tb=short
+
+python -m pytest tests -q --tb=short
+```
+
+Results:
+
+| Test Suite | Passed | Failed | Duration |
+| --- | ---: | ---: | ---: |
+| F47-01 regression | 18 | 0 | 0.32 s |
+| Stock and Product Context | 101 | 0 | 2.56 s |
+| Full AI Service regression | 513 | 0 | 12.44 s |
+
+Final pytest output:
+
+```text
+513 passed, 1 warning in 12.44s
+```
+
+Test count reconciliation:
+
+| Component | Total Tests |
+| --- | ---: |
+| Existing AI-06 regression baseline | 495 |
+| Initial F47-01 regression | 10 |
+| Additional F47-01 edge cases | 8 |
+| Total additional F47-01 tests | 18 |
+| **Final full regression** | **513** |
+
+The warning originates from the existing OpenTelemetry deprecation warning in the FastAPI dependency.
+
+There were no failed automated tests.
+
+### 19.11. Scope and Integrity Verification
+
+| Verification | Result |
+| --- | --- |
+| Stock Service implementation | Updated |
+| Stock Service tests | Updated |
+| Product Context Service | Unchanged |
+| Classification Service | Unchanged |
+| SOP Connector | Unchanged |
+| E13 model artifact | No file changes |
+| API request and response schema | Unchanged |
+| Guardrail configuration | Unchanged |
+| Snapshot validation policy | Unchanged |
+| Git whitespace verification | PASS |
+
+Implementation and test diff before documentation updates:
+
+```text
+2 files changed, 400 insertions(+), 1 deletion(-)
+```
+
+The Git LF-to-CRLF notification is related to Windows newline handling and is not a whitespace verification failure.
+
+### 19.12. Remaining Limitations
+
+- Partial matching is implemented on the stock answer layer.
+- The actual AI-09 guardrail may still reject certain partial product queries before stock routing.
+- Partial matching does not support fuzzy spelling correction beyond existing aliases.
+- Multiple incomplete product names in a single query are not covered by this revision.
+- Unknown qualifier protection is verified for the partial matching path; this revision does not redesign the existing exact matcher.
+- Invalid stock row isolation is not included and will be handled separately under F47-04.
+- Actual backend integration and PRD acceptance testing remain pending.
+
+No changes were made to the AI-09 candidate configuration or evaluation protocol.
+
+### 19.13. Conclusion
+
+| Acceptance Item | Status |
+| --- | :---: |
+| Finding reproduced through RED testing | PASS |
+| Partial product matching implementation | PASS |
+| Exact and existing alias priority | PASS |
+| Dynamic catalog behavior | PASS |
+| Stock location behavior | PASS |
+| Package matching | PASS |
+| Unknown qualifier regression | PASS |
+| Product Context regression | PASS |
+| Full automated regression | PASS |
+| Independent re-review | Pending |
+| Actual guardrail integration | Pending |
+
+F47-01 implementation and local regression verification are complete.
+
+The finding remains subject to independent re-review and actual chatbot integration testing.
+
+PR #47 remains Draft while the remaining review findings and integration dependencies are being addressed.
