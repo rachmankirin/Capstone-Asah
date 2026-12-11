@@ -254,3 +254,306 @@ def test_cancellation_propagates():
             with pytest.raises(asyncio.CancelledError):
                 await fetch_stock_summary(client)
     asyncio.run(run())
+
+# ============================================================
+# AI-06 — F47-01: Partial Product Matching Regression Tests
+# ============================================================
+
+@pytest.fixture
+def partial_product_snapshot(payload):
+    """Synthetic catalog with ambiguous and dynamic product names."""
+
+    payload["data"]["items"].extend([
+        stock_item(
+            "e",
+            "Paha Bawah",
+            "potongan_ayam",
+            "freezer",
+            8,
+            "potong",
+        ),
+        stock_item(
+            "e",
+            "Paha Bawah",
+            "potongan_ayam",
+            "etalase",
+            4,
+            "potong",
+        ),
+        stock_item(
+            "f",
+            "Dada Atas",
+            "potongan_ayam",
+            "freezer",
+            10,
+            "potong",
+        ),
+        stock_item(
+            "f",
+            "Dada Atas",
+            "potongan_ayam",
+            "etalase",
+            3,
+            "potong",
+        ),
+        stock_item(
+            "g",
+            "Dada Bawah",
+            "potongan_ayam",
+            "freezer",
+            6,
+            "potong",
+        ),
+        stock_item(
+            "g",
+            "Dada Bawah",
+            "potongan_ayam",
+            "etalase",
+            2,
+            "potong",
+        ),
+        stock_item(
+            "h",
+            "Sirup Melon",
+            "minuman",
+            "gudang",
+            15,
+            "botol",
+        ),
+        stock_item(
+            "i",
+            "Sirup Jeruk",
+            "minuman",
+            "gudang",
+            11,
+            "botol",
+        ),
+        stock_item(
+            "j",
+            "Kopi Susu",
+            "minuman",
+            None,
+            None,
+            "gelas",
+            False,
+        ),
+    ])
+
+    return parse_stock_summary(payload)
+
+
+def test_f47_01_partial_paha(partial_product_snapshot):
+    answer = build_stock_answer(
+        "paha sisa berapa?",
+        partial_product_snapshot,
+    )
+
+    assert "Paha Atas di freezer tersisa 12 potong" in answer
+    assert "Paha Bawah di freezer tersisa 8 potong" in answer
+    assert "Paha Bawah di etalase tersisa 4 potong" in answer
+    assert "belum terdaftar" not in answer
+    assert "Dada Atas" not in answer
+    assert "Paket" not in answer
+
+
+def test_f47_01_partial_dada(partial_product_snapshot):
+    answer = build_stock_answer(
+        "stok dada",
+        partial_product_snapshot,
+    )
+
+    assert "Dada Atas di freezer tersisa 10 potong" in answer
+    assert "Dada Bawah di freezer tersisa 6 potong" in answer
+    assert "belum terdaftar" not in answer
+    assert "Paha Atas" not in answer
+    assert "Paha Bawah" not in answer
+
+
+def test_f47_01_partial_with_location(partial_product_snapshot):
+    answer = build_stock_answer(
+        "stok paha di freezer",
+        partial_product_snapshot,
+    )
+
+    assert "Paha Atas di freezer tersisa 12 potong" in answer
+    assert "Paha Bawah di freezer tersisa 8 potong" in answer
+    assert "etalase" not in answer
+    assert "Paket" not in answer
+
+
+def test_f47_01_dynamic_partial_product(partial_product_snapshot):
+    answer = build_stock_answer(
+        "stok sirup berapa?",
+        partial_product_snapshot,
+    )
+
+    assert "Sirup Melon di gudang tersisa 15 botol" in answer
+    assert "Sirup Jeruk di gudang tersisa 11 botol" in answer
+    assert "belum terdaftar" not in answer
+    assert "Paha Atas" not in answer
+
+
+def test_f47_01_partial_untracked_product(partial_product_snapshot):
+    answer = build_stock_answer(
+        "stok kopi",
+        partial_product_snapshot,
+    )
+
+    assert "Kopi Susu" in answer
+    assert "Stok produk ini tidak dicatat di sistem" in answer
+    assert "belum terdaftar" not in answer
+    assert "tersisa 0" not in answer
+
+
+def test_f47_01_partial_package(partial_product_snapshot):
+    answer = build_stock_answer(
+        "stok paket besar",
+        partial_product_snapshot,
+    )
+
+    assert "Paket Besar Paha Atas tersedia 3 paket" in answer
+    assert "Paket Bebas" not in answer
+    assert "Paket Kosong" not in answer
+    assert "belum terdaftar" not in answer
+    assert "freezer tersisa" not in answer
+
+
+def test_f47_01_exact_match_priority(partial_product_snapshot):
+    answer = build_stock_answer(
+        "stok paha atas di freezer",
+        partial_product_snapshot,
+    )
+
+    assert answer == (
+        "Paha Atas di freezer tersisa 12 potong."
+    )
+
+    assert "Paha Bawah" not in answer
+    assert "Paket" not in answer
+
+
+def test_f47_01_unknown_product_preserved(partial_product_snapshot):
+    answer = build_stock_answer(
+        "stok minyak goreng",
+        partial_product_snapshot,
+    )
+
+    assert "Produk itu belum terdaftar di sistem" in answer
+    assert "tersisa" not in answer
+
+
+def test_f47_01_partial_word_boundary(partial_product_snapshot):
+    answer = build_stock_answer(
+        "stok pah",
+        partial_product_snapshot,
+    )
+
+    assert "Produk itu belum terdaftar di sistem" in answer
+    assert "Paha Atas" not in answer
+    assert "Paha Bawah" not in answer
+
+
+def test_f47_01_category_behavior_preserved(partial_product_snapshot):
+    answer = build_stock_answer(
+        "cek stok ayam di freezer",
+        partial_product_snapshot,
+    )
+
+    assert "Paha Atas di freezer tersisa 12 potong" in answer
+    assert "Paha Bawah di freezer tersisa 8 potong" in answer
+    assert "Dada Atas di freezer tersisa 10 potong" in answer
+    assert "Dada Bawah di freezer tersisa 6 potong" in answer
+    assert "Sirup Melon" not in answer
+    assert "Sirup Jeruk" not in answer
+    assert "etalase" not in answer
+    assert "Paket" not in answer
+
+    # ============================================================
+# AI-06 — F47-01: Additional Edge-case Verification
+# ============================================================
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "stok paha jumbo",
+        "stok dada fillet",
+        "stok paket besar jumbo",
+        "stok sirup mangga",
+    ],
+)
+def test_f47_01_unknown_qualifier(
+    partial_product_snapshot,
+    question,
+):
+    answer = build_stock_answer(
+        question,
+        partial_product_snapshot,
+    )
+
+    assert "Produk itu belum terdaftar di sistem" in answer
+    assert "tersisa" not in answer
+    assert "tersedia 3 paket" not in answer
+
+
+def test_f47_01_partial_suffix(
+    partial_product_snapshot,
+):
+    answer = build_stock_answer(
+        "stok melon",
+        partial_product_snapshot,
+    )
+
+    assert answer == (
+        "Sirup Melon di gudang tersisa 15 botol."
+    )
+
+    assert "Sirup Jeruk" not in answer
+
+
+def test_f47_01_case_and_location_alias(
+    partial_product_snapshot,
+):
+    answer = build_stock_answer(
+        "STOK PAHA DI FREZER",
+        partial_product_snapshot,
+    )
+
+    assert "Paha Atas di freezer tersisa 12 potong" in answer
+    assert "Paha Bawah di freezer tersisa 8 potong" in answer
+
+    assert "etalase" not in answer
+    assert "Paket" not in answer
+    assert "Dada Atas" not in answer
+
+
+def test_f47_01_partial_package_with_location(
+    partial_product_snapshot,
+):
+    answer = build_stock_answer(
+        "stok paket besar di gudang",
+        partial_product_snapshot,
+    )
+
+    assert "Paket Besar Paha Atas tersedia 3 paket" in answer
+    assert "tidak memiliki saldo per lokasi" in answer
+
+    assert "Paket Bebas" not in answer
+    assert "Paket Kosong" not in answer
+    assert "freezer tersisa" not in answer
+
+
+def test_f47_01_existing_alias_priority(
+    partial_product_snapshot,
+):
+    answer = build_stock_answer(
+        "stok paha luhur di freezer",
+        partial_product_snapshot,
+    )
+
+    assert answer == (
+        "Paha Atas di freezer tersisa 12 potong."
+    )
+
+    assert "Paha Bawah" not in answer
+    assert "Paket" not in answer

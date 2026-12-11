@@ -120,6 +120,91 @@ def _contains(text: str, phrase: str) -> bool:
     return re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", text) is not None
 
 
+def _category_words(
+    categories: set[str],
+) -> set[str]:
+    """Return recognized words for the requested categories."""
+
+    return {
+        word
+        for category in categories
+        for alias in CATEGORY_ALIASES[category]
+        for word in alias.split()
+    }
+
+
+def _match_partial_stock_names(
+    text: str,
+    snapshot: StockSnapshot,
+    categories: set[str],
+) -> set[str]:
+    """Resolve partial product names for stock answers only.
+
+    Exact product and alias matching must be attempted first.
+
+    Partial matching uses complete words from the dynamic stock
+    snapshot, without changing the shared Product Context matcher
+    or guardrail behavior.
+
+    Regular product queries do not implicitly include packages.
+    Package partial matching requires an explicit package query.
+
+    Unknown qualifiers are retained to avoid matching unrelated
+    products based on only one recognized word.
+    """
+
+    tokens = re.findall(r"\w+", text)
+
+    requested_words = [
+        token
+        for token in tokens
+        if token not in GENERAL_WORDS
+    ]
+
+    if not requested_words:
+        return set()
+
+    category_words = _category_words(categories)
+
+    # Category-only queries must continue using category routing.
+    if not set(requested_words) - category_words:
+        return set()
+
+    requested_phrase = " ".join(requested_words)
+
+    candidate_names: set[str] = set()
+
+    if "paket" in categories:
+        # Explicit package query: match package names only.
+        candidate_names.update(
+            normalize_product_context(row.paket_nama)
+            for row in snapshot.paket_availability
+        )
+
+    else:
+        # Regular partial queries must not match package names.
+        candidate_names.update(
+            normalize_product_context(row.product_name)
+            for row in snapshot.items
+            if not categories or row.kategori in categories
+        )
+
+    matched_names: set[str] = set()
+
+    for name in candidate_names:
+        normalized_name = " ".join(
+            re.findall(r"\w+", name)
+        )
+
+        if _contains(
+            normalized_name,
+            requested_phrase,
+        ):
+            matched_names.add(name)
+
+    return matched_names
+
+
 def _stock_line(row: StockItem) -> str:
     if not row.track_stock:
         return f"{row.product_name}: Stok produk ini tidak dicatat di sistem."
@@ -142,10 +227,21 @@ def build_stock_answer(text: str, snapshot: StockSnapshot) -> str:
     locations = {loc for loc, aliases in LOCATION_ALIASES.items() if any(_contains(normalized, alias) for alias in aliases)}
     categories = {cat for cat, aliases in CATEGORY_ALIASES.items() if any(_contains(normalized, alias) for alias in aliases)} if not matched else set()
 
+    # Resolve partial names only when exact and alias matching fail.
+    if not matched:
+        matched = _match_partial_stock_names(
+            normalized,
+            snapshot,
+            categories,
+        )
+
+    if matched:
+        categories = set()
+
     # A general query has no explicit product name. Unknown names must not
     # silently turn into a full catalog answer.
     if not matched:
-        category_words = {word for cat in categories for alias in CATEGORY_ALIASES[cat] for word in alias.split()}
+        category_words = _category_words(categories)
         if set(re.findall(r"\w+", normalized)) - GENERAL_WORDS - category_words:
             return "Produk itu belum terdaftar di sistem berdasarkan pencocokan nama. Coba gunakan nama produk sesuai katalog."
 

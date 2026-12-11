@@ -2279,6 +2279,29 @@ dihubungkan ke application runtime.
 Status checkpoint ini mendukung Draft Pull Request
 untuk review, bukan klaim kesiapan production.
 
+### AI-06 Review Follow-up — F47-01
+
+Stock Service now supports partial product matching using the dynamic backend catalog.
+
+Matching prioritizes exact product names and existing aliases before applying whole-word partial matching.
+
+The implementation preserves regular product and package separation, stock location filtering, untracked product handling, and existing category routing.
+
+Partial matching is isolated within Stock Service. The shared Product Context matcher, E13 model, API schema, and AI-09 guardrail configuration are unchanged.
+
+| Verification | Result |
+| --- | --- |
+| Initial RED testing | 6 failed, 4 passed (expected) |
+| F47-01 regression | 18/18 PASS |
+| Stock Service and Product Context | 101/101 PASS |
+| Full AI Service regression | 513/513 PASS |
+| Failed automated tests | 0 |
+| Independent re-review | Pending |
+
+Actual guardrail acceptance of partial product queries remains subject to integration testing.
+
+Detailed implementation and QA evidence: [AI-06 QA Report](../docs/testing/AI-06/README.md#19-follow-up-independent-review--f47-01).
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.
