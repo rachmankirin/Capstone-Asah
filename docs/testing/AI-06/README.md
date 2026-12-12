@@ -547,7 +547,11 @@ Classification Service dan SOP Connector milik Meiza dipertahankan. Keputusan pe
 | Chat runtime belum tersedia atau guardrail tidak dapat memutuskan | 503 | `detail.code = CHAT_UNAVAILABLE` (sementara) |
 | Internal error tidak terduga | 500 | Error default FastAPI; detail internal tidak dikembalikan dalam pengujian |
 
-Pemetaan C4 di atas masih bersifat sementara; bentuk error FastAPI untuk autentikasi/validasi tidak diseragamkan menjadi envelope C4. Spesifikasi OpenAPI dihasilkan dari aplikasi, bukan pengganti kesepakatan API dengan Full Stack. C2 (lokasi guardrail), C3 (confidence pada keluhan/OOS), dan C4 (error backend) masih perlu dikonfirmasi. Implementasi C3 saat ini mempertahankan confidence classifier untuk keluhan/OOS.
+Pemetaan C4 di atas masih bersifat sementara; bentuk error FastAPI untuk autentikasi/validasi tidak diseragamkan menjadi envelope C4. Spesifikasi OpenAPI dihasilkan dari aplikasi, bukan pengganti kesepakatan API dengan Full Stack.
+
+C2 (lokasi guardrail) telah disetujui Raditya (FS) pada 9 Desember 2026 melalui review [PR #40](https://github.com/rachmankirin/Capstone-Asah/pull/40), poin 3: `/predict-intent` tetap classifier-only dan guardrail `out_of_scope` diterapkan pada `/chat`. Finalisasi C2 masih menunggu konfirmasi Fawwaz.
+
+C3 (confidence pada keluhan/OOS) dan C4 (error backend) masih memerlukan konfirmasi Full Stack. Implementasi C3 saat ini mempertahankan confidence classifier untuk keluhan/OOS.
 
 ### 18.4. Automated testing
 
@@ -609,7 +613,9 @@ Fingerprint MATCH dengan artefak resmi AI-04. Tidak ada retraining atau perubaha
 | SOP AI-07 | Draf SOP v0 tersedia melalui PR #46; RAG provider aktual belum terintegrasi |
 | Failover AI-08 melalui pipeline SOP | PENDING |
 | Backend Full Stack dan penyimpanan chat logs aktual | PENDING; mock backend digunakan |
-| C2, C3, C4 | PENDING confirmation |
+| C2 - Guardrail placement | Disetujui Raditya (FS), 9 Desember 2026, PR #40; menunggu Fawwaz |
+| C3 - Confidence pada keluhan/OOS | PENDING confirmation |
+| C4 - Backend error handling | PENDING confirmation |
 | Budget generation 20 detik dan latency aktual | Belum diverifikasi |
 | Independent review Meiza dan Full Stack | PENDING |
 | Deployment, AI-11 dan acceptance PRD | PENDING |

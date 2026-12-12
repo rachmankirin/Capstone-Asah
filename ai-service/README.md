@@ -3153,8 +3153,12 @@ Usulan C2 adalah mempertahankan guardrail
 `out_of_scope` pada `/chat` dan melanjutkan
 pengembangannya pada AI-09.
 
-Status C2 masih menunggu konfirmasi Fawwaz
-dan Raditya.
+Usulan C2 telah disetujui Raditya (FS) pada
+9 Desember 2026 melalui review [PR #40](https://github.com/rachmankirin/Capstone-Asah/pull/40),
+poin 3: `/predict-intent` tetap classifier-only
+dan guardrail `out_of_scope` diterapkan pada `/chat`.
+
+Finalisasi C2 masih menunggu konfirmasi Fawwaz.
 
 Integrasi routing, pengambilan data backend,
 retrieval SOP, generation, dan final OOS testing
@@ -4235,7 +4239,10 @@ Pemetaan C4 masih bersifat sementara dan memerlukan
 konfirmasi Full Stack. Bentuk error authentication dan
 validation mengikuti implementasi FastAPI yang tersedia.
 
-C2 dan C3 juga masih menunggu konfirmasi.
+C2 telah disetujui Raditya (FS) pada 9 Desember 2026
+melalui PR #40 dan masih menunggu konfirmasi Fawwaz.
+
+C3 masih menunggu konfirmasi Full Stack.
 Confidence classifier saat ini dipertahankan untuk
 respons keluhan dan out_of_scope.
 
@@ -4313,7 +4320,8 @@ Pekerjaan yang masih diperlukan:
 - Integrasi guardrail aktual AI-09.
 - Integrasi RAG provider aktual AI-07.
 - Integrasi generation failover AI-08.
-- Konfirmasi keputusan C2, C3, dan C4 bersama Full Stack.
+- Finalisasi C2 bersama Fawwaz; Raditya telah menyetujui usulan C2 pada 9 Desember 2026 melalui PR #40.
+- Konfirmasi keputusan C3 dan C4 bersama Full Stack.
 - Verifikasi budget generation 20 detik.
 - Verifikasi latency jalur database di bawah 5 detik.
 - Pengujian endpoint internal backend aktual.
@@ -4435,7 +4443,7 @@ Detailed implementation and QA evidence: [AI-06 QA Report](../docs/testing/AI-06
 - Kedua target yang belum terpenuhi diterima oleh ketua (DS) sebagai keterbatasan; tidak ada tuning setelah final test.
 - Export resmi classifier E13 telah selesai dan artefak telah diverifikasi identik dengan checkpoint yang dievaluasi.
 - Integrasi endpoint `/predict-intent` dan pengujian latency lokal telah dilakukan pada AI-05. Performa pada environment deployment, cold start, dan concurrent requests belum diverifikasi.
-- Finalisasi keputusan C2 masih menunggu konfirmasi FS.
+- Finalisasi keputusan C2 masih menunggu konfirmasi Fawwaz. Raditya (FS) telah menyetujui usulan C2 pada 9 Desember 2026 melalui PR #40.
 - Batas maksimum body request 1 MB masih berupa usulan kontrak dan belum diterapkan pada endpoint AI-05.
 - Perbaikan performa keluhan akan dievaluasi menggunakan data baru pada tahapan pengembangan berikutnya, bukan dengan tuning terhadap intent testing set yang telah digunakan.
 - Failover otomatis Gemini ke Ollama telah diimplementasikan
