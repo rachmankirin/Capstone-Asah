@@ -5581,3 +5581,1113 @@ PR #47 tetap berstatus Draft selama remaining
 review findings, contract decisions, dependency
 integration, dan acceptance testing masih
 dalam proses penyelesaian.
+
+
+---
+
+## 25. Follow-up Review — F47-03 Missing RAG Provider
+
+### 25.1. Background
+
+| Field | Description |
+|---|---|
+| Task | AI-06 — Chat Routing |
+| Pull request | #47 |
+| Related finding | F47-03 |
+| Reviewers | Abdur Rachman and Meiza Zafira Angraini |
+| Initial SOP Connector implementation | Meiza Zafira Angraini |
+| Follow-up implementation and testing | Ulya Sara |
+| Implementation baseline | `5d2083c` |
+| Environment | Windows, Python 3.11.9 |
+| Testing framework | pytest 9.2.0 |
+| Baseline automated tests | 631 |
+
+Review terhadap PR #47 mengidentifikasi bahwa SOP
+Connector belum membedakan missing RAG provider
+dengan retrieval information not found.
+
+Pada implementasi sebelumnya, kedua kondisi
+menghasilkan jawaban bahwa informasi SOP belum
+tersedia dalam dokumen toko.
+
+Kondisi tersebut tidak tepat ketika RAG provider
+belum dikonfigurasi karena proses retrieval
+belum dilakukan.
+
+Berdasarkan pembagian tanggung jawab terbaru,
+implementasi lanjutan AI-06 dikerjakan oleh Ulya.
+
+Kontribusi awal Meiza pada Classification Service
+dan SOP Connector tetap dipertahankan.
+
+### 25.2. Implementation Scope
+
+Perbaikan F47-03 mencakup:
+
+- Explicit missing provider fallback response.
+- Separation of missing provider and information not found.
+- Preservation of F47-02 timeout handling.
+- Updated Chat Runtime documentation.
+- Updated existing regression tests.
+- Additional response distinction testing.
+- HTTP integration without RAG provider.
+- Authentication and runtime lifecycle verification.
+
+Tidak dilakukan perubahan terhadap model intent,
+guardrail threshold, backend endpoint, generation
+engine, maupun public API schema.
+
+### 25.3. Baseline Verification
+
+Sebelum implementasi, repository berada pada
+commit `5d2083c`.
+
+| Verification | Result |
+|---|---|
+| Branch | `ai/AI-06-chat-routing` |
+| Baseline commit | `5d2083c` |
+| Working tree | Clean |
+| Local vs origin | 0 ahead, 0 behind |
+| Python version | 3.11.9 |
+| Baseline full regression | 631 PASS |
+
+#### 25.3.1. SOP and Runtime Baseline
+
+Command:
+
+```bash
+python -m pytest tests/test_sop_integration.py tests/test_chat_runtime.py -q
+```
+
+Result:
+
+```text
+47 passed, 1 warning in 2.12s
+```
+
+#### 25.3.2. Combined Baseline
+
+Command:
+
+```bash
+python -m pytest tests/test_sop_integration.py tests/test_chat_service.py tests/test_chat_endpoint.py tests/test_chat_runtime.py tests/test_chat_integration.py -q
+```
+
+Result:
+
+```text
+126 passed, 1 warning in 5.29s
+```
+
+Seluruh existing regression tests pada combined
+test suites berhasil lulus sebelum perubahan.
+
+### 25.4. Source Code Inspection
+
+#### 25.4.1. Existing SOP Connector
+
+Pada baseline `5d2083c`, missing provider
+menggunakan:
+
+```python
+if self._rag_provider is None:
+    return self._unavailable_response()
+```
+
+Retrieval information not found menggunakan:
+
+```python
+if result is None:
+    return self._unavailable_response()
+```
+
+Kedua kondisi menggunakan helper:
+
+```python
+@staticmethod
+def _unavailable_response() -> SopResult:
+
+    return SopResult(
+        answer=SOP_UNAVAILABLE_ANSWER,
+        source="rag",
+        fallback=False,
+    )
+```
+
+Akibatnya, kondisi missing provider tidak dapat
+dibedakan dari kondisi retrieval yang tidak
+menemukan informasi.
+
+#### 25.4.2. Existing Regression Tests
+
+| Existing test | Required follow-up |
+|---|---|
+| `test_sop_without_rag_provider` | Update expected missing provider response |
+| `test_optional_rag_uses_existing_unavailable_response` | Update expected runtime response |
+| `test_sop_information_not_found` | Preserve existing behavior |
+| F47-02 regression tests | Preserve existing behavior |
+
+Dua existing tests secara eksplisit mengharapkan
+response semantics lama.
+
+Kedua tests tersebut diperbarui, bukan dihapus
+tanpa pengganti.
+
+Existing information-not-found test dipertahankan
+sebagai positive control.
+
+### 25.5. Reproduction Testing
+
+Reproduction dilakukan menggunakan simulated
+RAG providers pada baseline `5d2083c`.
+
+Tidak dilakukan koneksi terhadap Gemini, Ollama,
+ChromaDB, backend, atau database aktual.
+
+#### 25.5.1. Reproduction Scenarios
+
+| Scenario | Actual source | Actual fallback | Provider calls |
+|---|---|---|---:|
+| Missing RAG provider | `rag` | False | 0 |
+| Retrieval information not found | `rag` | False | 1 |
+| Successful RAG | `rag` | False | 1 |
+| Valid provider fallback | `fallback` | True | 1 |
+| Terminal provider timeout | `fallback` | True | 1 |
+
+Missing provider menghasilkan:
+
+```text
+Answer: Maaf, informasi SOP yang Anda tanyakan belum tersedia dalam dokumen SOP toko.
+Source: rag
+Fallback: False
+Provider configured: False
+Provider calls: 0
+```
+
+Retrieval information not found menghasilkan:
+
+```text
+Answer: Maaf, informasi SOP yang Anda tanyakan belum tersedia dalam dokumen SOP toko.
+Source: rag
+Fallback: False
+Provider configured: True
+Provider calls: 1
+```
+
+#### 25.5.2. Comparison Evidence
+
+```text
+Identical response: True
+Identical answer: True
+Identical source: True
+Identical fallback flag: True
+```
+
+Seluruh comparison menghasilkan `True`.
+
+Hasil tersebut membuktikan bahwa kondisi provider
+yang belum tersedia menghasilkan respons identik
+dengan kondisi retrieval information not found.
+
+#### 25.5.3. Reproduction Summary
+
+| Verification | Result |
+|---|---|
+| Total reproduction probes | 5 |
+| Expected reproduction outcomes | 5/5 |
+| Missing provider ambiguity | Reproduced |
+| Existing successful RAG behavior | Confirmed |
+| Existing provider fallback behavior | Confirmed |
+| F47-02 terminal timeout handling | Preserved |
+| Production source changes | None |
+| Working tree after reproduction | Clean |
+
+### 25.6. Root Cause Analysis
+
+#### 25.6.1. Shared Response Helper
+
+Root cause berasal dari penggunaan
+`_unavailable_response()` untuk dua kondisi
+yang berbeda secara semantik.
+
+Missing RAG provider merupakan kondisi layanan
+yang belum tersedia.
+
+Information not found merupakan hasil dari
+provider yang telah dipanggil tetapi tidak
+menemukan informasi relevan.
+
+Sistem tidak boleh menyimpulkan bahwa informasi
+tidak tersedia dalam dokumen SOP ketika proses
+retrieval belum dilakukan.
+
+#### 25.6.2. Selected Response Contract
+
+| Condition | HTTP status | Source | Fallback |
+|---|---:|---|---|
+| Missing RAG provider | 200 | `fallback` | True |
+| Retrieval information not found | 200 | `rag` | False |
+| Successful RAG | 200 | `rag` | False |
+| Valid provider fallback | 200 | `fallback` | True |
+| Terminal provider timeout | 200 | `fallback` | True |
+| Unexpected provider error | 500 | — | — |
+| Chat Runtime unavailable | 503 | — | — |
+
+Pendekatan yang dipilih mempertahankan Chat Runtime
+agar tetap dapat melayani routing selain SOP ketika
+RAG provider belum tersedia.
+
+Missing RAG provider hanya memengaruhi jalur
+`tanya_sop` yang memerlukan retrieval dan generation.
+
+Pemilihan HTTP 200 dengan fallback metadata
+merupakan proposed implementation decision,
+bukan persetujuan kontrak baru dari reviewer.
+
+### 25.7. RED Testing
+
+Dua existing tests diperbarui dan satu regression
+test baru ditambahkan sebelum perubahan source
+code produksi.
+
+Existing information-not-found test digunakan
+sebagai positive control.
+
+| Test scenario | Expected RED | Actual RED |
+|---|---|---|
+| Missing RAG provider | FAIL | FAIL |
+| Information not found | PASS | PASS |
+| Three response distinctions | FAIL | FAIL |
+| Missing provider runtime | FAIL | FAIL |
+| **Total** | **3 FAIL, 1 PASS** | **3 FAIL, 1 PASS** |
+
+Command:
+
+```bash
+python -m pytest tests/test_sop_integration.py tests/test_chat_runtime.py -k "f47_03 or test_sop_information_not_found" -v
+```
+
+Result:
+
+```text
+3 failed, 1 passed, 44 deselected, 1 warning in 2.24s
+```
+
+#### 25.7.1. Failure Evidence
+
+Expected answer:
+
+```text
+Maaf, layanan SOP sementara belum tersedia.
+Silakan coba kembali beberapa saat lagi.
+```
+
+Actual answer:
+
+```text
+Maaf, informasi SOP yang Anda tanyakan belum tersedia dalam dokumen SOP toko.
+```
+
+Ketiga expected failures terjadi karena source
+code produksi masih menggunakan response
+semantics lama.
+
+Existing information-not-found test tetap lulus.
+
+#### 25.7.2. RED Change Integrity
+
+| Verification | Result |
+|---|---|
+| Python compilation | PASS |
+| Git whitespace check | PASS |
+| Modified files | 2 |
+| Insertions | 133 |
+| Deletions | 10 |
+| Production code changes | None |
+| RED status | Expected failures reproduced |
+
+### 25.8. Implementation
+
+#### 25.8.1. Missing Provider Response Constant
+
+Konstanta berikut ditambahkan pada:
+
+`ai-service/app/services/sop_service.py`
+
+```python
+SOP_PROVIDER_UNAVAILABLE_ANSWER = (
+    "Maaf, layanan SOP sementara belum tersedia. "
+    "Silakan coba kembali beberapa saat lagi."
+)
+```
+
+Response template tersebut menjelaskan bahwa
+layanan SOP belum tersedia tanpa mengklaim
+ketidaktersediaan informasi dalam dokumen.
+
+#### 25.8.2. Missing Provider Response Helper
+
+```python
+@staticmethod
+def _provider_unavailable_response() -> SopResult:
+    """Return a fallback when no RAG provider is configured."""
+
+    return SopResult(
+        answer=SOP_PROVIDER_UNAVAILABLE_ANSWER,
+        source="fallback",
+        fallback=True,
+    )
+```
+
+#### 25.8.3. Updated Missing Provider Branch
+
+```python
+if self._rag_provider is None:
+    return self._provider_unavailable_response()
+```
+
+Missing provider branch tetap berada setelah
+input validation dan sebelum application-level
+provider deadline.
+
+Tidak dilakukan pemanggilan provider maupun
+generation ketika provider belum dikonfigurasi.
+
+#### 25.8.4. Preservation of Information Not Found
+
+Existing behavior tetap menggunakan:
+
+```python
+if result is None:
+    return self._unavailable_response()
+```
+
+Kondisi tersebut hanya dicapai setelah provider
+dipanggil dan mengembalikan `None`.
+
+#### 25.8.5. Response Helper Responsibilities
+
+| Helper | Responsibility | Source | Fallback |
+|---|---|---|---|
+| `_unavailable_response()` | Information not found | `rag` | False |
+| `_provider_unavailable_response()` | Missing RAG provider | `fallback` | True |
+| `_generation_fallback_response()` | Terminal timeout or deadline exhausted | `fallback` | True |
+
+#### 25.8.6. Updated SOP Answer Flow
+
+```python
+async def answer(
+    self,
+    text: str,
+) -> SopResult:
+    """Resolve a SOP request within the configured generation budget."""
+
+    text = self._validate_text(text)
+
+    if self._rag_provider is None:
+        return self._provider_unavailable_response()
+
+    try:
+        async with asyncio.timeout(
+            SOP_GENERATION_BUDGET_SECONDS
+        ):
+            result = await self._rag_provider.answer(
+                text
+            )
+
+    except TimeoutError:
+        # Handle terminal provider timeouts and budget exhaustion.
+        # Never expose prompts, credentials, or raw exception details.
+        logger.warning(
+            "SOP provider timed out; using static fallback."
+        )
+
+        return self._generation_fallback_response()
+
+    if result is None:
+        return self._unavailable_response()
+
+    return self._validate_result(result)
+```
+
+F47-02 deadline handling, exception handling,
+logging, dan result validation tetap dipertahankan.
+
+#### 25.8.7. Chat Runtime Documentation
+
+Docstring pada `app/services/chat_runtime.py`
+diperbarui untuk menjelaskan bahwa RAG provider
+merupakan optional dependency.
+
+```python
+"""Yield a ready service or None; never bypass an absent guardrail.
+
+The composition root must provide the reviewed guardrail.
+
+The RAG provider is optional. When it is not configured, SOP requests
+return a service-unavailable fallback with source="fallback" and
+fallback=True.
+
+Missing RAG configuration does not disable database routing, complaint
+handling, or out-of-scope handling.
+"""
+```
+
+Perubahan pada file tersebut hanya berupa
+documentation update.
+
+Tidak terdapat perubahan terhadap lifecycle,
+dependency injection, backend configuration,
+maupun guardrail requirement.
+
+### 25.9. Initial GREEN Testing
+
+Command:
+
+```bash
+python -m pytest tests/test_sop_integration.py tests/test_chat_runtime.py -k "f47_03 or test_sop_information_not_found" -v
+```
+
+Result:
+
+```text
+4 passed, 44 deselected, 1 warning in 1.37s
+```
+
+| Scenario | RED | GREEN |
+|---|---|---|
+| Missing RAG provider | FAIL | PASS |
+| Information not found | PASS | PASS |
+| Three response distinctions | FAIL | PASS |
+| Missing provider runtime | FAIL | PASS |
+| **Total** | **3 FAIL, 1 PASS** | **4 PASS** |
+
+#### 25.9.1. SOP and Runtime Regression
+
+```bash
+python -m pytest tests/test_sop_integration.py tests/test_chat_runtime.py -q
+```
+
+Result:
+
+```text
+48 passed, 1 warning in 1.51s
+```
+
+#### 25.9.2. Initial Combined Regression
+
+```bash
+python -m pytest tests/test_sop_integration.py tests/test_chat_service.py tests/test_chat_endpoint.py tests/test_chat_runtime.py tests/test_chat_integration.py -q
+```
+
+Result:
+
+```text
+127 passed, 1 warning in 4.64s
+```
+
+### 25.10. Response Distinction Verification
+
+Regression test:
+
+```text
+test_f47_03_distinguishes_missing_provider_from_other_outcomes
+```
+
+Test memverifikasi tiga kondisi berbeda dalam satu
+asynchronous execution:
+
+| Condition | Expected source | Expected fallback | Result |
+|---|---|---|---|
+| Missing provider | `fallback` | True | PASS |
+| Information not found | `rag` | False | PASS |
+| Terminal provider timeout | `fallback` | True | PASS |
+
+Selain response metadata, test memverifikasi
+bahwa ketiga kondisi menghasilkan response
+templates yang berbeda.
+
+Configured provider dipanggil tepat dua kali,
+masing-masing untuk information not found dan
+terminal provider timeout.
+
+Missing provider tidak membutuhkan invocation
+terhadap RAG provider.
+
+### 25.11. F47-02 Preservation
+
+Command:
+
+```bash
+python -m pytest tests/test_sop_integration.py tests/test_chat_service.py -k "f47_02" -v
+```
+
+Result:
+
+```text
+16 passed, 58 deselected, 1 warning in 1.32s
+```
+
+| Existing F47-02 behavior | Result |
+|---|---|
+| Terminal provider timeout | PASS |
+| Overall provider deadline | PASS |
+| Unexpected RuntimeError propagation | PASS |
+| Unexpected TypeError propagation | PASS |
+| Unexpected ValueError propagation | PASS |
+| Provider cancellation | PASS |
+| External task cancellation | PASS |
+| Logging privacy | PASS |
+| HTTP integration scenarios | 8/8 PASS |
+
+Tidak terdapat regression failure terhadap
+generation failure handling F47-02.
+
+Generation budget tetap 20 detik sesuai
+existing C1 contract.
+
+### 25.12. HTTP and Runtime Integration Testing
+
+Lima HTTP integration tests baru ditambahkan
+pada `tests/test_chat_runtime.py`.
+
+Parameterized test:
+
+```text
+test_f47_03_http_without_rag_provider
+```
+
+#### 25.12.1. Integration Environment
+
+| Component | Testing method |
+|---|---|
+| FastAPI application | Actual application |
+| Application lifespan | Actual implementation |
+| Chat Router | Actual implementation |
+| Chat Runtime | Actual implementation |
+| Chat Service | Actual implementation |
+| Classification Service | Actual implementation |
+| SOP Connector | Actual implementation |
+| Intent classifier | Mock |
+| Guardrail | Mock |
+| RAG provider | Not injected |
+| Backend | `httpx.MockTransport` |
+| HTTP client | FastAPI TestClient |
+| Incoming authentication | Actual dependency with dummy service token |
+| Internal authentication | Dummy Bearer token assertion |
+
+Pengujian menggunakan existing `deps` fixture.
+
+Berbeda dengan isolated HTTP integration
+F47-02, incoming authentication tidak di-bypass
+pada pengujian ini.
+
+RAG provider dibuat tidak tersedia melalui:
+
+```python
+monkeypatch.setattr(
+    main.app.state,
+    "chat_rag_provider",
+    None,
+    raising=False,
+)
+```
+
+#### 25.12.2. HTTP Test Scenarios
+
+| Scenario | HTTP status | Source | Fallback | Result |
+|---|---:|---|---|---|
+| SOP provider unavailable | 200 | `fallback` | True | PASS |
+| Stock routing preserved | 200 | `database` | False | PASS |
+| Sales routing preserved | 200 | `database` | False | PASS |
+| Complaint routing preserved | 200 | `keluhan` | False | PASS |
+| Out-of-scope preserved | 200 | `out_of_scope` | False | PASS |
+
+Seluruh jalur yang diuji tetap menghasilkan
+respons sesuai kontrak ketika RAG provider
+belum dikonfigurasi.
+
+#### 25.12.3. Response Schema Verification
+
+Seluruh authorized HTTP requests menghasilkan
+lima response fields:
+
+```python
+assert set(body) == {
+    "intent",
+    "confidence",
+    "answer",
+    "source",
+    "fallback",
+}
+```
+
+Simulated raw confidence:
+
+```text
+0.980123
+```
+
+Expected response confidence:
+
+```text
+0.9801
+```
+
+Confidence semantics tetap dipertahankan.
+
+Tidak terdapat perubahan OOS confidence
+policy pada F47-03.
+
+#### 25.12.4. Missing Provider Response Example
+
+```json
+{
+  "intent": "tanya_sop",
+  "confidence": 0.9801,
+  "answer": "Maaf, layanan SOP sementara belum tersedia. Silakan coba kembali beberapa saat lagi.",
+  "source": "fallback",
+  "fallback": true
+}
+```
+
+HTTP status: 200.
+
+Confidence pada contoh tersebut merupakan
+synthetic test data, bukan actual E13
+prediction confidence.
+
+#### 25.12.5. Backend Request Verification
+
+| Scenario | Stock-summary calls | Sales-summary calls | RAG calls |
+|---|---:|---:|---:|
+| SOP provider unavailable | 1 | 0 | 0 |
+| Stock routing | 1 | 0 | 0 |
+| Sales routing | 1 | 1 | 0 |
+| Complaint routing | 1 | 0 | 0 |
+| Out-of-scope | 1 | 0 | 0 |
+
+Stock-summary request tetap dilakukan untuk
+menyediakan product catalog pada dynamic
+guardrail context.
+
+Tidak terdapat generation invocation pada
+seluruh missing-provider scenarios.
+
+Setiap authorized request memanggil classifier
+dan guardrail tepat satu kali.
+
+#### 25.12.6. Authentication Verification
+
+Setiap skenario juga menjalankan HTTP request
+tanpa authorization header.
+
+Expected HTTP status:
+
+```text
+401 Unauthorized
+```
+
+Pengujian memastikan unauthorized request
+tidak menyebabkan tambahan classifier,
+guardrail, backend, maupun RAG provider calls.
+
+| Authentication verification | Result |
+|---|---|
+| Authorized requests | 5/5 HTTP 200 |
+| Unauthorized requests | 5/5 HTTP 401 |
+| Additional classifier invocation | None |
+| Additional guardrail invocation | None |
+| Additional backend request | None |
+| RAG provider invocation | None |
+
+Missing RAG provider tidak menyebabkan bypass
+terhadap authentication enforcement.
+
+#### 25.12.7. Runtime Lifecycle Verification
+
+Pengujian memverifikasi:
+
+- Chat Service tersedia selama application lifespan.
+- Backend client dibuat tepat satu kali.
+- Backend client belum ditutup selama runtime.
+- Backend client ditutup setelah runtime selesai.
+- `chat_service` dihapus dari application state.
+- `intent_service` dihapus dari application state.
+- Intent Service initialization dipanggil satu kali.
+
+| Lifecycle verification | Result |
+|---|---|
+| Chat Runtime initialization | PASS |
+| Backend client lifecycle | PASS |
+| Application state cleanup | PASS |
+| Intent Service initialization | PASS |
+
+#### 25.12.8. HTTP Integration Result
+
+Command:
+
+```bash
+python -m pytest tests/test_chat_runtime.py -k "test_f47_03_http_without_rag_provider" -v
+```
+
+Result:
+
+```text
+5 passed, 17 deselected, 1 warning in 1.25s
+```
+
+### 25.13. Complete F47-03 Regression
+
+| Test group | Count | Result |
+|---|---:|---|
+| Updated missing provider test | 1 | PASS |
+| Updated runtime test | 1 | PASS |
+| New response distinction test | 1 | PASS |
+| Existing information-not-found control | 1 | PASS |
+| New HTTP integration tests | 5 | PASS |
+| **Total selected tests** | **9** | **PASS** |
+
+Command:
+
+```bash
+python -m pytest tests/test_sop_integration.py tests/test_chat_runtime.py -k "f47_03 or test_sop_information_not_found" -v
+```
+
+Result:
+
+```text
+9 passed, 44 deselected, 1 warning in 1.33s
+```
+
+Total automated test suite bertambah enam
+test cases.
+
+Dua existing tests diperbarui dan satu
+existing positive control dipertahankan.
+
+### 25.14. Final Combined Regression
+
+#### 25.14.1. Final SOP and Runtime Regression
+
+Command:
+
+```bash
+python -m pytest tests/test_sop_integration.py tests/test_chat_runtime.py -q
+```
+
+Result:
+
+```text
+53 passed, 1 warning in 1.71s
+```
+
+#### 25.14.2. Combined Regression
+
+Command:
+
+```bash
+python -m pytest tests/test_sop_integration.py tests/test_chat_service.py tests/test_chat_endpoint.py tests/test_chat_runtime.py tests/test_chat_integration.py -q
+```
+
+| Test suite | Baseline | Added | Final |
+|---|---:|---:|---:|
+| SOP Integration | 30 | 1 | 31 |
+| Chat Service | 43 | 0 | 43 |
+| Chat Endpoint | 27 | 0 | 27 |
+| Chat Runtime | 17 | 5 | 22 |
+| Chat Integration | 9 | 0 | 9 |
+| **Total** | **126** | **6** | **132** |
+
+Result:
+
+```text
+132 passed, 1 warning in 4.63s
+```
+
+Tidak terdapat regression failure pada combined
+test suites.
+
+### 25.15. Full AI Service Regression
+
+Command:
+
+```bash
+python -m pytest -q
+```
+
+Result:
+
+```text
+637 passed, 1 warning in 14.55s
+```
+
+#### 25.15.1. Automated Test Suite Progression
+
+| Implementation stage | Automated tests |
+|---|---:|
+| Initial AI-06 baseline | 495 |
+| F47-01 — Partial Product Matching | 513 |
+| F47-04 — Stock Snapshot Isolation | 538 |
+| Additional Stock Matching | 556 |
+| IR47-12/13 — Sales Date Resolution | 581 |
+| IR47-14 — Sales Scope Validation | 615 |
+| F47-02 — Generation Failure Handling | 631 |
+| F47-03 — Missing RAG Provider | 637 |
+
+| Verification | Result |
+|---|---|
+| Initial review baseline | 495 |
+| Tests before F47-03 | 631 |
+| Additional F47-03 tests | 6 |
+| Total review follow-up tests | 142 |
+| Final automated tests | 637 |
+| Passed | 637 |
+| Failed | 0 |
+| Warnings | 1 |
+| Execution duration | 14.55 seconds |
+| Full regression status | PASS |
+
+#### 25.15.2. Existing Dependency Warning
+
+Warning berasal dari existing OpenTelemetry
+deprecation warning pada dependency FastAPI.
+
+Tidak dilakukan perubahan dependency pada
+implementasi F47-03.
+
+Durasi 14.55 detik merupakan waktu eksekusi
+seluruh automated test suite, bukan latency
+request chatbot aktual.
+
+### 25.16. OpenAPI Consistency Verification
+
+Command:
+
+```bash
+python -c "import json; from pathlib import Path; from app.main import app; saved=json.loads(Path('../docs/openapi-ai-service.json').read_text(encoding='utf-8')); assert saved == app.openapi(); print('OpenAPI consistency: PASS')"
+```
+
+Result:
+
+```text
+OpenAPI consistency: PASS
+```
+
+Tidak terdapat perubahan public API schema.
+
+Response metadata F47-03 menggunakan nilai
+yang telah didukung oleh existing ChatResponse
+contract.
+
+Perubahan response semantics tetap memerlukan
+independent review.
+
+### 25.17. E13 Model Integrity
+
+Model artifact:
+
+```text
+ai-service/models/intent_e13.joblib
+```
+
+Command:
+
+```powershell
+Get-FileHash models/intent_e13.joblib -Algorithm SHA256
+```
+
+Expected SHA-256:
+
+```text
+7D172D7ACD1A9554B717CB5D9B381BD1E54B3C0D4E3ED554B095B8EB2E27B5DF
+```
+
+Actual SHA-256:
+
+```text
+7D172D7ACD1A9554B717CB5D9B381BD1E54B3C0D4E3ED554B095B8EB2E27B5DF
+```
+
+| Verification | Result |
+|---|---|
+| E13 artifact integrity | MATCH |
+| Model artifact modification | None |
+| Classifier retraining | Not performed |
+| Guardrail threshold tuning | Not performed |
+| Dataset modification | None in working diff |
+
+### 25.18. Change Integrity
+
+#### 25.18.1. Source Code and Test Changes
+
+Perubahan sebelum penambahan dokumentasi
+dan final newline correction:
+
+| File | Insertions | Deletions |
+|---|---:|---:|
+| `app/services/chat_runtime.py` | 8 | 2 |
+| `app/services/sop_service.py` | 16 | 1 |
+| `tests/test_chat_runtime.py` | 244 | 6 |
+| `tests/test_sop_integration.py` | 94 | 4 |
+| **Total** | **362** | **13** |
+
+#### 25.18.2. Change Scope Verification
+
+| Component | Status |
+|---|---|
+| SOP Connector | Modified |
+| Chat Runtime documentation | Updated |
+| Chat Runtime logic | Unchanged |
+| SOP Integration Tests | Updated |
+| Chat Runtime Tests | Updated |
+| Chat Service orchestration | Unchanged |
+| Chat Router | Unchanged |
+| Classification Service | Unchanged |
+| Stock Service | Unchanged |
+| Sales Service | Unchanged |
+| E13 model artifact | Unchanged |
+| Public API schema | Unchanged |
+| AI-08 generation providers | Unchanged |
+| AI-09 guardrail configuration | Unchanged |
+| Backend and frontend | Unchanged |
+| Dependencies | Unchanged |
+
+Perubahan logika produksi terbatas pada
+missing provider branch di SOP Connector.
+
+#### 25.18.3. Documentation Consistency
+
+Historical evidence pada QA Report Section 24
+dipertahankan karena mendokumentasikan kondisi
+sebelum implementasi F47-03.
+
+Section 25 mendokumentasikan perubahan response
+semantics setelah F47-03.
+
+Hasil pengujian sebelumnya tidak ditulis ulang
+seolah-olah telah menggunakan perilaku baru.
+
+### 25.19. Scope and Limitations
+
+#### 25.19.1. Simulated Dependencies
+
+Pengujian menggunakan actual application dan
+routing components dengan simulated classifier,
+guardrail, serta backend.
+
+Hasil HTTP integration bukan pengujian actual
+E13 classification accuracy maupun AI-09
+guardrail acceptance.
+
+Out-of-scope scenario menggunakan controlled
+guardrail rejection, bukan held-out OOS dataset.
+
+#### 25.19.2. Missing Provider Boundary
+
+Implementasi F47-03 menangani kondisi dependency
+RAG provider yang tidak dikonfigurasi.
+
+Implementasi tidak mendeteksi seluruh kemungkinan
+kegagalan startup maupun operational failures
+dari provider yang sudah dikonfigurasi.
+
+Terminal timeout handling tetap mengikuti
+implementasi F47-02.
+
+#### 25.19.3. Remaining Limitations
+
+| Limitation | Status |
+|---|---|
+| Actual RAG provider integration | Pending |
+| Actual Gemini-Ollama integration | Pending |
+| Actual guardrail acceptance | Pending |
+| Live backend acceptance | Pending |
+| Production latency measurement | Pending |
+| End-to-end deadline verification | Pending |
+| Proposed missing provider response approval | Pending |
+| Independent re-review | Pending |
+| Final PR approval | Pending |
+
+HTTP 200 dengan fallback metadata dipilih untuk
+mempertahankan availability jalur chatbot lainnya.
+
+Keputusan tersebut masih perlu dikonfirmasi
+melalui independent review dan koordinasi
+kontrak integrasi.
+
+### 25.20. Resolution Summary
+
+| Item | Implementation status |
+|---|---|
+| Baseline verification | Completed |
+| Source code inspection | Completed |
+| Reproduction testing | 5/5 expected outcomes |
+| Initial RED testing | 3 failed, 1 passed (expected) |
+| Missing provider response template | Implemented |
+| Missing provider response helper | Implemented |
+| Runtime documentation | Updated |
+| Initial GREEN testing | 4/4 PASS |
+| F47-02 preservation | 16/16 PASS |
+| Response distinction verification | PASS |
+| HTTP integration | 5/5 PASS |
+| Authentication enforcement | PASS |
+| Runtime lifecycle verification | PASS |
+| Complete F47-03 regression | 9/9 PASS |
+| Final SOP and Runtime regression | 53/53 PASS |
+| Final combined regression | 132/132 PASS |
+| Full AI Service regression | 637/637 PASS |
+| OpenAPI consistency | PASS |
+| E13 artifact integrity | MATCH |
+| Independent re-review | Pending |
+
+Conclusion:
+
+Tindak lanjut F47-03 telah diimplementasikan
+untuk membedakan missing RAG provider dengan
+retrieval information not found.
+
+Missing provider menghasilkan static
+service-unavailable fallback dengan HTTP 200,
+`source="fallback"`, dan `fallback=True`
+pada skenario yang diuji.
+
+Information-not-found response tetap
+menggunakan `source="rag"` dan `fallback=False`
+setelah provider dikonfigurasi dan mengembalikan
+`None`.
+
+Generation failure handling, terminal timeout,
+application-level deadline, dan cancellation
+behavior dari F47-02 tetap dipertahankan.
+
+Lima HTTP integration scenarios membuktikan
+bahwa missing RAG provider tidak menonaktifkan
+jalur stock, sales, complaint, maupun
+out-of-scope pada simulated environment.
+
+Authentication enforcement dan runtime resource
+cleanup tetap berfungsi.
+
+Sebanyak enam automated regression tests baru
+ditambahkan dan dua existing tests diperbarui.
+
+Hasil pengujian menunjukkan 132/132 PASS pada
+combined regression dan 637/637 PASS pada
+full AI Service regression.
+
+OpenAPI consistency tetap terverifikasi dan
+model E13 tetap identik berdasarkan SHA-256.
+
+F47-03 dinyatakan addressed pada cakupan
+missing provider handling dan simulated
+HTTP integration.
+
+Implementasi siap diajukan untuk independent
+re-review setelah final documentation dan
+commit selesai.
+
+PR #47 tetap berstatus Draft selama remaining
+contract decisions, dependency integration,
+acceptance testing, dan final approval masih
+dalam proses penyelesaian.

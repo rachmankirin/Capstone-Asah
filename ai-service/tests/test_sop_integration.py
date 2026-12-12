@@ -39,15 +39,24 @@ def rag_provider():
     return provider
 
 
-def test_sop_without_rag_provider():
+def test_f47_03_sop_without_rag_provider():
+    """Return a service-unavailable fallback when no provider is configured."""
 
     service = SopService()
 
     result = run_answer(service)
 
-    assert result.answer == SOP_UNAVAILABLE_ANSWER
-    assert result.source == "rag"
-    assert result.fallback is False
+    assert isinstance(result, SopResult)
+
+    assert result.answer == (
+        "Maaf, layanan SOP sementara belum tersedia. "
+        "Silakan coba kembali beberapa saat lagi."
+    )
+
+    assert result.source == "fallback"
+    assert result.fallback is True
+
+    assert result.answer != SOP_UNAVAILABLE_ANSWER
 
 
 def test_sop_information_not_found(
@@ -495,3 +504,84 @@ def test_f47_02_timeout_logging_hides_private_details(
     rag_provider.answer.assert_awaited_once_with(
         private_question
     )
+
+# ============================================================
+# AI-06 — F47-03: Missing RAG Provider
+# ============================================================
+
+
+def test_f47_03_distinguishes_missing_provider_from_other_outcomes(
+    rag_provider,
+):
+    """Distinguish absent providers, missing information, and timeouts."""
+
+    async def run():
+
+        missing_provider_service = SopService()
+
+        missing_provider = await missing_provider_service.answer(
+            QUESTION
+        )
+
+        rag_provider.answer.return_value = None
+
+        configured_service = SopService(
+            rag_provider
+        )
+
+        information_not_found = await configured_service.answer(
+            QUESTION
+        )
+
+        rag_provider.answer.side_effect = TimeoutError(
+            "Simulated terminal timeout"
+        )
+
+        terminal_timeout = await configured_service.answer(
+            QUESTION
+        )
+
+        # Missing provider must have its own fallback response.
+        assert missing_provider.answer == (
+            "Maaf, layanan SOP sementara belum tersedia. "
+            "Silakan coba kembali beberapa saat lagi."
+        )
+
+        assert missing_provider.source == "fallback"
+        assert missing_provider.fallback is True
+
+        # Retrieval completed but found no relevant information.
+        assert (
+            information_not_found.answer
+            == SOP_UNAVAILABLE_ANSWER
+        )
+
+        assert information_not_found.source == "rag"
+        assert information_not_found.fallback is False
+
+        # Preserve the terminal timeout response from F47-02.
+        assert (
+            terminal_timeout.answer
+            == F47_02_FALLBACK_ANSWER
+        )
+
+        assert terminal_timeout.source == "fallback"
+        assert terminal_timeout.fallback is True
+
+        # All three outcomes must be distinguishable.
+        assert len(
+            {
+                missing_provider.answer,
+                information_not_found.answer,
+                terminal_timeout.answer,
+            }
+        ) == 3
+
+        assert rag_provider.answer.await_count == 2
+
+        assert all(
+            call.args == (QUESTION,)
+            for call in rag_provider.answer.await_args_list
+        )
+
+    asyncio.run(run())

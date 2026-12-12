@@ -2695,6 +2695,126 @@ terpisah melalui F47-03.
 Detailed implementation and QA evidence:
 [AI-06 QA Report](../docs/testing/AI-06/README.md#24-follow-up-review--f47-02-generation-failure-handling).
 
+### AI-06 Review Follow-up — F47-03 Missing RAG Provider
+
+Perbaikan ini merupakan tindak lanjut terhadap temuan
+review Maman dan independent review Meiza pada PR #47
+mengenai missing RAG provider handling.
+
+Implementasi lanjutan F47-03 dikerjakan oleh Ulya
+dengan mempertahankan kontribusi awal Meiza pada
+Classification Service dan SOP Connector.
+
+Pada implementasi sebelumnya, kondisi RAG provider
+yang belum dikonfigurasi dan kondisi retrieval yang
+tidak menemukan informasi menghasilkan respons
+yang identik.
+
+Keduanya menggunakan `source="rag"` dan
+`fallback=False`, meskipun pada kondisi missing
+provider proses retrieval belum dilakukan.
+
+Perbaikan dilakukan dengan menambahkan:
+
+- `SOP_PROVIDER_UNAVAILABLE_ANSWER`.
+- `_provider_unavailable_response()`.
+- Explicit missing provider fallback handling.
+- Updated Chat Runtime contract documentation.
+- Regression tests untuk membedakan missing provider,
+  information not found, dan terminal timeout.
+- HTTP integration tests untuk seluruh routing
+  outcomes tanpa RAG provider.
+
+Apabila RAG provider belum dikonfigurasi, sistem
+menghasilkan respons:
+
+> Maaf, layanan SOP sementara belum tersedia.
+> Silakan coba kembali beberapa saat lagi.
+
+Metadata respons:
+
+- `intent="tanya_sop"`.
+- `source="fallback"`.
+- `fallback=True`.
+- HTTP 200.
+
+Perubahan ini tidak menonaktifkan seluruh Chat Runtime
+selama konfigurasi backend, classifier, dan guardrail
+yang diperlukan tetap tersedia.
+
+| Condition | HTTP status | Source | Fallback |
+|---|---:|---|---|
+| Missing RAG provider | 200 | `fallback` | True |
+| Retrieval information not found | 200 | `rag` | False |
+| Successful RAG | 200 | `rag` | False |
+| Valid provider fallback | 200 | `fallback` | True |
+| Terminal provider timeout | 200 | `fallback` | True |
+| Unexpected provider error | 500 | — | — |
+
+Information-not-found response tetap dipertahankan
+ketika RAG provider telah dipanggil dan mengembalikan
+`None`.
+
+Terminal timeout handling dan application-level
+deadline 20 detik dari F47-02 tidak diubah.
+
+HTTP integration testing menggunakan actual FastAPI
+application lifespan, Chat Router, Chat Runtime,
+Chat Service, Classification Service, dan SOP Connector,
+dengan simulated classifier, guardrail, dan backend.
+
+RAG provider secara eksplisit tidak dikonfigurasi
+pada lima HTTP integration scenarios.
+
+| HTTP integration scenario | Result |
+|---|---|
+| SOP provider unavailable | PASS |
+| Stock routing preserved | PASS |
+| Sales routing preserved | PASS |
+| Complaint routing preserved | PASS |
+| Out-of-scope routing preserved | PASS |
+| Authentication enforcement | PASS |
+| Backend request verification | PASS |
+| Resource lifecycle and cleanup | PASS |
+
+Missing RAG provider tidak menyebabkan bypass
+terhadap incoming authentication maupun guardrail.
+
+| Verification | Result |
+|---|---|
+| Reproduction probes | 5/5 expected outcomes |
+| Initial RED testing | 3 failed, 1 passed (expected) |
+| Initial GREEN testing | 4/4 PASS |
+| F47-02 preservation | 16/16 PASS |
+| HTTP integration | 5/5 PASS |
+| Complete F47-03 regression | 9/9 PASS |
+| Final SOP and Runtime regression | 53/53 PASS |
+| Final combined regression | 132/132 PASS |
+| Full AI Service regression | 637/637 PASS |
+| OpenAPI consistency | PASS |
+| E13 artifact SHA-256 | MATCH |
+| Git whitespace check | PASS |
+| Independent re-review | Pending |
+
+Sebanyak enam automated regression tests baru
+ditambahkan dan dua existing tests diperbarui
+untuk mengikuti response semantics F47-03.
+
+Tidak terdapat perubahan model E13, dataset,
+public API schema, backend contract, maupun
+mekanisme generation failover AI-08.
+
+Pemilihan HTTP 200 dengan fallback metadata untuk
+missing provider merupakan proposed implementation
+decision yang masih memerlukan independent review.
+
+Actual RAG provider integration, actual guardrail
+acceptance, production latency verification, dan
+final PR approval tetap diperlukan.
+
+Detailed implementation and QA evidence:
+[AI-06 QA Report](../docs/testing/AI-06/README.md#25-follow-up-review--f47-03-missing-rag-provider).
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.

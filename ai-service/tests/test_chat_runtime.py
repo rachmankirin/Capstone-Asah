@@ -105,14 +105,47 @@ def test_client_closed_on_exception(deps):
     asyncio.run(run())
 
 
-def test_optional_rag_uses_existing_unavailable_response(deps):
-    deps.model.predict.return_value = ("tanya_sop", 0.9)
+def test_f47_03_optional_rag_uses_provider_unavailable_fallback(
+    deps,
+):
+    """Keep chat runtime available while reporting an absent SOP provider."""
+
+    deps.model.predict.return_value = (
+        "tanya_sop",
+        0.9,
+    )
 
     async def run():
-        async with runtime.chat_runtime(deps.model, guardrail=deps.guardrail) as service:
-            response = await service.answer(ChatRequest(text="cara bersihkan alat", user_role="owner"))
-            assert response.answer == SOP_UNAVAILABLE_ANSWER
-            assert response.source == "rag" and response.fallback is False
+
+        async with runtime.chat_runtime(
+            deps.model,
+            guardrail=deps.guardrail,
+        ) as service:
+
+            assert service is not None
+
+            response = await service.answer(
+                ChatRequest(
+                    text="cara bersihkan alat",
+                    user_role="owner",
+                )
+            )
+
+            assert response.intent == "tanya_sop"
+            assert response.confidence == 0.9
+
+            assert response.answer == (
+                "Maaf, layanan SOP sementara belum tersedia. "
+                "Silakan coba kembali beberapa saat lagi."
+            )
+
+            assert response.source == "fallback"
+            assert response.fallback is True
+
+            assert (
+                response.answer
+                != SOP_UNAVAILABLE_ANSWER
+            )
 
     asyncio.run(run())
 
@@ -167,4 +200,209 @@ def test_main_with_injected_dependencies(deps, monkeypatch, intent, text, accept
     assert deps.clients[0].is_closed
     assert not hasattr(main.app.state, "chat_service")
     assert not hasattr(main.app.state, "intent_service")
+    main.IntentService.assert_called_once()
+
+# ============================================================
+# AI-06 — F47-03: Missing RAG Provider HTTP Integration
+# ============================================================
+
+
+@pytest.mark.parametrize(
+    "intent, text, accepted, source, fallback, answer",
+    [
+        (
+            "tanya_sop",
+            "cara bersihkan alat",
+            True,
+            "fallback",
+            True,
+            (
+                "Maaf, layanan SOP sementara belum tersedia. "
+                "Silakan coba kembali beberapa saat lagi."
+            ),
+        ),
+        (
+            "cek_stok_potongan",
+            "stok paha atas di freezer",
+            True,
+            "database",
+            False,
+            "12 potong",
+        ),
+        (
+            "cek_omzet",
+            "omzet 2024-11-25",
+            True,
+            "database",
+            False,
+            "Rp1.250.000",
+        ),
+        (
+            "keluhan",
+            "stok selisih",
+            True,
+            "keluhan",
+            False,
+            "keluhan Anda",
+        ),
+        (
+            "keluhan",
+            "topik di luar toko",
+            False,
+            "out_of_scope",
+            False,
+            "luar cakupan",
+        ),
+    ],
+    ids=[
+        "sop_provider_unavailable",
+        "stock_routing_preserved",
+        "sales_routing_preserved",
+        "complaint_routing_preserved",
+        "out_of_scope_preserved",
+    ],
+)
+def test_f47_03_http_without_rag_provider(
+    deps,
+    monkeypatch,
+    intent,
+    text,
+    accepted,
+    source,
+    fallback,
+    answer,
+):
+    """Keep all chat routes available without an injected RAG provider."""
+
+    deps.model.predict.return_value = (
+        intent,
+        0.980123,
+    )
+
+    deps.guardrail.evaluate.return_value = SimpleNamespace(
+        accepted=accepted,
+        reason="test_only",
+    )
+
+    monkeypatch.setattr(
+        main.app.state,
+        "chat_guardrail",
+        deps.guardrail,
+        raising=False,
+    )
+
+    monkeypatch.setattr(
+        main.app.state,
+        "chat_rag_provider",
+        None,
+        raising=False,
+    )
+
+    with TestClient(main.app) as client:
+
+        assert len(deps.clients) == 1
+        assert not deps.clients[0].is_closed
+        assert not deps.calls
+
+        assert main.app.state.chat_service is not None
+
+        response = client.post(
+            "/chat",
+            json={
+                "text": text,
+                "user_role": "owner",
+            },
+            headers=HEADERS,
+        )
+
+        assert response.status_code == 200, response.text
+
+        body = response.json()
+
+        assert set(body) == {
+            "intent",
+            "confidence",
+            "answer",
+            "source",
+            "fallback",
+        }
+
+        expected_intent = (
+            intent if accepted else "out_of_scope"
+        )
+
+        assert body["intent"] == expected_intent
+        assert body["confidence"] == 0.9801
+        assert body["source"] == source
+        assert body["fallback"] is fallback
+
+        if intent == "tanya_sop" and accepted:
+            assert body["answer"] == answer
+            assert body["answer"] != SOP_UNAVAILABLE_ANSWER
+        else:
+            assert answer in body["answer"]
+
+        expected_paths = [
+            "/api/v1/internal/stock-summary"
+        ]
+
+        if intent == "cek_omzet" and accepted:
+            expected_paths.append(
+                "/api/v1/internal/sales-summary"
+            )
+
+        assert [
+            request.url.path
+            for request in deps.calls
+        ] == expected_paths
+
+        deps.model.predict.assert_called_once_with(
+            text
+        )
+
+        deps.guardrail.evaluate.assert_called_once_with(
+            text=text,
+            predicted_intent=intent,
+            confidence=0.980123,
+            product_names=["paha atas"],
+        )
+
+        # The fixture's provider is deliberately not injected.
+        deps.provider.answer.assert_not_awaited()
+
+        # Missing RAG must not bypass authentication.
+        unauthorized = client.post(
+            "/chat",
+            json={
+                "text": text,
+                "user_role": "owner",
+            },
+        )
+
+        assert unauthorized.status_code == 401
+
+        assert deps.model.predict.call_count == 1
+        assert deps.guardrail.evaluate.call_count == 1
+
+        assert [
+            request.url.path
+            for request in deps.calls
+        ] == expected_paths
+
+        deps.provider.answer.assert_not_awaited()
+
+    # Verify runtime resource cleanup.
+    assert len(deps.clients) == 1
+    assert deps.clients[0].is_closed
+
+    assert not hasattr(
+        main.app.state,
+        "chat_service",
+    )
+
+    assert not hasattr(
+        main.app.state,
+        "intent_service",
+    )
+
     main.IntentService.assert_called_once()
