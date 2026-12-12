@@ -894,3 +894,363 @@ F47-01 implementation and local regression verification are complete.
 The finding remains subject to independent re-review and actual chatbot integration testing.
 
 PR #47 remains Draft while the remaining review findings and integration dependencies are being addressed.
+
+## 20. Follow-up Independent Review — F47-04
+
+### 20.1. Review Finding
+
+- Related PR: #47.
+- Original reviewed commit: `1404ea3`.
+- Implementation baseline: `79fb9fe`.
+- Finding: F47-04 — Stock Snapshot Validation.
+- Reviewer: Abdur Rachman (Ketua/DS).
+- Implementation and testing: Ulya Sara (AI).
+- Testing date: 12 December 2026.
+
+Stock Service sebelumnya menolak seluruh stock snapshot apabila terdapat satu baris saldo dengan lokasi yang tidak sesuai kategori produk.
+
+Kondisi tersebut menyebabkan data produk lain yang sebenarnya valid tidak dapat digunakan. Katalog produk juga tidak dapat diteruskan ke guardrail karena stock snapshot gagal divalidasi.
+
+### 20.2. Root Cause Analysis
+
+Pemeriksaan dilakukan terhadap:
+
+- `ai-service/app/services/stock_service.py`
+- `ai-service/app/services/chat_service.py`
+- `ai-service/app/services/product_context_service.py`
+- `ai-service/app/services/classification_service.py`
+- `backend/src/services/internal.service.ts`
+- `backend/src/services/products.service.ts`
+- `backend/src/routes/products.ts`
+- `backend/src/routes/internal.ts`
+- `backend/tests/internal.service.test.ts`
+
+Pada backend, `updateProduct()` mendukung perubahan kategori produk melalui update pada tabel products.
+
+Fungsi `buildStockSummaryItems()` menggunakan kategori produk saat ini dan lokasi saldo dari data stok backend.
+
+Pada implementasi service backend yang diperiksa, belum terdapat pemeriksaan khusus terhadap ketidaksesuaian kategori baru dengan lokasi saldo lama.
+
+Perlindungan tambahan pada database dan kebijakan perubahan kategori produk masih memerlukan konfirmasi Full Stack.
+
+### 20.3. Coordination with Full Stack
+
+Koordinasi awal dilakukan dengan Fawwaz mengenai penanganan defensif terhadap ketidaksesuaian kategori dan lokasi stok.
+
+Penanganan dilakukan pada AI Service dengan tetap mempertahankan fungsi CRUD frontend dan kontrak API backend.
+
+Produk yang mengalami ketidaksesuaian data tidak diberikan angka stok yang tidak dapat dipastikan.
+
+Keputusan mengenai pencegahan perubahan kategori produk atau penanganan saldo lama pada backend masih menunggu konfirmasi Full Stack.
+
+### 20.4. Implementation
+
+Files updated:
+
+- `ai-service/app/services/stock_service.py`
+- `ai-service/tests/test_stock_service.py`
+- `ai-service/tests/test_chat_service.py`
+
+Implementation changes:
+
+- Menambahkan `_allowed_locations()` sebagai aturan lokasi berdasarkan kategori.
+- Memisahkan validasi struktur data menggunakan `_StockRow`.
+- Mempertahankan validasi kategori dan lokasi pada `StockItem`.
+- Menambahkan `UnavailableStockProduct` untuk metadata produk yang diisolasi.
+- Menambahkan `unavailable_products` pada struktur internal `StockSnapshot`.
+- Mengisolasi seluruh saldo produk berdasarkan `product_id`.
+- Mempertahankan katalog produk untuk classification dan guardrail.
+- Mempertahankan exact matching, existing aliases, dan partial matching F47-01.
+- Menambahkan pemeriksaan konsistensi identitas produk.
+- Menampilkan pesan data stok belum tersedia untuk produk terisolasi.
+- Menambahkan warning logging tanpa mencatat angka saldo.
+- Memastikan isolasi hanya berlaku pada snapshot yang sedang diproses.
+
+Tidak ada perubahan pada shared Product Context matcher, Classification Service, Chat Service orchestration, model E13, maupun konfigurasi guardrail AI-09.
+
+### 20.5. Validation Policy
+
+| Data Condition | Handling |
+| --- | --- |
+| Valid stock row | Normal processing |
+| Known location incompatible with product category | Product-level isolation |
+| Another balance belonging to an isolated product | Withheld |
+| Unaffected valid product | Normal stock answer |
+| Negative quantity | Reject snapshot |
+| Null quantity for tracked product | Reject snapshot |
+| Invalid quantity type | Reject snapshot |
+| Unknown location enum | Reject snapshot |
+| Duplicate stock row | Reject snapshot |
+| Inconsistent identity for the same product ID | Reject snapshot |
+| Invalid minimum stock status | Reject snapshot |
+| Invalid package quantity | Reject snapshot |
+| Invalid backend envelope | Reject snapshot |
+
+Seluruh raw stock rows tetap melalui validasi struktur sebelum isolasi produk dilakukan.
+
+Isolasi tidak digunakan untuk menyembunyikan kesalahan struktur, tipe data, duplikasi, atau ketidakkonsistenan identitas.
+
+### 20.6. Expected Answer Behavior
+
+| Scenario | Expected Behavior |
+| --- | --- |
+| Query unaffected product | Menampilkan saldo valid dari backend |
+| Query isolated product | Menyatakan data stok belum tersedia |
+| Query partial product name | Tetap mengenali produk yang diisolasi |
+| Query all stock | Menampilkan data valid disertai keterangan data tidak lengkap |
+| Query by category | Mempertahankan filter kategori |
+| Query by location | Mempertahankan filter lokasi |
+| Corrected subsequent snapshot | Kembali memberikan respons normal |
+
+Produk yang diisolasi tidak dianggap sebagai produk yang belum terdaftar.
+
+AI Service tidak mengubah saldo invalid menjadi nol dan tidak menyampaikan saldo parsial untuk produk yang mengalami ketidaksesuaian.
+
+### 20.7. Package Availability Policy
+
+Endpoint internal stock summary mengirimkan informasi paket berupa:
+
+- `paket_product_id`
+- `paket_nama`
+- `available`
+- `komponen_penghambat`
+
+Respons tersebut tidak memuat daftar lengkap komposisi setiap paket.
+
+AI Service tidak dapat menentukan secara andal seluruh paket yang bergantung pada produk terisolasi berdasarkan snapshot tersebut saja.
+
+Sebagai kebijakan defensif sementara, informasi ketersediaan seluruh paket ditahan apabila terdapat produk yang diisolasi pada snapshot.
+
+Kebijakan ini juga berlaku untuk paket dengan `available: null`, sehingga chatbot tidak menyatakan paket tersedia tanpa batas ketika integritas data komponennya belum dapat dipastikan.
+
+Konsekuensinya, paket yang sebenarnya tidak terdampak juga dapat menerima respons data ketersediaan belum tersedia.
+
+Kebijakan ini merupakan usulan implementasi konservatif dan masih memerlukan independent review serta konfirmasi Full Stack.
+
+Tidak dilakukan perubahan pada kontrak API maupun perhitungan paket di backend.
+
+### 20.8. Test Environment
+
+| Component | Environment |
+| --- | --- |
+| Operating System | Windows |
+| Python | 3.11.9 |
+| Pytest | 9.2.0 |
+| Branch | `ai/AI-06-chat-routing` |
+| Baseline commit | `79fb9fe` |
+| Test data | Synthetic backend responses |
+| HTTP backend | MockTransport |
+| Classifier and guardrail in new Chat Service tests | Simulated dependencies |
+| Tester | Ulya Sara |
+
+Regression tests F47-04 tidak menggunakan dataset validation, final test, maupun blind evaluation AI-09.
+
+### 20.9. Baseline Testing
+
+Command:
+
+```powershell
+python -m pytest tests/test_stock_service.py tests/test_product_context.py tests/test_chat_service.py tests/test_classification_integration.py -q --tb=short
+```
+
+Result:
+
+```text
+169 passed in 13.27s
+```
+
+Full regression baseline setelah F47-01 adalah 513 passed.
+
+### 20.10. RED Testing
+
+Lima belas regression tests ditambahkan sebelum implementasi perbaikan.
+
+Satu existing validation case diubah dari lokasi `gudang` menjadi `rak` untuk mempertahankan pengujian penolakan lokasi di luar enum.
+
+Ketidaksesuaian kategori dan lokasi yang dikenal diuji secara terpisah melalui F47-04.
+
+Command:
+
+```powershell
+python -m pytest tests/test_stock_service.py tests/test_chat_service.py -k "f47_04" -v --tb=short
+```
+
+Result:
+
+```text
+12 failed, 3 passed, 96 deselected in 2.57s
+```
+
+| Test Group | Passed | Failed |
+| --- | ---: | ---: |
+| Stock Service regression | 3 | 9 |
+| Chat Service regression | 0 | 3 |
+| Total | 3 | 12 |
+
+Combined focused RED testing:
+
+```text
+12 failed, 172 passed in 12.31s
+```
+
+Seluruh kegagalan sesuai dengan ekspektasi reproduksi finding F47-04.
+
+Tiga kontrol yang lulus mempertahankan penolakan stok negatif, baris duplikat, dan jumlah paket invalid.
+
+### 20.11. GREEN Testing
+
+Setelah implementasi product-level isolation:
+
+```text
+15 passed, 96 deselected in 0.74s
+```
+
+| Test Suite | Passed | Failed | Duration |
+| --- | ---: | ---: | ---: |
+| F47-04 regression | 15 | 0 | 0.74 s |
+| F47-01 regression | 18 | 0 | 0.33 s |
+| Combined focused testing | 184 | 0 | 4.55 s |
+| Full AI Service regression | 528 | 0 | 12.14 s |
+
+Seluruh regression tests awal F47-04 berhasil lulus.
+
+Perbaikan F47-01 juga tetap lulus seluruh pengujian.
+
+### 20.12. Additional Integrity and Recovery Testing
+
+Sepuluh automated test cases tambahan digunakan untuk memverifikasi integritas dan pemulihan snapshot.
+
+| No. | Scenario | Result |
+| ---: | --- | :---: |
+| 1 | Same product ID with different name | PASS |
+| 2 | Same product ID with different category | PASS |
+| 3 | Same product ID with different unit | PASS |
+| 4 | Same product ID with different tracking configuration | PASS |
+| 5 | Null quantity on affected product | PASS |
+| 6 | Unknown location enum | PASS |
+| 7 | Invalid minimum stock status | PASS |
+| 8 | Isolation warning logging and metadata integrity | PASS |
+| 9 | All products isolated | PASS |
+| 10 | Recovery on corrected snapshot | PASS |
+
+Pengujian recovery juga memastikan parsing tidak mengubah payload backend asli.
+
+Seluruh kasus tambahan tercakup dalam final combined dan full regression testing.
+
+### 20.13. Final Regression Verification
+
+Commands:
+
+```powershell
+python -m pytest tests/test_stock_service.py tests/test_product_context.py tests/test_chat_service.py tests/test_classification_integration.py -q --tb=short
+
+python -m pytest tests -q --tb=short
+```
+
+Results:
+
+| Test Suite | Passed | Failed | Duration |
+| --- | ---: | ---: | ---: |
+| Combined focused testing | 194 | 0 | 4.58 s |
+| Full AI Service regression | 538 | 0 | 10.77 s |
+
+Final pytest output:
+
+```text
+538 passed, 1 warning in 10.77s
+```
+
+Hasil verifikasi setelah cleanup:
+
+| Test Suite | Passed | Failed | Duration |
+| --- | ---: | ---: | ---: |
+| Final F47-04 focused regression | 25 | 0 | 0.73 s |
+| Final full AI Service regression | 538 | 0 | 12.10 s |
+
+Ketiga file Python yang diubah telah dirapikan agar memiliki newline pada akhir file.
+
+Pemeriksaan sintaks Python dan Git whitespace berhasil tanpa error.
+
+Peringatan LF-to-CRLF berkaitan dengan penanganan newline pada Windows dan tidak memengaruhi hasil pengujian.
+
+Test count reconciliation:
+
+| Component | Total Tests |
+| --- | ---: |
+| Original AI-06 regression baseline | 495 |
+| Additional F47-01 tests | 18 |
+| Initial F47-04 regression tests | 15 |
+| Additional F47-04 integrity and recovery tests | 10 |
+| Total additional F47-04 tests | 25 |
+| Total additional review regression tests | 43 |
+| Final full regression | 538 |
+
+The existing warning originates from OpenTelemetry deprecation within the FastAPI dependency.
+
+No automated tests failed.
+
+Automated test suite duration is not a production request latency measurement.
+
+### 20.14. Scope and Integrity Verification
+
+| Verification | Result |
+| --- | --- |
+| Stock Service implementation | Updated |
+| Stock Service tests | Updated |
+| Chat Service tests | Updated |
+| Chat Service orchestration | Unchanged |
+| Product Context Service | Unchanged |
+| Classification Service | Unchanged |
+| SOP Connector | Unchanged |
+| E13 model artifact | SHA-256 matched |
+| API request and response schemas | Unchanged |
+| AI-09 guardrail configuration | Unchanged |
+| Backend source code | Unchanged |
+| Frontend source code | Unchanged |
+
+E13 artifact SHA-256:
+
+```text
+7D172D7ACD1A9554B717CB5D9B381BD1E54B3C0D4E3ED554B095B8EB2E27B5DF
+```
+
+The artifact fingerprint matches the previously verified E13 model.
+
+### 20.15. Remaining Limitations
+
+- Product-level isolation is limited to known stock locations that are incompatible with the product category.
+- Other structural validation failures still invalidate the entire snapshot.
+- Package availability withholding is conservative because complete package composition is not available in the internal stock summary.
+- Package withholding policy still requires reviewer confirmation.
+- Backend category-change prevention remains a separate Full Stack concern.
+- Warning logging records the number of isolated products, not detailed product balances.
+- Actual backend integration and production data behavior remain unverified.
+- Actual guardrail acceptance remains subject to AI-09 integration.
+- PRD acceptance testing and production latency verification remain pending.
+
+### 20.16. Conclusion
+
+| Acceptance Item | Status |
+| --- | :---: |
+| Finding reproduced through RED testing | PASS |
+| Product-level isolation | PASS |
+| Unaffected product availability | PASS |
+| Protection against incomplete affected balances | PASS |
+| Catalog preservation | PASS |
+| Partial matching regression | PASS |
+| Category and location behavior | PASS |
+| Strict structural validation | PASS |
+| Isolation logging | PASS |
+| Snapshot recovery | PASS |
+| Combined focused regression | PASS |
+| Full automated regression | PASS |
+| E13 artifact integrity | PASS |
+| Independent re-review | Pending |
+| Package withholding policy confirmation | Pending |
+| Actual backend and guardrail integration | Pending |
+
+F47-04 implementation and local automated regression verification are complete.
+
+The defensive package availability policy and backend category-change handling remain subject to team review.
+
+PR #47 remains Draft while the remaining review findings and integration dependencies are being addressed.

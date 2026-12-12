@@ -4353,6 +4353,37 @@ Actual guardrail acceptance of partial product queries remains subject to integr
 
 Detailed implementation and QA evidence: [AI-06 QA Report](../docs/testing/AI-06/README.md#19-follow-up-independent-review--f47-01).
 
+### AI-06 Review Follow-up — F47-04
+
+Stock Service now isolates products with stock locations that are incompatible with their current category.
+
+All balances belonging to an affected product are withheld, while unaffected valid products remain available for stock answers.
+
+Catalog identities are preserved for classification, guardrail context, and partial product matching.
+
+Structural validation, negative quantity rejection, duplicate detection, and product identity consistency remain enforced.
+
+The current internal stock summary does not expose complete package composition. As a conservative temporary policy, package availability is withheld when any product is isolated.
+
+This package policy remains subject to reviewer and Full Stack confirmation.
+
+| Verification | Result |
+| --- | --- |
+| Initial RED testing | 12 failed, 3 passed (expected) |
+| Initial F47-04 GREEN testing | 15/15 PASS |
+| Additional integrity and recovery cases | 10/10 PASS |
+| Combined focused testing | 194/194 PASS |
+| Full AI Service regression | 538/538 PASS |
+| Failed automated tests | 0 |
+| E13 artifact SHA-256 | MATCH |
+| Independent re-review | Pending |
+
+No changes were made to the API schemas, shared Product Context matcher, Classification Service, Chat Service orchestration, E13 model, AI-09 guardrail configuration, backend, or frontend.
+
+Actual backend and guardrail integration remain subject to acceptance testing.
+
+Detailed implementation and QA evidence: [AI-06 QA Report](../docs/testing/AI-06/README.md#20-follow-up-independent-review--f47-04).
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.

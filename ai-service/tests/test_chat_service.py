@@ -210,3 +210,136 @@ def test_cancellation_propagates():
                 await task
         classifier.classify.assert_not_called()
     asyncio.run(scenario())
+
+# ============================================================
+# AI-06 — F47-04: Partial Stock Snapshot Integration Tests
+# ============================================================
+
+
+@pytest.fixture
+def f47_04_chat_payload(stock_payload):
+    """Valid chicken stock and inconsistent Nugget balances."""
+
+    stock_payload["data"]["items"].extend([
+        {
+            "product_id": "b",
+            "product_name": "Nugget",
+            "kategori": "lainnya",
+            "location": "gudang",
+            "qty": 7,
+            "unit": "porsi",
+            "min_stock": None,
+            "is_below_min": False,
+            "track_stock": True,
+        },
+        {
+            "product_id": "b",
+            "product_name": "Nugget",
+            "kategori": "lainnya",
+            "location": "freezer",
+            "qty": 5,
+            "unit": "porsi",
+            "min_stock": None,
+            "is_below_min": False,
+            "track_stock": True,
+        },
+    ])
+
+    return stock_payload
+
+
+def test_f47_04_valid_stock_routing(
+    f47_04_chat_payload,
+):
+    result, calls, guardrail, provider = asyncio.run(
+        run_chat(
+            f47_04_chat_payload,
+            "stok paha atas di freezer",
+            "cek_stok_potongan",
+        )
+    )
+
+    assert result.intent == "cek_stok_potongan"
+    assert result.source == "database"
+    assert result.fallback is False
+
+    assert result.answer == (
+        "Paha Atas di freezer tersisa 12 potong."
+    )
+
+    assert result.confidence == 0.9801
+
+    assert len(calls) == 1
+
+    assert set(
+        guardrail.evaluate.call_args.kwargs["product_names"]
+    ) == {
+        "paha atas",
+        "nugget",
+    }
+
+    provider.answer.assert_not_awaited()
+
+
+def test_f47_04_invalid_stock_routing(
+    f47_04_chat_payload,
+):
+    result, calls, guardrail, provider = asyncio.run(
+        run_chat(
+            f47_04_chat_payload,
+            "stok nugget",
+            "cek_stok_potongan",
+        )
+    )
+
+    assert result.intent == "cek_stok_potongan"
+    assert result.source == "database"
+    assert result.fallback is False
+
+    assert "Data stok Nugget belum tersedia" in result.answer
+
+    assert "tersisa 7 porsi" not in result.answer
+    assert "tersisa 5 porsi" not in result.answer
+    assert "tersisa 0" not in result.answer
+    assert "belum terdaftar" not in result.answer
+
+    assert len(calls) == 1
+
+    assert set(
+        guardrail.evaluate.call_args.kwargs["product_names"]
+    ) == {
+        "paha atas",
+        "nugget",
+    }
+
+    provider.answer.assert_not_awaited()
+
+
+def test_f47_04_complaint_preserves_catalog_context(
+    f47_04_chat_payload,
+):
+    result, calls, guardrail, provider = asyncio.run(
+        run_chat(
+            f47_04_chat_payload,
+            "stok nugget di sistem sering selisih",
+            "keluhan",
+        )
+    )
+
+    assert result.intent == "keluhan"
+    assert result.source == "keluhan"
+    assert result.fallback is False
+    assert result.answer == COMPLAINT_ANSWER
+
+    # Stock inconsistencies must not remove valid catalog
+    # identities needed by the guardrail.
+    assert set(
+        guardrail.evaluate.call_args.kwargs["product_names"]
+    ) == {
+        "paha atas",
+        "nugget",
+    }
+
+    assert len(calls) == 1
+
+    provider.answer.assert_not_awaited()
