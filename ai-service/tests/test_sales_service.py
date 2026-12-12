@@ -480,3 +480,423 @@ def test_ir47_12_13_edge_supported_backend_call(
         )
 
     asyncio.run(run())
+
+# ============================================================
+# AI-06 — IR47-14: Sales Scope Resolution Regression Tests
+# ============================================================
+
+
+IR47_14_SCOPE_RESPONSE = (
+    "Saat ini omzet hanya dapat ditampilkan sebagai total "
+    "seluruh penjualan per tanggal, belum dapat difilter "
+    "berdasarkan produk, kategori, atau metode pembayaran."
+)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "omzet paha atas hari ini",
+        "omzet pembayaran tunai hari ini",
+        "omzet pembayaran QRIS kemarin",
+        "omzet khusus minuman hari ini",
+    ],
+    ids=[
+        "product_scope",
+        "cash_payment_scope",
+        "qris_payment_scope",
+        "category_scope",
+    ],
+)
+def test_ir47_14_unsupported_scope_no_backend_call(
+    question,
+):
+    """Never answer filtered sales requests with aggregate sales."""
+
+    fixed_today = date(2026, 12, 11)
+
+    calls = []
+
+    async def handler(request):
+        calls.append(request)
+
+        requested_date = date.fromisoformat(
+            request.url.params["date"]
+        )
+
+        return httpx.Response(
+            200,
+            json=payload(
+                requested_date,
+                amount=1250000,
+                count=43,
+            ),
+        )
+
+    async def run():
+        async with create_backend_client(
+            "https://backend.example",
+            "dummy-token",
+            transport=httpx.MockTransport(handler),
+        ) as client:
+            answer = await answer_sales(
+                question,
+                client,
+                today=fixed_today,
+            )
+
+        assert calls == []
+        assert answer == IR47_14_SCOPE_RESPONSE
+        assert "Rp1.250.000" not in answer
+        assert "43 transaksi" not in answer
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "question, expected_date",
+    [
+        (
+            "berapa omzet",
+            date(2026, 12, 11),
+        ),
+        (
+            "omzet hari ini",
+            date(2026, 12, 11),
+        ),
+        (
+            "omzet kemarin",
+            date(2026, 12, 10),
+        ),
+        (
+            "omzet tanggal 5 Desember",
+            date(2026, 12, 5),
+        ),
+        (
+            "omzet 09/12/2026",
+            date(2026, 12, 9),
+        ),
+        (
+            "total transaksi penjualan hari ini berapa?",
+            date(2026, 12, 11),
+        ),
+    ],
+    ids=[
+        "default_today",
+        "explicit_today",
+        "yesterday",
+        "named_month_date",
+        "numeric_date",
+        "total_transactions",
+    ],
+)
+def test_ir47_14_supported_aggregate_sales(
+    question,
+    expected_date,
+):
+    """Preserve supported aggregate daily sales requests."""
+
+    fixed_today = date(2026, 12, 11)
+
+    calls = []
+
+    async def handler(request):
+        calls.append(request)
+
+        requested_date = date.fromisoformat(
+            request.url.params["date"]
+        )
+
+        return httpx.Response(
+            200,
+            json=payload(
+                requested_date,
+                amount=1250000,
+                count=43,
+            ),
+        )
+
+    async def run():
+        async with create_backend_client(
+            "https://backend.example",
+            "dummy-token",
+            transport=httpx.MockTransport(handler),
+        ) as client:
+            answer = await answer_sales(
+                question,
+                client,
+                today=fixed_today,
+            )
+
+        assert len(calls) == 1
+
+        assert (
+            calls[0].url.path
+            == "/api/v1/internal/sales-summary"
+        )
+
+        assert dict(calls[0].url.params) == {
+            "date": expected_date.isoformat(),
+        }
+
+        assert (
+            calls[0].headers["Authorization"]
+            == "Bearer dummy-token"
+        )
+
+        assert answer == (
+            f"Omzet pada tanggal {expected_date.isoformat()} "
+            "(WIB) adalah Rp1.250.000 dengan 43 transaksi."
+        )
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "omzet sebelum kemarin",
+        "omzet dua hari sebelumnya",
+    ],
+    ids=[
+        "relative_modifier",
+        "unsupported_relative_day",
+    ],
+)
+def test_ir47_14_preserve_date_validation(
+    question,
+):
+    """Preserve IR47-12/13 date rejection before scope validation."""
+
+    fixed_today = date(2026, 12, 11)
+
+    calls = []
+
+    async def handler(request):
+        calls.append(request)
+        pytest.fail("Unexpected sales-summary request")
+
+    async def run():
+        async with create_backend_client(
+            "https://backend.example",
+            "dummy-token",
+            transport=httpx.MockTransport(handler),
+        ) as client:
+            answer = await answer_sales(
+                question,
+                client,
+                today=fixed_today,
+            )
+
+        assert calls == []
+        assert answer == PERIOD_UNSUPPORTED
+
+    asyncio.run(run())
+
+# ============================================================
+# AI-06 — IR47-14: Additional Sales Scope Edge Cases
+# ============================================================
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "omzet produk baru hari ini",
+        "omzet es teh kemarin",
+        "omzet cash hari ini",
+        "omzet transfer hari ini",
+        "omzet per produk hari ini",
+        "omzet tanpa minuman hari ini",
+        "omzet kecuali paha atas hari ini",
+        "omzet ayam crispy original",
+        "omzet per kategori hari ini",
+        "omzet toko lain hari ini",
+    ],
+    ids=[
+        "dynamic_product",
+        "beverage_product",
+        "cash_alias",
+        "bank_transfer",
+        "per_product",
+        "excluded_category",
+        "excluded_product",
+        "product_without_explicit_date",
+        "per_category",
+        "other_store_scope",
+    ],
+)
+def test_ir47_14_edge_unsupported_scope(
+    question,
+):
+    """Reject unknown or unsupported sales scopes without fetching."""
+
+    calls = []
+
+    async def handler(request):
+        calls.append(request)
+        pytest.fail("Unexpected sales-summary request")
+
+    async def run():
+        async with create_backend_client(
+            "https://backend.example",
+            "dummy-token",
+            transport=httpx.MockTransport(handler),
+        ) as client:
+            answer = await answer_sales(
+                question,
+                client,
+                today=date(2026, 12, 11),
+            )
+
+        assert calls == []
+        assert answer == IR47_14_SCOPE_RESPONSE
+        assert "Rp1.250.000" not in answer
+        assert "43 transaksi" not in answer
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "question, expected_date",
+    [
+        (
+            "berapa total omzet seluruh produk hari ini",
+            date(2026, 12, 11),
+        ),
+        (
+            "tolong cek omset kemaren dong",
+            date(2026, 12, 10),
+        ),
+        (
+            "total pendapatan toko hari ini",
+            date(2026, 12, 11),
+        ),
+        (
+            "omzet dan jumlah transaksi hari ini",
+            date(2026, 12, 11),
+        ),
+        (
+            "berapa omzet sekarang?",
+            date(2026, 12, 11),
+        ),
+    ],
+    ids=[
+        "all_products",
+        "informal_sales_request",
+        "store_revenue",
+        "sales_and_transaction_count",
+        "current_day_request",
+    ],
+)
+def test_ir47_14_edge_supported_aggregate(
+    question,
+    expected_date,
+):
+    """Preserve recognized aggregate sales request variations."""
+
+    calls = []
+
+    async def handler(request):
+        calls.append(request)
+
+        requested_date = date.fromisoformat(
+            request.url.params["date"]
+        )
+
+        return httpx.Response(
+            200,
+            json=payload(
+                requested_date,
+                amount=1250000,
+                count=43,
+            ),
+        )
+
+    async def run():
+        async with create_backend_client(
+            "https://backend.example",
+            "dummy-token",
+            transport=httpx.MockTransport(handler),
+        ) as client:
+            answer = await answer_sales(
+                question,
+                client,
+                today=date(2026, 12, 11),
+            )
+
+        assert len(calls) == 1
+        assert calls[0].method == "GET"
+
+        assert (
+            calls[0].url.path
+            == "/api/v1/internal/sales-summary"
+        )
+
+        assert dict(calls[0].url.params) == {
+            "date": expected_date.isoformat(),
+        }
+
+        assert (
+            calls[0].headers["Authorization"]
+            == "Bearer dummy-token"
+        )
+
+        assert answer == (
+            f"Omzet pada tanggal {expected_date.isoformat()} "
+            "(WIB) adalah Rp1.250.000 dengan 43 transaksi."
+        )
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "question, expected_answer",
+    [
+        (
+            "omzet khusus QRIS sebelum kemarin",
+            PERIOD_UNSUPPORTED,
+        ),
+        (
+            "omzet paha atas tanggal 31 November",
+            DATE_UNCLEAR,
+        ),
+        (
+            "omzet tunai 12 Desember 2026",
+            "Tanggal tersebut belum terjadi. "
+            "Silakan pilih hari ini atau tanggal sebelumnya.",
+        ),
+    ],
+    ids=[
+        "unsupported_period_priority",
+        "invalid_date_priority",
+        "future_date_priority",
+    ],
+)
+def test_ir47_14_edge_date_validation_priority(
+    question,
+    expected_answer,
+):
+    """Preserve date validation before sales scope validation."""
+
+    calls = []
+
+    async def handler(request):
+        calls.append(request)
+        pytest.fail("Unexpected sales-summary request")
+
+    async def run():
+        async with create_backend_client(
+            "https://backend.example",
+            "dummy-token",
+            transport=httpx.MockTransport(handler),
+        ) as client:
+            answer = await answer_sales(
+                question,
+                client,
+                today=date(2026, 12, 11),
+            )
+
+        assert calls == []
+        assert answer == expected_answer
+
+    asyncio.run(run())

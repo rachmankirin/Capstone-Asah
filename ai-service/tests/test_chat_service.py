@@ -343,3 +343,68 @@ def test_f47_04_complaint_preserves_catalog_context(
     assert len(calls) == 1
 
     provider.answer.assert_not_awaited()
+
+# ============================================================
+# AI-06 — IR47-14: Chat Sales Scope Integration
+# ============================================================
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "omzet paha atas hari ini",
+        "omzet pembayaran tunai hari ini",
+        "omzet pembayaran QRIS kemarin",
+        "omzet khusus minuman hari ini",
+    ],
+    ids=[
+        "product_scope",
+        "cash_payment_scope",
+        "qris_payment_scope",
+        "category_scope",
+    ],
+)
+def test_ir47_14_chat_unsupported_sales_scope(
+    stock_payload,
+    question,
+):
+    """Preserve sales routing while preventing incorrect sales fetches."""
+
+    result, calls, guardrail, provider = asyncio.run(
+        run_chat(
+            stock_payload,
+            question,
+            "cek_omzet",
+        )
+    )
+
+    assert result.intent == "cek_omzet"
+    assert result.source == "database"
+    assert result.fallback is False
+
+    assert result.answer == (
+        "Saat ini omzet hanya dapat ditampilkan sebagai total "
+        "seluruh penjualan per tanggal, belum dapat difilter "
+        "berdasarkan produk, kategori, atau metode pembayaran."
+    )
+
+    assert "Rp1.250.000" not in result.answer
+    assert "43 transaksi" not in result.answer
+
+    # Only the catalog request is allowed.
+    assert len(calls) == 1
+
+    assert calls[0].method == "GET"
+
+    assert (
+        calls[0].url.path
+        == "/api/v1/internal/stock-summary"
+    )
+
+    assert all(
+        request.url.path != "/api/v1/internal/sales-summary"
+        for request in calls
+    )
+
+    guardrail.evaluate.assert_called_once()
+    provider.answer.assert_not_awaited()
