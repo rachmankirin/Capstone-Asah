@@ -210,6 +210,217 @@ def setup_evaluation(tmp_path, monkeypatch):
 
     return manifest, lock
 
+def prepare_extended_lock_fixture(lock, monkeypatch):
+    """Complete the extended lock using temporary fixtures."""
+
+    manifest = evaluation.read_json(
+        evaluation.CANDIDATE_PATH
+    )
+
+    dataset_commit = "a" * 40
+
+    manifest["protocol"]["configuration_locked"] = True
+
+    manifest["references"] = {
+        "ds05_dataset_commit": dataset_commit,
+    }
+
+    write_json(
+        evaluation.CANDIDATE_PATH,
+        manifest,
+    )
+
+    lock["candidate_sha256"] = evaluation.sha256_file(
+        evaluation.CANDIDATE_PATH
+    )
+
+    scripts_dir = (
+        evaluation.ROOT_DIR
+        / "ai-service"
+        / "scripts"
+    )
+
+    scripts_dir.mkdir(
+        parents=True,
+        exist_ok=True,
+    )
+
+    evaluator_files = {
+        "evaluation_script_sha256": (
+            scripts_dir / "evaluate_guardrail_final.py"
+        ),
+        "validation_evaluator_sha256": (
+            scripts_dir / "evaluate_guardrail_validation.py"
+        ),
+        "blind_evaluator_sha256": (
+            scripts_dir / "evaluate_guardrail_blind.py"
+        ),
+    }
+
+    evaluator_files[
+        "evaluation_script_sha256"
+    ].write_bytes(
+        SCRIPT_PATH.read_bytes()
+    )
+
+    for field in (
+        "validation_evaluator_sha256",
+        "blind_evaluator_sha256",
+    ):
+        evaluator_files[field].write_text(
+            f"# Synthetic fixture: {field}\n",
+            encoding="utf-8",
+        )
+
+    for field, path in evaluator_files.items():
+        lock[field] = evaluation.sha256_file(path)
+
+    lock["dataset_commit"] = dataset_commit
+
+    lock["oos_test_git_blob"] = "d" * 40
+
+    dataset_path = (
+        evaluation.ROOT_DIR
+        / evaluation.DATASET_RELATIVE_PATH
+    )
+
+    lock["oos_test_sha256"] = evaluation.sha256_file(
+        dataset_path
+    )
+
+    lock["blind_dataset_sha256"] = "e" * 64
+
+    lock["blind_protocol_sha256"] = "f" * 64
+
+    dataset_blobs = {
+        "data-science/datasets/intent_val.csv": (
+            "b" * 40
+        ),
+        "data-science/datasets/oos_val.csv": (
+            "c" * 40
+        ),
+        evaluation.DATASET_RELATIVE_PATH: (
+            "d" * 40
+        ),
+    }
+
+    def fake_git_output(*args):
+        command, reference = args
+
+        if command == "rev-parse":
+            if reference == f"{dataset_commit}^{{commit}}":
+                return dataset_commit
+
+            prefix = f"{dataset_commit}:"
+
+            assert reference.startswith(prefix)
+
+            relative_path = reference[len(prefix):]
+
+            return dataset_blobs[relative_path]
+
+        if command == "hash-object":
+            return dataset_blobs[reference]
+
+        raise AssertionError(
+            "Unexpected synthetic Git command"
+        )
+
+    monkeypatch.setattr(
+        evaluation,
+        "git_output",
+        fake_git_output,
+    )
+
+def prepare_completed_validation(lock, monkeypatch):
+    """Prepare synthetic validation artifacts for final execution tests."""
+
+    prepare_extended_lock_fixture(lock, monkeypatch)
+
+    lock["validation_git_blobs"] = {
+        "data-science/datasets/intent_val.csv": (
+            "b" * 40
+        ),
+        "data-science/datasets/oos_val.csv": (
+            "c" * 40
+        ),
+    }
+
+    write_json(
+        evaluation.LOCK_PATH,
+        lock,
+    )
+
+    lock_hash = evaluation.sha256_file(
+        evaluation.LOCK_PATH
+    )
+
+    started = {
+        "task": "AI-09",
+        "stage": "validation",
+        "status": "started",
+        "started_at": "2026-01-01T00:00:00+00:00",
+        "candidate_sha256": lock["candidate_sha256"],
+        "configuration_lock_sha256": lock_hash,
+    }
+
+    result = {
+        "task": "AI-09",
+        "candidate_id": "C2-R4B",
+        "status": "completed",
+        "completed_at": "2026-01-01T00:01:00+00:00",
+        "independent": False,
+        "historical_heldout_text_exposure": True,
+        "validation_tuning": False,
+        "confidence_threshold": 0.39,
+        "configuration_lock_sha256": lock_hash,
+        "dataset_git_blobs": lock["validation_git_blobs"],
+        "valid_predictions": [
+            {
+                "id": f"synthetic-valid-{index}",
+                "expected_intent": intent,
+                "predicted_intent": intent,
+                "confidence": 0.9,
+                "accepted": True,
+            }
+            for index, intent in enumerate(
+                sorted(evaluation.EXPECTED_CLASSES)
+            )
+        ],
+        "oos_predictions": [
+            {
+                "id": f"synthetic-oos-{index}",
+                "expected_intent": "out_of_scope",
+                "predicted_intent": "keluhan",
+                "confidence": 0.8,
+                "accepted": False,
+            }
+            for index in range(2)
+        ],
+    }
+
+    result["metrics"] = (
+        evaluation.summarize_validation_records(
+            result["valid_predictions"],
+            result["oos_predictions"],
+        )
+    )
+
+    started_path = (
+        evaluation.RESULT_DIR
+        / "validation_started.json"
+    )
+
+    result_path = (
+        evaluation.RESULT_DIR
+        / "validation_results.json"
+    )
+
+    write_json(started_path, started)
+    write_json(result_path, result)
+
+    return started_path, result_path
+
 
 def test_preflight_only(
     setup_evaluation,
@@ -496,16 +707,22 @@ def test_dataset_fingerprint_mismatch(
     assert not evaluation.RESULT_PATH.exists()
 
 
+@pytest.mark.parametrize(
+    "scenario",
+    [
+        "success",
+        "publication_failure",
+        "lock_change",
+    ],
+)
 def test_successful_simulated_final_evaluation(
     setup_evaluation,
     monkeypatch,
+    scenario,
 ):
     _, lock = setup_evaluation
 
-    write_json(
-        evaluation.LOCK_PATH,
-        lock,
-    )
+    prepare_completed_validation(lock, monkeypatch)
 
     from app.services.guardrail_service import GuardrailService
 
@@ -558,6 +775,85 @@ def test_successful_simulated_final_evaluation(
         "argv",
         ["evaluate_guardrail_final.py", "--run-final"],
     )
+
+    if scenario == "lock_change":
+        def mutate_lock_and_predict(texts):
+            changed_lock = {
+                **lock,
+                "unexpected_change": True,
+            }
+
+            write_json(
+                evaluation.LOCK_PATH,
+                changed_lock,
+            )
+
+            return model.predict.return_value
+
+        model.predict.side_effect = (
+            mutate_lock_and_predict
+        )
+
+        with pytest.raises(
+            RuntimeError,
+            match="Configuration lock changed during evaluation",
+        ):
+            evaluation.main()
+
+        assert evaluation.STARTED_PATH.is_file()
+
+        assert not evaluation.RESULT_PATH.exists()
+
+        assert model.predict.call_count == 1
+        assert model.fit.call_count == 0
+
+        assert not list(
+            evaluation.RESULT_DIR.glob(
+                ".final_oos_results.json.*.tmp"
+            )
+        )
+
+        return
+
+    if scenario == "publication_failure":
+        def fail_publication(*args, **kwargs):
+            raise OSError(
+                "Synthetic final publication failure"
+            )
+
+        monkeypatch.setattr(
+            evaluation.os,
+            "link",
+            fail_publication,
+        )
+
+        with pytest.raises(
+            RuntimeError,
+            match="Unable to publish evaluation result",
+        ):
+            evaluation.main()
+
+        assert evaluation.STARTED_PATH.is_file()
+        assert not evaluation.RESULT_PATH.exists()
+
+        assert not list(
+            evaluation.RESULT_DIR.glob(
+                ".final_oos_results.json.*.tmp"
+            )
+        )
+
+        assert model.predict.call_count == 1
+        assert model.fit.call_count == 0
+
+        with pytest.raises(
+            RuntimeError,
+            match="Final evaluation was already started",
+        ):
+            evaluation.main()
+
+        assert model.predict.call_count == 1
+
+        return
 
     evaluation.main()
 
@@ -913,4 +1209,209 @@ def test_pending_protocol_blocks_final_execution(
     evaluate_final.assert_not_called()
 
     assert not evaluation.STARTED_PATH.exists()
+    assert not evaluation.RESULT_PATH.exists()
+
+@pytest.mark.parametrize(
+    "scenario,expected_error",
+    [
+        (
+            "missing_validation_marker",
+            "Validation execution marker missing",
+        ),
+        (
+            "validation_lock_mismatch",
+            "Validation result lock mismatch",
+        ),
+    ],
+)
+def test_final_execution_blocks_invalid_validation(
+    setup_evaluation,
+    monkeypatch,
+    scenario,
+    expected_error,
+):
+    _, lock = setup_evaluation
+
+    started_path, result_path = (
+        prepare_completed_validation(lock, monkeypatch)
+    )
+
+    if scenario == "missing_validation_marker":
+        started_path.unlink()
+
+    elif scenario == "validation_lock_mismatch":
+        result = evaluation.read_json(
+            result_path
+        )
+
+        result["configuration_lock_sha256"] = (
+            "incorrect-lock-hash"
+        )
+
+        write_json(result_path, result)
+
+    evaluate_final = Mock()
+    register_execution = Mock()
+
+    monkeypatch.setattr(
+        evaluation,
+        "evaluate_final_oos",
+        evaluate_final,
+    )
+
+    monkeypatch.setattr(
+        evaluation,
+        "register_execution",
+        register_execution,
+    )
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "evaluate_guardrail_final.py",
+            "--run-final",
+        ],
+    )
+
+    with pytest.raises(
+        RuntimeError,
+        match=expected_error,
+    ):
+        evaluation.main()
+
+    register_execution.assert_not_called()
+    evaluate_final.assert_not_called()
+
+    assert not evaluation.STARTED_PATH.exists()
+    assert not evaluation.RESULT_PATH.exists()
+
+@pytest.mark.parametrize(
+    "scenario,expected_error",
+    [
+        (
+            "missing_blind_commitment",
+            "Missing or invalid lock fingerprint: blind_dataset_sha256",
+        ),
+        (
+            "modified_validation_evaluator",
+            "Locked evaluator fingerprint mismatch: validation_evaluator_sha256",
+        ),
+    ],
+)
+def test_final_execution_blocks_invalid_extended_lock(
+    setup_evaluation,
+    monkeypatch,
+    scenario,
+    expected_error,
+):
+    _, lock = setup_evaluation
+
+    prepare_completed_validation(
+        lock,
+        monkeypatch,
+    )
+
+    if scenario == "missing_blind_commitment":
+        lock.pop("blind_dataset_sha256")
+
+        write_json(
+            evaluation.LOCK_PATH,
+            lock,
+        )
+
+    elif scenario == "modified_validation_evaluator":
+        path = (
+            evaluation.ROOT_DIR
+            / "ai-service/scripts/"
+            / "evaluate_guardrail_validation.py"
+        )
+
+        path.write_text(
+            "# Modified synthetic evaluator\n",
+            encoding="utf-8",
+        )
+
+    verify_validation = Mock()
+    register_execution = Mock()
+    evaluate_final = Mock()
+
+    monkeypatch.setattr(
+        evaluation,
+        "verify_validation_completed",
+        verify_validation,
+    )
+
+    monkeypatch.setattr(
+        evaluation,
+        "register_execution",
+        register_execution,
+    )
+
+    monkeypatch.setattr(
+        evaluation,
+        "evaluate_final_oos",
+        evaluate_final,
+    )
+
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "evaluate_guardrail_final.py",
+            "--run-final",
+        ],
+    )
+
+    with pytest.raises(
+        RuntimeError,
+        match=expected_error,
+    ):
+        evaluation.main()
+
+    verify_validation.assert_not_called()
+    register_execution.assert_not_called()
+    evaluate_final.assert_not_called()
+
+    assert not evaluation.STARTED_PATH.exists()
+    assert not evaluation.RESULT_PATH.exists()
+
+
+def test_dataset_sha256_mismatch_blocks_inference(
+    setup_evaluation,
+    monkeypatch,
+):
+    import pandas as pd
+
+    manifest, lock = setup_evaluation
+
+    lock["oos_test_sha256"] = "0" * 64
+
+    read_csv = Mock()
+    load_model = Mock()
+
+    monkeypatch.setattr(
+        pd,
+        "read_csv",
+        read_csv,
+    )
+
+    monkeypatch.setattr(
+        joblib,
+        "load",
+        load_model,
+    )
+
+    with pytest.raises(
+        RuntimeError,
+        match="Final dataset SHA-256 mismatch",
+    ):
+        evaluation.evaluate_final_oos(
+            manifest,
+            lock,
+        )
+
+    read_csv.assert_not_called()
+    load_model.assert_not_called()
+
     assert not evaluation.RESULT_PATH.exists()

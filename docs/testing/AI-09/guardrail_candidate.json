@@ -2,7 +2,7 @@
   "task": "AI-09",
   "project": "Madani POS & Stok",
   "team": "A26-CS177",
-  "status": "pending_review",
+  "status": "protocol_agreed_pending_lock",
   "created_at": "2026-12-10T16:28:55.173921+00:00",
   "references": {
     "intent_model_pr": 21,
@@ -148,9 +148,9 @@
     "heldout_text_used_for_r4b_rule_selection": false,
     "reviewer_probes_used_in_r4b_selection": false,
     "fresh_blind_evaluation_recommended": true,
-    "evaluation_protocol_agreed": false,
+    "evaluation_protocol_agreed": true,
     "validation_execution_status": "hold",
-    "configuration_lock_status": "hold",
+    "configuration_lock_status": "pending_pre_lock_verification",
     "final_execution_status": "hold"
   },
   "environment_details": {
@@ -160,7 +160,8 @@
     "pytest": "9.2.0",
     "development_evaluator": "Meiza Zafira Angraini",
     "final_evaluator_proposed": "Meiza Zafira Angraini",
-    "final_evaluator_status": "pending_team_approval"
+    "final_evaluator_status": "approved",
+    "final_evaluator": "Meiza Zafira Angraini"
   },
   "training_regression": {
     "dataset": "intent_train.csv",
@@ -219,16 +220,64 @@
   "automated_testing": {
     "previous_full_regression_passed": 293,
     "production_r4b_before_evaluator_update": 314,
-    "full_regression_passed": 315,
+    "full_regression_passed": 487,
     "full_regression_failed": 0,
     "new_regression_tests_passed": 21,
-    "evaluator_safeguard_tests_passed": 33,
+    "evaluator_safeguard_tests_passed": 205,
     "evaluator_safeguard_tests_failed": 0,
     "duplicate_test_removed": true,
     "protocol_agreement_safeguard_added": true,
     "warnings": 1,
-    "duration_seconds": 19.72,
-    "scope": "Production C2-R4B and updated evaluator"
+    "duration_seconds": 18.82,
+    "scope": "AI-09 branch full AI service regression",
+    "previous_manifest_snapshot": {
+      "previous_full_regression_passed": 293,
+      "production_r4b_before_evaluator_update": 314,
+      "full_regression_passed": 315,
+      "full_regression_failed": 0,
+      "new_regression_tests_passed": 21,
+      "evaluator_safeguard_tests_passed": 33,
+      "evaluator_safeguard_tests_failed": 0,
+      "duplicate_test_removed": true,
+      "protocol_agreement_safeguard_added": true,
+      "warnings": 1,
+      "duration_seconds": 19.72,
+      "scope": "Production C2-R4B and updated evaluator"
+    },
+    "verification_date": "2026-12-12",
+    "full_regression_collected": 487,
+    "other_ai_service_tests_passed": 282,
+    "evaluator_test_breakdown": {
+      "historical_oos": 40,
+      "validation": 10,
+      "fresh_blind": 46,
+      "sequencing": 109
+    },
+    "dependency_integrity": "passed",
+    "warning_details": "FastAPI OpenTelemetry deprecation warning",
+    "synthetic_model_smoke_test": {
+      "model": "E13",
+      "candidate_id": "C2-R4B",
+      "confidence_threshold": 0.39,
+      "samples_executed": 5,
+      "functional_execution_passed": 5,
+      "valid_inputs": 4,
+      "valid_inputs_accepted": 4,
+      "valid_inputs_correctly_classified": 3,
+      "oos_inputs": 1,
+      "oos_inputs_rejected": 1,
+      "model_fingerprint_matched": true,
+      "model_fingerprint_unchanged": true,
+      "performance_evaluation": false,
+      "observed_limitation": {
+        "sample_id": "S02",
+        "expected_intent": "cek_omzet",
+        "predicted_intent": "keluhan",
+        "confidence": 0.527272,
+        "accepted": true,
+        "post_observation_tuning": false
+      }
+    }
   },
   "evaluation_notebook": {
     "path": "ai-service/notebooks/06_guardrail_r4b_evaluation.ipynb",
@@ -263,18 +312,26 @@
     "C2-R4B has not undergone revised validation or final evaluation."
   ],
   "artifact_sha256": {
-    "ai-service/scripts/evaluate_guardrail_final.py": "7b8ea7e85f355c63b24ff762c98729df0f878c8022245e9dcf12b003e7de728c",
-    "ai-service/tests/test_evaluate_guardrail_final.py": "3d68357c9198ebd3686aa2af9c3a079366979f5dd64e7dbcd5a7c7fb60b8a05c",
+    "ai-service/scripts/evaluate_guardrail_final.py": "dace1ecb48643aa6bda47f0dc8c0f46a248a79dc3ff8d3aebfe0941e8e916c5a",
+    "ai-service/tests/test_evaluate_guardrail_final.py": "325fc5e110c4bb7f7be9c59909607a84ff2c639f95f2129edc90cb7b940c3257",
     "ai-service/tests/test_guardrail_weak_stock.py": "b41bb74b3f86068694130d005346706161bf3bc62af1aa9e6894159b9d535d43",
     "docs/testing/AI-09/guardrail_candidate_legacy.json": "4e50343ae46fb076063914615340e356ceada6fc0393229969a1ba23493cae99",
-    "ai-service/notebooks/06_guardrail_r4b_evaluation.ipynb": "cd9d52131b0eef7591f3705ef42eda37684801dfdfabe09b37e9500e61715f52"
+    "ai-service/notebooks/06_guardrail_r4b_evaluation.ipynb": "cd9d52131b0eef7591f3705ef42eda37684801dfdfabe09b37e9500e61715f52",
+    "ai-service/scripts/evaluate_guardrail_validation.py": "ee32083e57beea9e55c177f98a978795e3afd2d9b3e7d60798ef04a92440d66c",
+    "ai-service/scripts/evaluate_guardrail_blind.py": "a1a6ae25027cfb476726abd92f61e5f445b25b6d8768e8a2114e67764ece1d84",
+    "ai-service/tests/test_evaluate_guardrail_validation.py": "9d6cb3d9a5b0f964e8eb9cc2199a6e598871568498a4291444ee84ec8fd6350c",
+    "ai-service/tests/test_evaluate_guardrail_blind.py": "4556ced300d889b8ec1cb87e4b7188eea363b229c4bf8e1bf5fe122930811c8c",
+    "ai-service/tests/test_evaluate_guardrail_sequencing.py": "7ce406d916adf5fd431959de2ba56e1cfaea74972ff964413ba7274bfc589e08"
   },
   "fingerprint_policy": {
     "text_normalization": "CRLF to LF",
     "algorithm": "SHA-256",
     "binary_model": "Raw bytes",
     "artifact_fingerprints": "Audit records",
-    "implementation_fingerprints": "Candidate preflight"
+    "implementation_fingerprints": "Candidate preflight",
+    "fresh_blind_dataset": "Raw bytes SHA-256",
+    "fresh_blind_protocol": "Raw bytes SHA-256",
+    "fresh_blind_commitment_policy_status": "proposed_pending_DS_confirmation"
   },
   "pipeline_parity": {
     "status": "passed",
@@ -313,7 +370,119 @@
     "raw_guardrail_input_preserved": true,
     "simulated_final_evaluation_test": "passed",
     "preflight_before_final_manifest_update": "passed",
-    "final_execution_status": "hold"
+    "final_execution_status": "hold",
+    "extended_configuration_lock_verification": true,
+    "validation_prerequisite_verification": true,
+    "historical_oos_prerequisite_verification": true,
+    "historical_oos_sha256_verification": true,
+    "validation_dataset_git_blob_verification": true,
+    "fresh_blind_dataset_commitment_verification": true,
+    "fresh_blind_protocol_commitment_verification": true,
+    "validation_prediction_schema_verification": true,
+    "validation_metric_recomputation": true,
+    "runtime_lock_consistency_verification": true,
+    "exclusive_atomic_result_publication": true,
+    "failure_marker_preservation": true,
+    "explicit_validation_e13_model_binding": true,
+    "synthetic_blind_workspace_isolation": true,
+    "synthetic_blind_execution_wrapper": "passed",
+    "cross_stage_timestamp_verification": "synthetic_blind_wrapper_passed",
+    "actual_blind_cli_enabled": false,
+    "actual_blind_execution_readiness": "hold",
+    "verification_scope": "Synthetic safeguards and functional E13 smoke test"
   },
-  "updated_at": "2026-12-10T16:52:42.341538+00:00"
+  "updated_at": "2026-12-12",
+  "evaluation_protocol_agreement": {
+    "agreement_date": "2026-12-11",
+    "status": "agreed",
+    "approved_by": [
+      {
+        "name": "Meiza Zafira Angraini",
+        "role": "AI Engineer"
+      },
+      {
+        "name": "Abdur Rachman",
+        "role": "Team leader and Data Science"
+      }
+    ],
+    "approval_reference": "https://github.com/rachmankirin/Capstone-Asah/pull/42",
+    "independent_reviewer": "Abdur Rachman",
+    "reviewed_commit": "de0d7be",
+    "review_reference": "https://github.com/rachmankirin/Capstone-Asah/pull/42#issuecomment-7594010513",
+    "additional_anggun_review_required": false,
+    "candidate_id": "C2-R4B",
+    "post_lock_tuning_allowed": false,
+    "evaluation_order": [
+      "configuration_lock",
+      "validation_once_non_independent",
+      "oos_test_once_with_exposure_disclosure",
+      "fresh_blind_evaluation_once"
+    ],
+    "primary_reporting_dataset": "fresh_blind_set",
+    "fresh_blind_dataset": {
+      "custodian": "Abdur Rachman",
+      "target_oos_samples": 30,
+      "target_valid_samples": 30,
+      "valid_intent_classes": [
+        "cek_stok_potongan",
+        "cek_omzet",
+        "tanya_sop",
+        "keluhan"
+      ],
+      "language_variations": [
+        "Indonesian",
+        "Informal",
+        "Sundanese",
+        "Jawa Serang"
+      ],
+      "prepared_without_viewing_intent_evidence": true,
+      "release_after_configuration_lock": true,
+      "acceptance_criteria_status": "pending_from_DS",
+      "metric_definition_status": "pending_from_DS",
+      "dataset_status": "held_by_DS_until_lock",
+      "evaluation_executed": false
+    }
+  },
+  "independent_review_r4b": {
+    "reviewer": "Abdur Rachman",
+    "role": "Team leader and Data Science",
+    "reviewed_commit": "de0d7be",
+    "candidate_id": "C2-R4B",
+    "platform": "macOS",
+    "reference": "https://github.com/rachmankirin/Capstone-Asah/pull/42#issuecomment-7594010513",
+    "technical_review_status": "accepted",
+    "training_rejected": 6,
+    "training_total": 560,
+    "effective_complaint_recall": {
+      "correct_and_accepted": 144,
+      "total": 144
+    },
+    "oos_development_rejected": 53,
+    "oos_development_total": 60,
+    "additional_oos_rejected": 9,
+    "additional_oos_total": 10,
+    "reviewer_probes_rejected": 9,
+    "reviewer_probes_total": 10,
+    "valid_controls_accepted": 4,
+    "valid_controls_total": 4,
+    "reviewer_probes_fully_blind": false,
+    "reviewer_probes_used_for_r4b_selection": false,
+    "automated_tests_passed": 315,
+    "candidate_preflight": "passed",
+    "validation_executed": false,
+    "final_test_executed": false
+  },
+  "dataset_reference_metadata": {
+    "status": "git_metadata_verified_not_execution_locked",
+    "ds05_commit": "237e3d1afc522b3534f97412db64f8b53d57a273",
+    "ds11_commit": "55850aac7f3aa28dc13186504b5b9977c54a12bd",
+    "ds05_git_blobs": {
+      "data-science/datasets/intent_val.csv": "9f32de89bc92455dcc91496b2964b28e719de5f9",
+      "data-science/datasets/oos_val.csv": "f2f7ee08389413d96fadef84b8d431d606de89e3",
+      "data-science/datasets/oos_test.csv": "d9c7fe49dd8087ea573b7cead840c4e1a74d054a"
+    },
+    "historical_oos_sha256_status": "pending_approved_commitment",
+    "blind_dataset_sha256_status": "pending_from_DS",
+    "blind_protocol_sha256_status": "pending_from_DS"
+  }
 }

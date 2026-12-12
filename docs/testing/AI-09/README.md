@@ -1,7 +1,7 @@
 
 # QA Report — AI-09 Out-of-Scope Guardrails
 
-> **Current development status - 10 Desember 2026**
+> **Current evaluation status - 11 Desember 2026**
 >
 > Kandidat terpilih untuk review lanjutan adalah C2-R4B.
 > Model E13, threshold 0.39, dan evidence mode C2 tetap dipertahankan.
@@ -14,11 +14,13 @@
 > pada bagian sebelumnya merupakan riwayat pengujian apabila
 > tidak secara eksplisit menyebut C2-R4B.
 >
-> Configuration lock belum dilakukan. Manifest C2-R4B
-> telah diregenerasi, lulus final preflight, dan menunggu review.
+> Independent review C2-R4B pada commit de0d7be telah
+> diselesaikan oleh Abdur Rachman (ketua/DS).
+> Protokol evaluasi telah disepakati Meiza dan Abdur Rachman.
+> Configuration lock belum dilakukan.
 > Manifest sebelumnya dipertahankan sebagai arsip historis.
-> Validation dan final evaluation C2-R4B belum dilakukan
-> dan tetap ditahan sampai protokol evaluasi disepakati reviewer.
+> Validation dan final evaluation belum dijalankan.
+> Lihat Bagian 27 untuk kesepakatan protokol terbaru.
 
 
 ## 1. Informasi Pengujian
@@ -1303,19 +1305,20 @@ hasil validation kandidat C2-R4B.
 
 #### Reviewer and Final Evaluation Status
 
-C2-R4B masih berstatus pending review.
+Independent review C2-R4B telah diselesaikan oleh
+Abdur Rachman pada commit `de0d7be`.
 
-Independent reviewer re-evaluation dan persetujuan
-protokol evaluasi masih diperlukan.
+Protokol evaluasi telah disepakati pada 11 Desember 2026
+oleh Meiza (AI) dan Abdur Rachman (ketua/DS).
 
-Final evaluator yang diusulkan adalah Meiza Zafira Angraini
+Final evaluator adalah Meiza Zafira Angraini
 menggunakan Windows, Python 3.11.9, dan dependency versions
-yang tercatat pada manifest. Penunjukan ini masih
-memerlukan persetujuan tim.
+yang tercatat pada manifest.
 
 Configuration lock dan final execution markers belum dibuat.
 
-Validation dan final evaluation tetap HOLD.
+Validation dan final evaluation tetap HOLD
+sampai configuration lock selesai.
 
 Historical held-out text exposure sebagaimana dijelaskan
 pada Bagian 26.13 tetap harus dipertimbangkan dalam
@@ -1333,3 +1336,293 @@ IntentService: PASS.
 - Configuration lock: not created.
 - Final dataset: not accessed during preflight.
 - Final evaluation: not executed.
+
+## 27. Evaluation Protocol Agreement
+
+Tanggal kesepakatan: 11 Desember 2026.
+
+### 27.1. Approval and Attribution
+
+| Parameter | Decision |
+| --- | --- |
+| Candidate | C2-R4B |
+| Reviewed commit | `de0d7be` |
+| AI approval | Meiza Zafira Angraini |
+| Team leader / DS approval | Abdur Rachman |
+| Independent reviewer | Abdur Rachman |
+| Additional Anggun review | Not required |
+| Final evaluator | Meiza Zafira Angraini |
+| Evaluation environment | Windows, Python 3.11.9 |
+
+Reference: PR #42 and independent review comment
+https://github.com/rachmankirin/Capstone-Asah/pull/42#issuecomment-7594010513
+
+Persetujuan protokol tidak merupakan final acceptance
+AI-09 maupun persetujuan hasil blind evaluation.
+
+### 27.2. Independent Review C2-R4B
+
+| Metric | Independent result |
+| --- | ---: |
+| Training false rejection | 6/560 (1.07%) |
+| Effective complaint recall | 144/144 |
+| OOS development rejection | 53/60 (88.33%) |
+| Additional manual OOS rejection | 9/10 |
+| Reviewer OOS probes rejected | 9/10 |
+| Valid reviewer controls accepted | 4/4 |
+| Automated regression | 315 passed |
+| Candidate preflight | PASS |
+
+Hasil development direproduksi oleh Abdur Rachman
+pada macOS menggunakan Python 3.11 dan dependency
+versions sesuai manifest.
+
+Reviewer probes tidak digunakan untuk pemilihan R4B.
+Namun, empat probe telah digunakan pada development
+kandidat sebelumnya sehingga rangkaian probe tersebut
+tidak sepenuhnya blind.
+
+Enam false rejections pada variasi omzet bahasa Jawa
+dan tujuh false acceptances pada OOS development
+dipertahankan sebagai keterbatasan kandidat.
+
+Tidak dilakukan tuning tambahan berdasarkan review.
+
+### 27.3. Fresh Blind Evaluation Protocol
+
+Fresh blind dataset disusun oleh Abdur Rachman
+tanpa melihat aturan pada `intent_evidence.py`.
+
+Komposisi target:
+
+- Sekitar 30 pesan OOS.
+- Sekitar 30 pesan valid dari empat intent.
+- Variasi bahasa Indonesia, informal, Sunda,
+  dan Jawa Serang.
+
+Dataset disimpan oleh DS sampai configuration lock.
+
+Label scheme, acceptance criteria, dan metric definitions
+akan diberikan sebelum blind dataset dibuka.
+
+Isi fresh blind dataset belum diakses oleh
+pengembang guardrail.
+
+### 27.4. Evaluation Sequence
+
+1. Finalisasi evaluator dan configuration lock C2-R4B.
+2. Validation evaluation satu kali.
+3. OOS final test satu kali.
+4. Fresh blind evaluation satu kali.
+5. Final evaluation report.
+
+Validation dilaporkan sebagai tidak independen.
+
+OOS final test dilaporkan dengan disclosure
+mengenai historical held-out text exposure.
+
+Fresh blind evaluation digunakan sebagai hasil
+utama evaluasi guardrail pada PRD dan slide.
+
+Tidak dilakukan tuning, retraining, threshold selection,
+atau perubahan katalog berdasarkan hasil evaluasi
+setelah configuration lock.
+
+### 27.5. Current Finalization Status
+
+| Activity | Status |
+| --- | --- |
+| Independent technical review | Completed |
+| Evaluation protocol agreement | Agreed |
+| Candidate configuration | Unchanged |
+| Evaluation protocol flag | True |
+| Acceptance criteria and metrics | Pending from DS |
+| Validation evaluator preparation | Pending |
+| Blind evaluator preparation | Pending |
+| Configuration lock | Not created |
+| Validation evaluation | Not executed |
+| OOS final evaluation | Not executed |
+| Fresh blind evaluation | Not executed |
+
+The preparation statuses above describe the earlier
+checkpoint. Updated evaluator readiness is documented
+in the following section.
+
+Historical evaluation evidence and limitations
+remain applicable.
+
+C2-R4B is not yet declared final acceptance.
+
+## Evaluation Safeguards and Pre-lock Readiness
+
+### Configuration
+
+- Candidate: C2-R4B
+- Intent classifier: E13
+- Domain rules: V4 Clean
+- Evidence mode: C2
+- Confidence threshold: 0.39
+- Embedding: disabled
+- Model retraining: not performed
+- Configuration lock: pending
+
+### Automated Regression Testing
+
+Verification date: 2026-12-12
+
+| Test suite | Passed |
+|---|---:|
+| Historical OOS evaluator | 40 |
+| Validation evaluator | 10 |
+| Fresh blind evaluator | 46 |
+| Evaluation sequencing safeguards | 109 |
+| Total evaluator tests | 205 |
+| Other AI service tests | 282 |
+| Full AI service regression | 487 |
+
+Full AI service regression completed with:
+
+- 487 tests collected.
+- 487 tests passed.
+- Zero failed tests.
+- One dependency deprecation warning.
+- Execution time: 18.82 seconds.
+
+The warning originated from the FastAPI OpenTelemetry
+integration and did not cause a test failure.
+
+### Evaluation Safeguards
+
+The evaluator preparation includes:
+
+- Candidate and evaluator fingerprint verification.
+- Extended configuration lock verification.
+- Dataset Git reference verification.
+- Historical OOS dataset SHA-256 verification.
+- Fresh blind dataset and protocol commitments.
+- Exclusive execution markers.
+- Validation and historical OOS prerequisite checks.
+- Cross-stage timestamp verification for blind execution.
+- Prediction record validation.
+- Validation metric recomputation.
+- Runtime configuration lock consistency checks.
+- Exclusive atomic result publication.
+- Execution marker preservation after failures.
+- Synthetic blind workspace isolation.
+- Disabled actual fresh blind CLI execution.
+
+These safeguards have been tested using synthetic
+fixtures and simulated evaluation execution.
+
+### Actual E13 Synthetic Smoke Test
+
+The official E13 model artifact was loaded and executed
+with the C2-R4B GuardrailService at threshold 0.39.
+
+Five manually constructed synthetic inputs were used.
+
+| Sample | Intended category | Predicted intent | Confidence | Accepted |
+|---|---|---|---:|---|
+| S01 | Stock | cek_stok_potongan | 0.583025 | Yes |
+| S02 | Revenue | keluhan | 0.527272 | Yes |
+| S03 | SOP | tanya_sop | 0.948104 | Yes |
+| S04 | Complaint | keluhan | 0.862834 | Yes |
+| S05 | Out of scope | tanya_sop | 0.812921 | No |
+
+All five samples completed the smoke test successfully.
+
+The model SHA-256 matched the expected fingerprint
+before execution and remained unchanged afterward.
+
+### Observed Baseline Limitation
+
+Sample S02, a synthetic request for a store revenue
+summary, was classified as keluhan instead of cek_omzet.
+
+The guardrail accepted the input despite the incorrect
+predicted intent. This behavior is consistent with the
+C2 operational-evidence acceptance design.
+
+This illustrates that operational evidence acceptance
+does not guarantee correct intent classification.
+
+No threshold adjustment, domain rule modification,
+or model retraining was performed in response to this
+observation.
+
+The smoke test is a functional verification and must
+not be interpreted as an independent model performance
+evaluation.
+
+### Evaluation Environment
+
+| Component | Version |
+|---|---|
+| Python | 3.11.9 |
+| scikit-learn | 1.9.1 |
+| joblib | 1.6.0 |
+| numpy | 2.4.6 |
+| pandas | 3.1.2 |
+| scipy | 1.17.1 |
+| pytest | 9.2.0 |
+
+Dependency integrity check:
+
+    No broken requirements found.
+
+### Evaluation Status
+
+As of the verification checkpoint:
+
+- Actual configuration lock was not created.
+- Validation execution artifacts were absent.
+- Historical OOS execution artifacts were absent.
+- Fresh blind execution artifacts were absent.
+- Actual fresh blind CLI execution remained disabled.
+- Validation evaluator preparation completed.
+- Historical OOS evaluator safeguards completed.
+- Fresh blind evaluator core and synthetic execution
+  wrapper completed.
+- Actual fresh blind execution entry point remains pending.
+- Evaluator artifact fingerprints registered and verified.
+- Post-update candidate preflight passed.
+
+The presence of passing automated tests does not
+establish independent model performance.
+
+Validation remains non-independent due to historical
+held-out text exposure.
+
+Fresh blind evaluation remains the proposed primary
+independent evaluation, subject to the agreed protocol.
+
+### Remaining Pre-lock Requirements
+
+Completed technical preparation:
+
+- Evaluator artifact fingerprints refreshed and registered.
+- Six production implementation fingerprints preserved.
+- Ten audit artifact fingerprints verified.
+- Full AI service regression completed: 487 tests passed.
+- Evaluator regression completed: 205 tests passed.
+- Actual E13 functional smoke test completed.
+- Post-update candidate preflight passed.
+
+Remaining requirements:
+
+- Confirm evaluation scope following mentoring.
+- Confirm acceptance criteria with the dataset custodian.
+- Confirm metric definitions and calculation rules.
+- Confirm fresh blind dataset format and sample distribution.
+- Obtain historical OOS dataset SHA-256 commitment.
+- Obtain fresh blind dataset SHA-256 commitment.
+- Obtain approved blind protocol SHA-256 commitment.
+- Complete actual blind execution entry point review.
+- Complete final pre-lock verification.
+- Obtain configuration lock approval.
+
+Actual validation, historical OOS, and fresh blind
+evaluation remain on hold.
+
+No acceptance decision has been made based on the
+synthetic smoke test or simulated evaluator results.
