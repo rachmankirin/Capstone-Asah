@@ -4392,6 +4392,60 @@ Actual backend and guardrail integration remain subject to acceptance testing.
 
 Detailed implementation and QA evidence: [AI-06 QA Report](../docs/testing/AI-06/README.md#20-follow-up-independent-review--f47-04).
 
+### AI-06 Review Follow-up — Additional Stock Matching
+
+Follow-up to the additional stock-matching observations identified
+during Meiza's independent review of PR #47.
+
+The previous F47-01 implementation supported exact, alias, and
+partial product matching, but coordinated requests could omit
+additional partial or unresolved product names.
+
+This follow-up introduces:
+
+- Independent resolution of coordinated product requests.
+- Exact and alias matching priority within each request.
+- Multiple partial product-name matching.
+- Explicit reporting of unresolved product names alongside valid
+  stock answers.
+- Informal general-stock handling for expressions such as
+  `stok ada berapa sih` and `stok masih ada nggak`.
+- Protection of dynamic product names containing conjunctions.
+- Conservative clarification for ambiguous location scopes and
+  mixed explicit product/category requests.
+- Preservation of F47-04 product isolation and package
+  availability withholding.
+
+The shared Product Context Service, E13 classifier, guardrail,
+backend contract, and public API schema remain unchanged.
+
+| Verification | Result |
+|---|---|
+| Additional findings reproduced | 4/4 |
+| Initial RED testing | 6 failed, 2 passed |
+| Initial stock regression | 98/98 PASS |
+| Initial combined regression | 202/202 PASS |
+| Additional edge-case testing | 10/10 PASS |
+| All additional regression tests | 18/18 PASS |
+| Final combined regression | 212/212 PASS |
+| Full AI Service regression | 556/556 PASS |
+| Full regression duration | 15.86 seconds |
+| Git whitespace check | PASS |
+
+Testing used synthetic stock snapshots and existing automated
+regression fixtures. No new live-backend or actual guardrail
+acceptance testing was performed for these additional queries.
+
+Complex natural-language qualifiers, negation, implicit product
+lists, and independent per-product location parsing remain outside
+the supported scope of this follow-up.
+
+The conservative package availability policy introduced in F47-04
+remains unchanged and is subject to reviewer confirmation.
+
+Detailed implementation and QA evidence:
+[AI-06 QA Report](../docs/testing/AI-06/README.md#21-follow-up-independent-review--additional-stock-matching).
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.

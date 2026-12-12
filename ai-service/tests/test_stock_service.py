@@ -1008,3 +1008,400 @@ def test_f47_04_recovers_on_corrected_snapshot(
     assert "Paket Besar Paha Atas tersedia 3 paket" in package_answer
 
     assert "belum tersedia" not in package_answer
+
+# ============================================================
+# AI-06 — F47-01: Independent Review Additional Stock Matching
+# ============================================================
+
+
+def test_f47_01_additional_exact_and_partial(
+    partial_product_snapshot,
+):
+    """Resolve exact and partial names in one stock request."""
+
+    answer = build_stock_answer(
+        "stok paha atas dan dada berapa",
+        partial_product_snapshot,
+    )
+
+    assert "Paha Atas di freezer tersisa 12 potong" in answer
+    assert "Dada Atas di freezer tersisa 10 potong" in answer
+    assert "Dada Bawah di freezer tersisa 6 potong" in answer
+
+    # Exact matching for Paha Atas must not expand to Paha Bawah.
+    assert "Paha Bawah" not in answer
+
+    # Unrelated products and packages must remain excluded.
+    assert "Nugget" not in answer
+    assert "Paket" not in answer
+    assert "belum terdaftar" not in answer
+
+
+def test_f47_01_additional_known_and_unknown(
+    partial_product_snapshot,
+):
+    """Do not silently ignore an unresolved requested product."""
+
+    answer = build_stock_answer(
+        "stok paha atas sama minyak goreng berapa",
+        partial_product_snapshot,
+    )
+
+    assert "Paha Atas di freezer tersisa 12 potong" in answer
+    assert "Paha Atas di etalase tersisa 0 potong" in answer
+
+    normalized_answer = answer.casefold()
+
+    assert "minyak goreng" in normalized_answer
+
+    assert (
+        "tidak ditemukan" in normalized_answer
+        or "belum terdaftar" in normalized_answer
+    )
+
+    assert "Paha Bawah" not in answer
+    assert "Dada Atas" not in answer
+    assert "Nugget" not in answer
+    assert "Paket" not in answer
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "stok ada berapa sih",
+        "stok masih ada nggak",
+    ],
+    ids=[
+        "informal_quantity",
+        "informal_availability",
+    ],
+)
+def test_f47_01_additional_informal_general_stock(
+    partial_product_snapshot,
+    question,
+):
+    """Recognize informal questions without inventing product names."""
+
+    answer = build_stock_answer(
+        question,
+        partial_product_snapshot,
+    )
+
+    expected = build_stock_answer(
+        "cek semua stok",
+        partial_product_snapshot,
+    )
+
+    assert answer == expected
+    assert "belum terdaftar" not in answer
+    assert "Paha Atas" in answer
+    assert "Dada Atas" in answer
+    assert "Nugget" in answer
+
+
+def test_f47_01_additional_multiple_partial_names(
+    partial_product_snapshot,
+):
+    """Resolve multiple partial product requests independently."""
+
+    answer = build_stock_answer(
+        "stok paha dan dada di freezer",
+        partial_product_snapshot,
+    )
+
+    assert "Paha Atas di freezer tersisa 12 potong" in answer
+    assert "Paha Bawah di freezer tersisa 8 potong" in answer
+    assert "Dada Atas di freezer tersisa 10 potong" in answer
+    assert "Dada Bawah di freezer tersisa 6 potong" in answer
+
+    assert "etalase" not in answer
+    assert "Nugget" not in answer
+    assert "Paket" not in answer
+    assert "belum terdaftar" not in answer
+
+
+def test_f47_01_additional_isolated_product(
+    f47_04_payload,
+):
+    """Preserve F47-04 isolation during mixed product matching."""
+
+    f47_04_payload["data"]["items"].append(
+        stock_item(
+            "e",
+            "Dada Atas",
+            "potongan_ayam",
+            "freezer",
+            10,
+            "potong",
+        )
+    )
+
+    snapshot = parse_stock_summary(f47_04_payload)
+
+    answer = build_stock_answer(
+        "stok dada atas dan paha",
+        snapshot,
+    )
+
+    assert "Dada Atas di freezer tersisa 10 potong" in answer
+    assert "Data stok Paha Atas belum tersedia" in answer
+
+    # Invalid balances must never reappear through partial matching.
+    assert "Paha Atas di freezer tersisa" not in answer
+    assert "Paha Atas di gudang tersisa" not in answer
+    assert "Paha Atas di etalase tersisa" not in answer
+
+    assert "belum terdaftar" not in answer
+    assert "Paket" not in answer
+
+
+def test_f47_01_additional_multiple_exact_names(
+    partial_product_snapshot,
+):
+    """Preserve existing multiple exact matching."""
+
+    answer = build_stock_answer(
+        "stok paha atas dan nugget",
+        partial_product_snapshot,
+    )
+
+    assert "Paha Atas di freezer tersisa 12 potong" in answer
+    assert "Nugget di gudang tersisa 7 porsi" in answer
+
+    assert "Paha Bawah" not in answer
+    assert "Dada Atas" not in answer
+    assert "Paket" not in answer
+    assert "belum terdaftar" not in answer
+
+
+def test_f47_01_additional_product_name_with_conjunction(
+    payload,
+):
+    """Do not split a valid catalog name containing a conjunction."""
+
+    payload["data"]["items"].append(
+        stock_item(
+            "dynamic-conjunction",
+            "Roti dan Selai",
+            "lainnya",
+            "gudang",
+            5,
+            "porsi",
+        )
+    )
+
+    snapshot = parse_stock_summary(payload)
+
+    answer = build_stock_answer(
+        "stok roti dan selai berapa",
+        snapshot,
+    )
+
+    assert answer == (
+        "Roti dan Selai di gudang tersisa 5 porsi."
+    )
+
+# ============================================================
+# AI-06 — F47-01: Additional Stock Matching Edge Cases
+# ============================================================
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "stok paha di freezer dan dada di etalase",
+        "stok paha atas di freezer dan dada",
+    ],
+    ids=[
+        "different_locations",
+        "ambiguous_location_scope",
+    ],
+)
+def test_f47_01_edge_ambiguous_location(
+    partial_product_snapshot,
+    question,
+):
+    """Do not merge different or ambiguous location scopes."""
+
+    answer = build_stock_answer(
+        question,
+        partial_product_snapshot,
+    )
+
+    assert "Lokasi stok yang diminta belum jelas" in answer
+    assert "tersisa" not in answer
+
+
+def test_f47_01_edge_shared_explicit_location(
+    partial_product_snapshot,
+):
+    """Allow multiple requests with the same explicit location."""
+
+    answer = build_stock_answer(
+        "stok paha atas di freezer dan dada di freezer",
+        partial_product_snapshot,
+    )
+
+    assert "Paha Atas di freezer tersisa 12 potong" in answer
+    assert "Dada Atas di freezer tersisa 10 potong" in answer
+    assert "Dada Bawah di freezer tersisa 6 potong" in answer
+
+    assert "Paha Bawah" not in answer
+    assert "etalase" not in answer
+    assert "Paket" not in answer
+    assert "belum jelas" not in answer
+
+
+def test_f47_01_edge_multiple_locations_single_product(
+    partial_product_snapshot,
+):
+    """Preserve multiple location requests for one product."""
+
+    answer = build_stock_answer(
+        "stok paha atas di freezer dan etalase",
+        partial_product_snapshot,
+    )
+
+    assert "Paha Atas di freezer tersisa 12 potong" in answer
+    assert "Paha Atas di etalase tersisa 0 potong" in answer
+
+    assert "Paha Bawah" not in answer
+    assert "Dada Atas" not in answer
+    assert "Paket" not in answer
+    assert "belum jelas" not in answer
+
+
+def test_f47_01_edge_mixed_product_and_category(
+    partial_product_snapshot,
+):
+    """Clarify mixed product and category requests."""
+
+    answer = build_stock_answer(
+        "stok paha atas dan minuman",
+        partial_product_snapshot,
+    )
+
+    assert "Cakupan stok yang diminta belum jelas" in answer
+    assert "tersisa" not in answer
+
+
+def test_f47_01_edge_multiple_unknown_products(
+    partial_product_snapshot,
+):
+    """Unknown requests must not expand to the full catalog."""
+
+    answer = build_stock_answer(
+        "stok minyak goreng dan tepung terigu",
+        partial_product_snapshot,
+    )
+
+    assert "belum terdaftar" in answer
+    assert "tersisa" not in answer
+
+    assert "Paha Atas" not in answer
+    assert "Nugget" not in answer
+    assert "Paket" not in answer
+
+
+def test_f47_01_edge_unknown_partial_qualifier(
+    partial_product_snapshot,
+):
+    """Do not discard unknown qualifiers from a partial name."""
+
+    answer = build_stock_answer(
+        "stok paha atas dan dada fillet",
+        partial_product_snapshot,
+    )
+
+    assert "Paha Atas di freezer tersisa 12 potong" in answer
+
+    normalized_answer = answer.casefold()
+
+    assert "dada fillet" in normalized_answer
+    assert "tidak ditemukan" in normalized_answer
+
+    assert "Dada Atas" not in answer
+    assert "Dada Bawah" not in answer
+    assert "Paha Bawah" not in answer
+    assert "Paket" not in answer
+
+
+def test_f47_01_edge_alias_and_partial(
+    partial_product_snapshot,
+):
+    """Preserve alias priority in coordinated stock requests."""
+
+    answer = build_stock_answer(
+        "stok pahas dan dada di freezer",
+        partial_product_snapshot,
+    )
+
+    assert "Paha Atas di freezer tersisa 12 potong" in answer
+    assert "Dada Atas di freezer tersisa 10 potong" in answer
+    assert "Dada Bawah di freezer tersisa 6 potong" in answer
+
+    assert "Paha Bawah" not in answer
+    assert "etalase" not in answer
+    assert "Paket" not in answer
+    assert "tidak ditemukan" not in answer
+
+
+def test_f47_01_edge_conjunction_name_with_other_product(
+    payload,
+):
+    """Protect internal conjunctions in dynamic product names."""
+
+    payload["data"]["items"].append(
+        stock_item(
+            "dynamic-conjunction",
+            "Roti dan Selai",
+            "lainnya",
+            "gudang",
+            5,
+            "porsi",
+        )
+    )
+
+    snapshot = parse_stock_summary(payload)
+
+    answer = build_stock_answer(
+        "stok roti dan selai dan nugget",
+        snapshot,
+    )
+
+    assert "Roti dan Selai di gudang tersisa 5 porsi" in answer
+    assert "Nugget di gudang tersisa 7 porsi" in answer
+
+    assert "Paha Atas" not in answer
+    assert "Produk Baru" not in answer
+    assert "Paket" not in answer
+    assert "tidak ditemukan" not in answer
+
+
+def test_f47_01_edge_package_and_valid_product(
+    f47_04_payload,
+):
+    """Preserve the F47-04 package withholding policy."""
+
+    snapshot = parse_stock_summary(f47_04_payload)
+
+    answer = build_stock_answer(
+        "stok nugget dan paket besar",
+        snapshot,
+    )
+
+    assert "Nugget di gudang tersisa 7 porsi" in answer
+
+    assert (
+        "Data ketersediaan Paket Besar Paha Atas belum tersedia"
+        in answer
+    )
+
+    assert "tersedia 3 paket" not in answer
+    assert "Paha Atas di freezer tersisa" not in answer
+    assert "Paha Atas di gudang tersisa" not in answer
+
+    assert "Paket Bebas" not in answer
+    assert "Paket Kosong" not in answer
+
+    assert "sebagian data stok" in answer.casefold()

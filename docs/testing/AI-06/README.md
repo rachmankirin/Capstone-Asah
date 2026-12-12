@@ -1260,3 +1260,674 @@ F47-04 implementation and local automated regression verification are complete.
 The defensive package availability policy and backend category-change handling remain subject to team review.
 
 PR #47 remains Draft while the remaining review findings and integration dependencies are being addressed.
+
+## 21. Follow-up Independent Review — Additional Stock Matching
+
+### 21.1. Background
+
+| Field | Description |
+|---|---|
+| Task | AI-06 — Chat Routing |
+| Pull request | #47 |
+| Related finding | F47-01 — Additional Stock Matching |
+| Independent reviewer | Meiza Zafira Angraini (AI) |
+| Implementation and testing | Ulya Sara (AI) |
+| Implementation date | 12 December 2026 |
+| Original reviewed commit | `1404ea3` |
+| Implementation baseline | `bc64cbf` |
+| Environment | Windows, Python 3.11.9 |
+| Testing framework | pytest 9.2.0 |
+
+Independent review yang dilakukan oleh Meiza pada PR #47
+mengidentifikasi beberapa keterbatasan tambahan pada pencocokan
+nama produk dalam Stock Service.
+
+Temuan tersebut berkaitan dengan permintaan beberapa produk
+dalam satu pertanyaan serta variasi bahasa informal pada
+pertanyaan stok umum.
+
+Implementasi partial product matching dari F47-01 dan stock
+snapshot isolation dari F47-04 tetap dipertahankan sebagai
+baseline regression testing.
+
+Perbaikan ini merupakan tindak lanjut terhadap temuan tambahan
+independent review, bukan penggantian implementasi F47-01
+dan F47-04 sebelumnya.
+
+### 21.2. Reproduction Testing
+
+Reproduction testing dilakukan menggunakan synthetic stock
+snapshot tanpa mengakses database production, backend aktual,
+atau external generation provider.
+
+| ID | Query | Observed behavior before the fix |
+|---|---|---|
+| STOCK-01 | `stok paha atas dan dada berapa` | Hanya menampilkan stok Paha Atas |
+| STOCK-02 | `stok paha atas sama minyak goreng berapa` | Permintaan minyak goreng diabaikan tanpa pemberitahuan |
+| STOCK-03 | `stok ada berapa sih` | Menghasilkan respons produk belum terdaftar |
+| STOCK-04 | `stok masih ada nggak` | Menghasilkan respons produk belum terdaftar |
+
+Control probes yang digunakan:
+
+| ID | Query | Result |
+|---|---|---|
+| CONTROL-01 | `stok paha atas di freezer` | PASS |
+| CONTROL-02 | `paha sisa berapa` | PASS |
+| CONTROL-03 | `stok dada` | PASS |
+| CONTROL-04 | `berapa stok semua produk sekarang` | PASS |
+| CONTROL-05 | `stok minyak goreng` | PASS |
+| CONTROL-06 | `stok pahas di freezer` | PASS |
+
+Hasil reproduction testing:
+
+- Existing control probes: 6/6 PASS.
+- Additional findings reproduced: 4/4.
+- Seluruh temuan tambahan berhasil direproduksi pada commit
+  `bc64cbf`.
+- Tidak terdapat perubahan source code selama reproduction testing.
+
+Hasil tersebut menunjukkan bahwa implementasi F47-01 sebelumnya
+tetap berfungsi pada skenario yang telah didukung, tetapi masih
+memiliki keterbatasan dalam menangani coordinated product
+requests dan pertanyaan stok informal.
+
+### 21.3. Root Cause Analysis
+
+Pemeriksaan dilakukan terhadap file berikut:
+
+- `ai-service/app/services/stock_service.py`
+- `ai-service/app/services/product_context_service.py`
+- `ai-service/tests/test_stock_service.py`
+
+Berdasarkan pemeriksaan source code dan reproduction testing,
+terdapat empat penyebab utama.
+
+#### 21.3.1. Exact Matching Prevents Partial Matching
+
+Partial matching sebelumnya hanya dijalankan apabila exact
+matching dan alias matching tidak menemukan produk.
+
+```python
+if not matched:
+    matched = _match_partial_stock_names(
+        normalized,
+        snapshot,
+        categories,
+    )
+```
+
+Pada pertanyaan yang mengandung kombinasi nama produk lengkap
+dan nama produk parsial, keberhasilan exact matching terhadap
+satu produk menyebabkan partial matching untuk produk lainnya
+tidak dijalankan.
+
+Sebagai contoh, pertanyaan `stok paha atas dan dada berapa`
+hanya menghasilkan stok Paha Atas karena exact matching sudah
+berhasil menemukan produk tersebut.
+
+#### 21.3.2. Unresolved Product Requests Are Silently Omitted
+
+Pemeriksaan nama produk yang tidak ditemukan sebelumnya hanya
+dilakukan apabila tidak terdapat produk yang berhasil dicocokkan.
+
+Pada pertanyaan `stok paha atas sama minyak goreng berapa`,
+Paha Atas berhasil ditemukan sehingga permintaan minyak goreng
+tidak diperiksa lebih lanjut.
+
+Kondisi tersebut menyebabkan jawaban terlihat berhasil meskipun
+tidak seluruh permintaan pengguna telah ditangani.
+
+#### 21.3.3. Multiple Partial Product Names
+
+Beberapa nama produk parsial dalam satu pertanyaan sebelumnya
+diproses sebagai satu requested phrase.
+
+Sebagai contoh, pertanyaan `stok paha dan dada di freezer`
+menghasilkan pencarian frasa gabungan yang tidak sesuai dengan
+nama produk pada katalog.
+
+Pencocokan perlu dilakukan secara independen terhadap
+masing-masing permintaan produk.
+
+#### 21.3.4. Informal General-stock Expressions
+
+Kata informal seperti `sih` dan ekspresi `ada nggak` belum
+ditangani dengan tepat oleh mekanisme ekstraksi kata pada
+Stock Service.
+
+Akibatnya, pertanyaan stok umum tanpa nama produk eksplisit
+dapat dianggap sebagai permintaan produk yang tidak terdaftar.
+
+Berdasarkan pemeriksaan tersebut, perbaikan diperlukan pada
+mekanisme request resolution dalam Stock Service.
+
+Tidak diperlukan perubahan terhadap model E13 maupun konfigurasi
+guardrail untuk menangani masalah deterministik tersebut.
+
+### 21.4. RED Testing
+
+Sebelum mengubah source code produksi, delapan regression tests
+ditambahkan pada `tests/test_stock_service.py`.
+
+Pengujian mencakup empat temuan tambahan independent review,
+dua skenario tambahan, dan dua control cases untuk memastikan
+perilaku existing tetap dipertahankan.
+
+| Test case | Expected RED | Actual RED |
+|---|---|---|
+| Exact and partial product matching | FAIL | FAIL |
+| Known and unknown product matching | FAIL | FAIL |
+| Informal quantity question | FAIL | FAIL |
+| Informal availability question | FAIL | FAIL |
+| Multiple partial product names | FAIL | FAIL |
+| Mixed matching with isolated product | FAIL | FAIL |
+| Multiple exact product names | PASS | PASS |
+| Dynamic product name with conjunction | PASS | PASS |
+
+Command:
+
+```bash
+python -m pytest tests/test_stock_service.py -k "f47_01_additional" -v
+```
+
+Result:
+
+```text
+6 failed, 2 passed, 90 deselected in 1.10s
+```
+
+Seluruh enam kegagalan merupakan `AssertionError` yang berkaitan
+dengan perilaku stock matching yang belum sesuai dengan target
+pengujian.
+
+Tidak ditemukan kegagalan akibat syntax error, dependency error,
+maupun fixture error.
+
+Dua control cases berhasil lulus sebelum implementasi dilakukan.
+
+Hasil RED testing berhasil membuktikan bahwa perubahan diperlukan
+pada mekanisme pencocokan produk dalam Stock Service.
+
+### 21.5. Implementation
+
+Perubahan source code produksi dilakukan pada:
+
+```text
+ai-service/app/services/stock_service.py
+```
+
+Implementasi dilakukan dengan mempertahankan shared Product
+Context Service serta mekanisme stock snapshot validation
+yang telah dikembangkan sebelumnya.
+
+#### 21.5.1. Request Resolution Helpers
+
+Helper functions yang ditambahkan:
+
+| Helper | Responsibility |
+|---|---|
+| `_requested_stock_words()` | Mengekstraksi kata yang diminta pengguna dan menangani ekspresi ketersediaan stok informal |
+| `_requested_locations()` | Mengidentifikasi lokasi stok yang disebutkan pengguna |
+| `_split_stock_requests()` | Memisahkan coordinated product requests tanpa memecah nama produk yang valid |
+| `_resolve_stock_request()` | Menyelesaikan exact matching, alias matching, partial matching, category matching, dan unresolved product requests |
+
+Fungsi `build_product_variants()` yang telah tersedia pada
+shared Product Context Service digunakan kembali tanpa
+mengubah implementasi service tersebut.
+
+#### 21.5.2. Independent Product Request Resolution
+
+Setiap permintaan produk dalam coordinated product request
+diproses secara independen.
+
+Exact matching dan alias matching tetap memiliki prioritas
+tertinggi dalam masing-masing permintaan produk.
+
+Partial matching dijalankan apabila exact matching dan alias
+matching tidak berhasil menemukan produk pada bagian permintaan
+yang sedang diproses.
+
+Dengan pendekatan tersebut, keberhasilan exact matching terhadap
+satu produk tidak lagi menghalangi partial matching terhadap
+produk lain yang diminta secara terpisah.
+
+#### 21.5.3. Unresolved Product Reporting
+
+Nama produk yang tidak berhasil dicocokkan tidak lagi diabaikan
+apabila terdapat produk lain yang berhasil ditemukan.
+
+Stock Service tetap menampilkan informasi stok yang valid dan
+memberikan keterangan mengenai nama produk yang tidak ditemukan
+berdasarkan pencocokan nama pada katalog.
+
+Apabila seluruh nama produk yang diminta tidak berhasil
+dicocokkan, Stock Service tetap menghasilkan respons produk
+belum terdaftar.
+
+Permintaan produk yang tidak ditemukan tidak boleh berubah
+menjadi jawaban seluruh katalog stok.
+
+#### 21.5.4. Informal General-stock Handling
+
+Kata `sih` ditambahkan pada `GENERAL_WORDS` untuk mendukung
+variasi bahasa informal.
+
+Ekspresi `ada nggak` ditangani secara kontekstual melalui
+helper `_requested_stock_words()`.
+
+Kata negasi `nggak` tidak dihapus secara global karena dapat
+memiliki makna yang berbeda pada konteks pertanyaan lainnya.
+
+Pertanyaan stok umum yang tidak menyebutkan nama produk tetap
+menghasilkan ringkasan stok sesuai cakupan yang didukung.
+
+#### 21.5.5. Catalog Name Protection
+
+Pemisahan coordinated product requests mendukung kata
+penghubung `dan`, `sama`, dan `atau`.
+
+Nama produk lengkap dan alias yang tersedia pada katalog
+dilindungi agar kata penghubung yang merupakan bagian dari
+nama produk tidak dipisahkan secara tidak sengaja.
+
+Sebagai contoh, nama produk sintetis `Roti dan Selai`
+dipertahankan sebagai satu identitas produk apabila nama tersebut
+tersedia dalam katalog.
+
+Tidak terdapat penambahan hardcoded product names pada
+source code produksi.
+
+#### 21.5.6. Conservative Location and Category Handling
+
+Lokasi yang digunakan bersama oleh beberapa produk dapat
+diproses dalam cakupan yang telah didukung.
+
+Apabila pengguna menyebutkan lokasi yang berbeda untuk setiap
+produk atau terdapat ketidakjelasan cakupan lokasi, Stock
+Service memberikan respons klarifikasi.
+
+Permintaan yang menggabungkan nama produk eksplisit dan kategori
+produk juga ditangani secara konservatif melalui klarifikasi.
+
+Pendekatan tersebut digunakan untuk menghindari pemberian
+informasi stok dengan cakupan produk atau lokasi yang salah.
+
+Dukungan penuh terhadap independent per-product location parsing
+belum menjadi bagian dari implementasi ini.
+
+### 21.6. Preservation of F47-01 and F47-04
+
+Perbaikan Additional Stock Matching tetap mempertahankan
+perilaku existing yang telah dikembangkan pada F47-01 dan
+F47-04.
+
+| Existing behavior | Verification |
+|---|---|
+| Dynamic product catalog matching | PASS |
+| Exact product-name priority | PASS |
+| Existing product aliases | PASS |
+| Whole-word partial matching | PASS |
+| Regular product and package separation | PASS |
+| Unknown-product protection | PASS |
+| Strict stock snapshot validation | PASS |
+| Product-level category-location isolation | PASS |
+| Preservation of isolated product identities | PASS |
+| Invalid stock balance withholding | PASS |
+| Conservative package availability withholding | PASS |
+
+Produk yang mengalami ketidaksesuaian kategori dan lokasi tetap
+dapat dikenali melalui identitas katalog.
+
+Namun, saldo produk yang telah diisolasi tidak boleh kembali
+ditampilkan melalui exact matching, alias matching, maupun
+partial matching.
+
+Produk valid yang tidak terdampak tetap dapat memberikan
+informasi stok.
+
+Kebijakan penahanan ketersediaan paket pada F47-04 tetap
+dipertahankan karena internal stock summary belum menyediakan
+informasi komposisi paket secara lengkap.
+
+Kebijakan tersebut masih memerlukan konfirmasi reviewer dan
+Full Stack.
+
+Tidak terdapat perubahan terhadap mekanisme backend stock
+snapshot validation pada implementasi Additional Stock Matching.
+
+### 21.7. GREEN Testing
+
+Setelah implementasi selesai, seluruh Stock Service tests
+dijalankan untuk memverifikasi regression tests baru dan
+perilaku existing.
+
+Command:
+
+```bash
+python -m pytest tests/test_stock_service.py -q
+```
+
+Result:
+
+```text
+98 passed in 2.64s
+```
+
+Hasil pengujian menunjukkan:
+
+- Additional regression tests: 8/8 PASS.
+- Existing Stock Service tests: 90/90 PASS.
+- Failed automated tests: 0.
+
+Initial combined regression kemudian dilakukan terhadap
+komponen yang berkaitan dengan stock routing.
+
+Command:
+
+```bash
+python -m pytest tests/test_stock_service.py tests/test_product_context.py tests/test_chat_service.py tests/test_classification_integration.py -q
+```
+
+Result:
+
+```text
+202 passed in 8.03s
+```
+
+| Test suite | Result |
+|---|---|
+| Stock Service | 98/98 PASS |
+| Product Context | 33/33 PASS |
+| Chat Service | 31/31 PASS |
+| Classification Integration | 40/40 PASS |
+| **Total** | **202/202 PASS** |
+
+Hasil initial GREEN testing menunjukkan bahwa delapan regression
+tests baru berhasil lulus tanpa menyebabkan kegagalan pada
+existing automated regression tests yang dijalankan.
+
+### 21.8. Additional Edge-case Verification
+
+Setelah initial GREEN testing, sepuluh defensive regression
+cases tambahan dibuat untuk memverifikasi kombinasi produk,
+lokasi, kategori, alias, dan stock snapshot isolation.
+
+Skenario tersebut merupakan pengujian tambahan dari implementer,
+bukan temuan baru yang dilaporkan oleh independent reviewer.
+
+| ID | Scenario | Expected behavior | Result |
+|---|---|---|---|
+| EDGE-01 | Different per-product locations | Memberikan klarifikasi lokasi | PASS |
+| EDGE-02 | Ambiguous location scope | Memberikan klarifikasi lokasi | PASS |
+| EDGE-03 | Shared explicit location | Menampilkan produk pada lokasi bersama | PASS |
+| EDGE-04 | Multiple locations for a single product | Menampilkan lokasi stok yang diminta | PASS |
+| EDGE-05 | Mixed explicit product and category | Memberikan klarifikasi cakupan | PASS |
+| EDGE-06 | Multiple unresolved products | Tidak menampilkan seluruh katalog | PASS |
+| EDGE-07 | Unknown partial-name qualifier | Mempertahankan nama produk yang tidak ditemukan | PASS |
+| EDGE-08 | Alias combined with partial matching | Mempertahankan alias priority dan partial matching | PASS |
+| EDGE-09 | Dynamic product name containing a conjunction | Mempertahankan nama produk lengkap | PASS |
+| EDGE-10 | Valid product combined with withheld package availability | Menampilkan stok valid dan menahan ketersediaan paket | PASS |
+
+Command:
+
+```bash
+python -m pytest tests/test_stock_service.py -k "f47_01_edge" -v
+```
+
+Result:
+
+```text
+10 passed, 98 deselected in 0.65s
+```
+
+Seluruh edge cases berhasil lulus.
+
+Pengujian gabungan terhadap delapan additional regression tests
+dan sepuluh edge cases kemudian dilakukan.
+
+Command:
+
+```bash
+python -m pytest tests/test_stock_service.py -k "f47_01_additional or f47_01_edge" -v
+```
+
+Result:
+
+```text
+18 passed, 90 deselected in 0.59s
+```
+
+Total automated tests baru pada implementasi Additional Stock
+Matching adalah 18 test cases.
+
+### 21.9. Final Combined Regression
+
+Final combined regression dilakukan setelah seluruh additional
+regression tests dan edge cases ditambahkan.
+
+Command:
+
+```bash
+python -m pytest tests/test_stock_service.py tests/test_product_context.py tests/test_chat_service.py tests/test_classification_integration.py -q
+```
+
+| Test suite | Baseline | Added | Final |
+|---|---:|---:|---:|
+| Stock Service | 90 | 18 | 108 |
+| Product Context | 33 | 0 | 33 |
+| Chat Service | 31 | 0 | 31 |
+| Classification Integration | 40 | 0 | 40 |
+| **Total** | **194** | **18** | **212** |
+
+Result:
+
+```text
+212 passed in 5.60s
+```
+
+Seluruh 212 automated tests pada combined regression berhasil
+lulus.
+
+Tidak ditemukan regression failure pada Stock Service,
+Product Context, Chat Service, maupun Classification Integration
+dalam cakupan pengujian tersebut.
+
+### 21.10. Full AI Service Regression
+
+Full regression testing dilakukan terhadap seluruh automated
+tests pada AI Service.
+
+Command:
+
+```bash
+python -m pytest -q
+```
+
+Result:
+
+```text
+556 passed, 1 warning in 15.86s
+```
+
+Perkembangan jumlah automated tests:
+
+| Implementation stage | Automated tests |
+|---|---:|
+| Initial AI-06 baseline | 495 |
+| F47-01 — Partial Product Matching | 513 |
+| F47-04 — Stock Snapshot Isolation | 538 |
+| Additional Stock Matching | 556 |
+
+Final testing summary:
+
+| Verification | Result |
+|---|---|
+| Total automated tests | 556 |
+| Passed | 556 |
+| Failed | 0 |
+| Warnings | 1 |
+| Test execution duration | 15.86 seconds |
+| Full regression status | PASS |
+
+Warning yang muncul merupakan deprecation warning pada
+dependency FastAPI/OpenTelemetry terkait penggunaan modul
+`opentelemetry._logs`.
+
+Warning tersebut juga ditemukan pada regression testing
+sebelumnya dan tidak menyebabkan automated test failure.
+
+Durasi yang dilaporkan merupakan waktu eksekusi automated test
+suite, bukan latency request chatbot pada production environment.
+
+Tidak terdapat pengukuran latency production baru pada
+implementasi ini.
+
+### 21.11. Change Integrity
+
+Perubahan source code dan automated tests sebelum penambahan
+dokumentasi:
+
+| File | Insertions | Deletions |
+|---|---:|---:|
+| `app/services/stock_service.py` | 331 | 50 |
+| `tests/test_stock_service.py` | 397 | 0 |
+| **Total** | **728** | **50** |
+
+Pemeriksaan dilakukan menggunakan:
+
+```bash
+python -m py_compile app/services/stock_service.py tests/test_stock_service.py
+
+git status -sb
+
+git diff --stat
+
+git diff --check
+
+git diff --name-only
+
+git diff --numstat
+```
+
+Hasil pemeriksaan:
+
+| Verification | Result |
+|---|---|
+| Python compilation | PASS |
+| Git whitespace check | PASS |
+| Production changes restricted to Stock Service | PASS |
+| Additional tests restricted to Stock Service tests | PASS |
+| Shared Product Context Service | Unchanged |
+| Classification Service | Unchanged |
+| Chat Service orchestration | Unchanged |
+| E13 classifier artifact | Unchanged in working diff |
+| AI-09 guardrail configuration | Unchanged in working diff |
+| Dataset files | Unchanged in working diff |
+| Public API schema | Unchanged in working diff |
+| Backend and frontend | Unchanged in working diff |
+
+Git menghasilkan warning terkait konversi line ending dari
+LF menjadi CRLF pada working copy Windows.
+
+Warning tersebut bukan syntax error maupun kegagalan source
+code validation.
+
+Perubahan yang dilakukan tidak memerlukan penambahan dependency
+baru.
+
+### 21.12. Scope and Limitations
+
+Implementasi ini merupakan perbaikan deterministik pada
+mekanisme pencocokan dan penyusunan jawaban stok dalam
+Stock Service.
+
+Perbaikan tidak memperkenalkan:
+
+- Classifier baru.
+- Guardrail candidate baru.
+- Fuzzy product matching.
+- Generation provider baru.
+- Perubahan kontrak API backend.
+- Perubahan schema endpoint `/chat`.
+- Perubahan threshold atau konfigurasi evaluasi AI-09.
+
+Keterbatasan yang masih terdapat pada implementasi ini:
+
+| Limitation | Description |
+|---|---|
+| Complex exact-name qualifiers | Qualifier kompleks setelah nama produk lengkap belum seluruhnya didukung |
+| Complex negation | Interpretasi negasi kompleks belum didukung secara menyeluruh |
+| Alternative-product semantics | Kata penghubung alternatif seperti `atau` belum memiliki pemrosesan semantik khusus |
+| Implicit multi-product requests | Permintaan beberapa produk tanpa separator yang didukung belum ditangani secara menyeluruh |
+| Independent location scope | Lokasi berbeda untuk masing-masing produk masih memerlukan klarifikasi |
+| Mixed product/category requests | Kombinasi produk eksplisit dan kategori ditangani secara konservatif melalui klarifikasi |
+| Actual guardrail acceptance | Masih memerlukan integration testing dengan guardrail aktual |
+| Live backend acceptance | Belum dilakukan pengujian baru menggunakan backend aktual |
+| Production latency | Belum dilakukan pengukuran latency production baru |
+
+Dukungan coordinated product requests terbatas pada cakupan
+yang telah diuji dan tidak diklaim sebagai unrestricted
+natural-language understanding.
+
+Pertanyaan dari independent review digunakan untuk deterministic
+routing regression testing, bukan untuk:
+
+- Classifier training.
+- Guardrail threshold tuning.
+- Guardrail candidate selection.
+- Independent blind model evaluation.
+
+Tidak dilakukan perubahan terhadap dataset training, validation,
+held-out test, maupun blind evaluation AI-09.
+
+Tidak dilakukan pengujian baru menggunakan Gemini atau Ollama
+karena implementasi ini berfokus pada jalur deterministic
+database routing.
+
+Kebijakan penahanan ketersediaan paket yang diperkenalkan pada
+F47-04 tetap bersifat konservatif dan masih memerlukan
+konfirmasi reviewer serta Full Stack.
+
+### 21.13. Resolution Summary
+
+| Item | Implementation status |
+|---|---|
+| STOCK-01 — Exact and partial matching | Addressed |
+| STOCK-02 — Known and unresolved product | Addressed |
+| STOCK-03 — Informal quantity question | Addressed |
+| STOCK-04 — Informal availability question | Addressed |
+| Additional edge cases | 10/10 PASS |
+| Additional automated regression | 18/18 PASS |
+| Final combined regression | 212/212 PASS |
+| Full AI Service regression | 556/556 PASS |
+| Git whitespace check | PASS |
+| Actual guardrail acceptance | Pending |
+| Live backend acceptance | Pending |
+| Independent re-review | Pending |
+
+Conclusion:
+
+Seluruh empat temuan tambahan terkait stock matching dari
+independent review Meiza telah ditindaklanjuti pada cakupan
+deterministic Stock Service.
+
+Perbaikan mencakup independent product request resolution,
+kombinasi exact dan partial matching, pelaporan nama produk
+yang tidak ditemukan, serta penanganan pertanyaan stok umum
+dengan variasi bahasa informal.
+
+Perilaku existing dari F47-01 dan F47-04 tetap dipertahankan
+dan telah diverifikasi melalui automated regression testing.
+
+Sebanyak 18 automated regression tests baru berhasil
+ditambahkan, dengan hasil akhir 212/212 PASS pada combined
+regression dan 556/556 PASS pada full AI Service regression.
+
+Implementasi siap diajukan untuk independent re-review setelah
+dokumentasi dan commit diselesaikan.
+
+Kesimpulan ini tidak merupakan final PR approval, actual
+guardrail acceptance, maupun production acceptance.
+
+PR #47 tetap berstatus Draft selama temuan review lainnya
+dan dependency integrasi masih dalam proses penyelesaian.
