@@ -214,3 +214,269 @@ def test_decimal_json_exact():
         async with create_backend_client("https://backend.example", "dummy", transport=httpx.MockTransport(handler)) as client:
             assert (await fetch_sales_summary(client, TODAY)).total_omzet == Decimal("1234.56")
     asyncio.run(run())
+
+# ============================================================
+# AI-06 — IR47-12/13: Sales Date Resolution Regression Tests
+# ============================================================
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "omzet dua hari sebelumnya",
+        "omzet hari sebelumnya",
+        "omzet sebelum kemarin",
+        "omzet sebelum hari ini",
+    ],
+    ids=[
+        "ir47_12_two_days_before",
+        "ir47_12_previous_day",
+        "ir47_13_before_yesterday",
+        "ir47_13_before_today",
+    ],
+)
+def test_ir47_12_13_unsupported_date_resolution(
+    question,
+):
+    """Reject unsupported dates instead of selecting a wrong date."""
+
+    result = resolve_sales_period(
+        question,
+        today=date(2026, 12, 11),
+    )
+
+    assert result.business_date is None
+    assert result.answer == PERIOD_UNSUPPORTED
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "omzet dua hari sebelumnya",
+        "omzet hari sebelumnya",
+        "omzet sebelum kemarin",
+        "omzet sebelum hari ini",
+    ],
+    ids=[
+        "ir47_12_two_days_before",
+        "ir47_12_previous_day",
+        "ir47_13_before_yesterday",
+        "ir47_13_before_today",
+    ],
+)
+def test_ir47_12_13_no_backend_call(
+    question,
+):
+    """Unsupported date expressions must not trigger sales requests."""
+
+    calls = []
+
+    async def handler(request):
+        calls.append(request)
+
+        requested_date = date.fromisoformat(
+            request.url.params["date"]
+        )
+
+        return httpx.Response(
+            200,
+            json=payload(
+                requested_date,
+                amount=1250000,
+                count=43,
+            ),
+        )
+
+    async def run():
+        async with create_backend_client(
+            "https://backend.example",
+            "dummy-token",
+            transport=httpx.MockTransport(handler),
+        ) as client:
+            answer = await answer_sales(
+                question,
+                client,
+                today=date(2026, 12, 11),
+            )
+
+        assert calls == []
+        assert answer == PERIOD_UNSUPPORTED
+        assert "Rp1.250.000" not in answer
+
+    asyncio.run(run())
+
+# ============================================================
+# AI-06 — IR47-12/13: Additional Date Resolution Edge Cases
+# ============================================================
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "omzet sesudah kemarin",
+        "omzet hari sesudahnya",
+        "omzet setelah hari ini",
+        "omzet hari setelahnya",
+        "omzet hari berikutnya",
+        "omzet hari terdahulu",
+        "omzet hari lampau",
+        "omzet hari mendatang",
+        "omzet sebelum tanggal 5 Desember",
+        "omzet setelah 2026-12-05",
+        "OMZET SEBELUM KEMAREN",
+        "omzet sebelum 09/12/2026",
+    ],
+    ids=[
+        "after_yesterday",
+        "day_after",
+        "after_today",
+        "following_day_modifier",
+        "next_day",
+        "previous_day_expression",
+        "past_day",
+        "future_day",
+        "before_named_date",
+        "after_iso_date",
+        "uppercase_relative_alias",
+        "before_numeric_date",
+    ],
+)
+def test_ir47_12_13_edge_unsupported_no_backend_call(
+    question,
+):
+    """Reject unsupported temporal modifiers before fetching sales."""
+
+    fixed_today = date(2026, 12, 11)
+
+    result = resolve_sales_period(
+        question,
+        today=fixed_today,
+    )
+
+    assert result.business_date is None
+    assert result.answer == PERIOD_UNSUPPORTED
+
+    calls = []
+
+    async def handler(request):
+        calls.append(request)
+        pytest.fail("Unexpected sales-summary request")
+
+    async def run():
+        async with create_backend_client(
+            "https://backend.example",
+            "dummy-token",
+            transport=httpx.MockTransport(handler),
+        ) as client:
+            answer = await answer_sales(
+                question,
+                client,
+                today=fixed_today,
+            )
+
+        assert calls == []
+        assert answer == PERIOD_UNSUPPORTED
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize(
+    "question, expected_date",
+    [
+        (
+            "berapa omzet",
+            date(2026, 12, 11),
+        ),
+        (
+            "omzet hari ini",
+            date(2026, 12, 11),
+        ),
+        (
+            "omzet kemaren",
+            date(2026, 12, 10),
+        ),
+        (
+            "omzet tanggal 5 Desember",
+            date(2026, 12, 5),
+        ),
+        (
+            "omzet 09/12/2026",
+            date(2026, 12, 9),
+        ),
+    ],
+    ids=[
+        "default_today",
+        "explicit_today",
+        "yesterday_alias",
+        "named_month_date",
+        "numeric_date",
+    ],
+)
+def test_ir47_12_13_edge_supported_backend_call(
+    question,
+    expected_date,
+):
+    """Preserve supported periods and exact backend date parameters."""
+
+    fixed_today = date(2026, 12, 11)
+
+    result = resolve_sales_period(
+        question,
+        today=fixed_today,
+    )
+
+    assert result.business_date == expected_date
+    assert result.answer is None
+
+    calls = []
+
+    async def handler(request):
+        calls.append(request)
+
+        requested_date = date.fromisoformat(
+            request.url.params["date"]
+        )
+
+        return httpx.Response(
+            200,
+            json=payload(
+                requested_date,
+                amount=1250000,
+                count=43,
+            ),
+        )
+
+    async def run():
+        async with create_backend_client(
+            "https://backend.example",
+            "dummy-token",
+            transport=httpx.MockTransport(handler),
+        ) as client:
+            answer = await answer_sales(
+                question,
+                client,
+                today=fixed_today,
+            )
+
+        assert len(calls) == 1
+
+        assert (
+            calls[0].url.path
+            == "/api/v1/internal/sales-summary"
+        )
+
+        assert dict(calls[0].url.params) == {
+            "date": expected_date.isoformat(),
+        }
+
+        assert (
+            calls[0].headers["Authorization"]
+            == "Bearer dummy-token"
+        )
+
+        assert answer == (
+            f"Omzet pada tanggal {expected_date.isoformat()} "
+            "(WIB) adalah Rp1.250.000 dengan 43 transaksi."
+        )
+
+    asyncio.run(run())

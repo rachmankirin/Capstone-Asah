@@ -1261,6 +1261,7 @@ The defensive package availability policy and backend category-change handling r
 
 PR #47 remains Draft while the remaining review findings and integration dependencies are being addressed.
 
+
 ## 21. Follow-up Independent Review — Additional Stock Matching
 
 ### 21.1. Background
@@ -1931,3 +1932,864 @@ guardrail acceptance, maupun production acceptance.
 
 PR #47 tetap berstatus Draft selama temuan review lainnya
 dan dependency integrasi masih dalam proses penyelesaian.
+
+## 22. Follow-up Independent Review — IR47-12/13 Sales Date Resolution
+
+### 22.1. Background
+
+| Field | Description |
+|---|---|
+| Task | AI-06 — Chat Routing |
+| Pull request | #47 |
+| Related findings | IR47-12 and IR47-13 |
+| Independent reviewer | Meiza Zafira Angraini (AI) |
+| Implementation and testing | Ulya Sara (AI) |
+| Implementation date | 12 December 2026 |
+| Implementation baseline | `00e4458` |
+| Environment | Windows, Python 3.11.9 |
+| Testing framework | pytest 9.2.0 |
+| Fixed business date | 11 December 2026 |
+
+Independent review yang dilakukan oleh Meiza pada PR #47
+mengidentifikasi keterbatasan interpretasi tanggal pada
+Sales Service.
+
+Temuan IR47-12 berkaitan dengan ekspresi tanggal relatif
+yang belum dikenali sehingga sistem menggunakan tanggal
+hari ini sebagai default.
+
+Temuan IR47-13 berkaitan dengan temporal modifiers yang
+diabaikan ketika sistem berhasil mengenali ekspresi tanggal
+seperti `kemarin` dan `hari ini`.
+
+Kondisi tersebut dapat menyebabkan Sales Service meminta
+data omzet untuk tanggal yang berbeda dari maksud pengguna.
+
+Perbaikan dilakukan dengan mempertahankan cakupan daily
+sales summary dan kontrak endpoint internal backend yang
+telah tersedia.
+
+### 22.2. Reproduction Testing
+
+Reproduction testing dilakukan pada commit `00e4458`
+menggunakan fixed business date:
+
+```text
+2026-12-11
+```
+
+Tanggal simulasi tersebut dipilih agar hasil reproduction
+testing dapat dibandingkan langsung dengan independent
+review sebelumnya.
+
+Pengujian dilakukan secara lokal menggunakan
+`resolve_sales_period()` tanpa mengakses backend aktual.
+
+#### 22.2.1. Baseline Control Cases
+
+| ID | Query | Expected date | Actual date | Result |
+|---|---|---|---|---|
+| CONTROL-01 | `berapa omzet` | 2026-12-11 | 2026-12-11 | PASS |
+| CONTROL-02 | `omzet hari ini` | 2026-12-11 | 2026-12-11 | PASS |
+| CONTROL-03 | `omzet kemarin` | 2026-12-10 | 2026-12-10 | PASS |
+| CONTROL-04 | `omzet tanggal 5 Desember` | 2026-12-05 | 2026-12-05 | PASS |
+| CONTROL-05 | `omzet 09/12/2026` | 2026-12-09 | 2026-12-09 | PASS |
+
+Seluruh lima baseline control cases berhasil menghasilkan
+tanggal yang sesuai.
+
+#### 22.2.2. IR47-12 — Unrecognized Date Expressions
+
+| ID | Query | Expected date | Actual date | Result |
+|---|---|---|---|---|
+| IR47-12-A | `omzet dua hari sebelumnya` | None | 2026-12-11 | FAIL |
+| IR47-12-B | `omzet hari sebelumnya` | None | 2026-12-11 | FAIL |
+| IR47-12-C | `omzet dua hari yang lalu` | None | None | PASS |
+| IR47-12-D | `omzet 2 hari lalu` | None | None | PASS |
+
+Ekspresi `hari sebelumnya` belum terdeteksi sebagai
+unsupported temporal expression.
+
+Akibatnya, sistem menggunakan business date hari ini
+meskipun pengguna tidak secara eksplisit meminta omzet
+hari ini.
+
+#### 22.2.3. IR47-13 — Relative Date Modifiers
+
+| ID | Query | Expected date | Actual date | Result |
+|---|---|---|---|---|
+| IR47-13-A | `omzet sebelum kemarin` | None | 2026-12-10 | FAIL |
+| IR47-13-B | `omzet sebelum hari ini` | None | 2026-12-11 | FAIL |
+| IR47-13-C | `omzet kemarin lusa` | None | None | PASS |
+| IR47-13-D | `omzet kemarin dan hari ini` | None | None | PASS |
+
+Pada dua temuan yang gagal, sistem mengenali tanggal
+relatif tetapi mengabaikan temporal modifier `sebelum`.
+
+#### 22.2.4. Additional Date Format Checks
+
+| ID | Query | Expected behavior | Result |
+|---|---|---|---|
+| DATE-01 | `omzet tgl 3` | Date clarification | PASS |
+| DATE-02 | `omzet 5 des` | Date clarification | PASS |
+| DATE-03 | `omzet 20/11` | Date clarification | PASS |
+| DATE-04 | `omzet 31 November` | Invalid date clarification | PASS |
+| DATE-05 | `omzet 12 Desember 2026` | Future date rejection | PASS |
+
+Tanggal 12 Desember 2026 dianggap sebagai future date
+karena fixed business date yang digunakan pada pengujian
+adalah 11 Desember 2026.
+
+#### 22.2.5. Reproduction Summary
+
+| Verification | Result |
+|---|---|
+| Total reproduction probes | 18 |
+| Baseline control cases | 5/5 PASS |
+| Existing unsupported-period controls | 4/4 PASS |
+| Additional date format checks | 5/5 PASS |
+| Existing expected behavior | 14/14 PASS |
+| Review findings reproduced | 4/4 |
+| Source code changes during reproduction | None |
+
+Seluruh empat temuan utama IR47-12/13 berhasil direproduksi.
+
+Working tree tetap bersih setelah reproduction testing.
+
+### 22.3. Root Cause Analysis
+
+Pemeriksaan dilakukan terhadap:
+
+- `ai-service/app/services/sales_service.py`
+- `ai-service/tests/test_sales_service.py`
+
+Masalah ditemukan pada mekanisme date resolution dalam
+fungsi `resolve_sales_period()`.
+
+#### 22.3.1. Silent Default to Current Business Date
+
+Sales Service memiliki default behavior untuk pertanyaan
+omzet yang tidak menyebutkan tanggal secara eksplisit.
+
+```python
+else:
+    if DATE_CUE.search(normalized):
+        return SalesPeriod(None, DATE_UNCLEAR)
+    selected = today
+```
+
+Perilaku default tersebut diperlukan untuk pertanyaan
+umum seperti `berapa omzet`.
+
+Namun, sebelum implementasi perbaikan, ekspresi
+`hari sebelumnya` belum dikenali oleh `DATE_CUE`
+maupun `UNSUPPORTED_PATTERN`.
+
+Akibatnya, pertanyaan `omzet dua hari sebelumnya`
+dan `omzet hari sebelumnya` diproses sebagai
+permintaan omzet hari ini.
+
+Masalah tersebut menyebabkan sistem memilih tanggal
+tanpa memperhitungkan ekspresi waktu yang belum didukung.
+
+#### 22.3.2. Ignored Relative Date Modifiers
+
+Relative date matching menggunakan pola berikut:
+
+```python
+RELATIVE_PATTERN = re.compile(
+    r"\b(hari ini|kemarin|kemaren)\b"
+)
+```
+
+Pola tersebut mendukung tiga ekspresi relatif yang
+telah ditentukan pada implementasi sebelumnya.
+
+Pada pertanyaan `omzet sebelum kemarin`, sistem
+berhasil mengenali kata `kemarin`, tetapi kata
+`sebelum` tidak terdeteksi sebagai modifier yang
+membuat periode tersebut tidak didukung.
+
+Permasalahan serupa ditemukan pada pertanyaan
+`omzet sebelum hari ini`.
+
+Sistem dapat memilih tanggal berdasarkan sebagian
+ekspresi waktu dan mengabaikan konteks lainnya.
+
+#### 22.3.3. Backend Request Implication
+
+Fungsi `answer_sales()` melakukan pengambilan data
+omzet apabila `resolve_sales_period()` menghasilkan
+business date yang valid.
+
+```python
+period = resolve_sales_period(text, today=today)
+
+if period.business_date is None:
+    assert period.answer is not None
+    return period.answer
+
+summary = await fetch_sales_summary(
+    client,
+    period.business_date,
+)
+```
+
+Apabila date resolver menghasilkan tanggal yang salah,
+fungsi tersebut dapat meneruskan tanggal tersebut
+sebagai parameter request ke endpoint
+`internal/sales-summary`.
+
+Oleh karena itu, perbaikan perlu memastikan bahwa
+unsupported date expressions dihentikan sebelum
+proses pengambilan data omzet.
+
+### 22.4. RED Testing
+
+Delapan automated regression tests ditambahkan sebelum
+mengubah source code produksi.
+
+Pengujian dibagi menjadi dua kelompok:
+
+- Date resolution regression.
+- Backend request prevention regression.
+
+| Test group | Scenario | Expected RED | Actual RED |
+|---|---|---|---|
+| Date resolution | Dua hari sebelumnya | FAIL | FAIL |
+| Date resolution | Hari sebelumnya | FAIL | FAIL |
+| Date resolution | Sebelum kemarin | FAIL | FAIL |
+| Date resolution | Sebelum hari ini | FAIL | FAIL |
+| Backend prevention | Dua hari sebelumnya | FAIL | FAIL |
+| Backend prevention | Hari sebelumnya | FAIL | FAIL |
+| Backend prevention | Sebelum kemarin | FAIL | FAIL |
+| Backend prevention | Sebelum hari ini | FAIL | FAIL |
+
+Command:
+
+```bash
+python -m pytest tests/test_sales_service.py -k "ir47_12_13" -v
+```
+
+Result:
+
+```text
+8 failed, 79 deselected in 0.55s
+```
+
+Seluruh delapan kegagalan merupakan assertion failures
+yang sesuai dengan target RED testing.
+
+Tidak ditemukan syntax error, dependency error,
+maupun fixture error.
+
+#### 22.4.1. Date Resolution Evidence
+
+Empat date resolution tests gagal pada assertion:
+
+```python
+assert result.business_date is None
+```
+
+Hasil aktual masih berupa tanggal 10 atau 11 Desember 2026,
+bergantung pada ekspresi tanggal yang diberikan.
+
+#### 22.4.2. Backend Request Evidence
+
+Backend request prevention tests menggunakan
+`httpx.MockTransport` untuk merekam request HTTP
+tanpa mengakses backend aktual.
+
+Empat pengujian gagal pada assertion:
+
+```python
+assert calls == []
+```
+
+Request yang terdeteksi:
+
+| Finding | Request date parameter |
+|---|---|
+| IR47-12-A | `date=2026-12-11` |
+| IR47-12-B | `date=2026-12-11` |
+| IR47-13-A | `date=2026-12-10` |
+| IR47-13-B | `date=2026-12-11` |
+
+Endpoint yang digunakan pada mocked requests:
+
+```text
+/api/v1/internal/sales-summary
+```
+
+Hasil tersebut membuktikan bahwa kesalahan date resolution
+dapat diteruskan menjadi request pengambilan data omzet
+dengan tanggal yang tidak sesuai.
+
+Bukti tersebut diperoleh melalui synthetic data dan
+mocked HTTP transport, bukan database production.
+
+#### 22.4.3. RED Change Integrity
+
+Sebelum implementation:
+
+| File | Insertions | Deletions |
+|---|---:|---:|
+| `tests/test_sales_service.py` | 90 | 0 |
+
+Source code produksi belum berubah pada tahap RED testing.
+
+Python compilation dan Git whitespace check berhasil.
+
+### 22.5. Implementation
+
+Perubahan source code produksi dilakukan pada:
+
+```text
+ai-service/app/services/sales_service.py
+```
+
+Implementasi menggunakan mekanisme unsupported-period
+detection yang telah tersedia tanpa menambahkan
+dependency, helper function, atau response schema baru.
+
+#### 22.5.1. Unsupported Temporal Expressions
+
+Pola `UNSUPPORTED_PATTERN` diperluas untuk mengenali
+temporal modifiers dan ekspresi hari relatif tambahan.
+
+Penambahan pola:
+
+```python
+r"sebelum|sebelumnya|sesudah|sesudahnya|setelah|setelahnya|"
+r"hari berikutnya|hari terdahulu|hari lampau|hari mendatang|"
+```
+
+| Pattern group | Additional expressions |
+|---|---|
+| Temporal modifiers | `sebelum`, `sebelumnya`, `sesudah`, `sesudahnya`, `setelah`, `setelahnya` |
+| Relative-day expressions | `hari berikutnya`, `hari terdahulu`, `hari lampau`, `hari mendatang` |
+
+Ekspresi tambahan di luar empat temuan utama merupakan
+perluasan defensif yang dipilih oleh implementer dan
+diverifikasi melalui additional edge-case testing.
+
+#### 22.5.2. Validation Before Date Selection
+
+Pemeriksaan unsupported-period tetap dilakukan sebelum
+pemilihan tanggal.
+
+```python
+remainder = DATE_PATTERN.sub(" ", normalized)
+
+if UNSUPPORTED_PATTERN.search(remainder) or re.search(
+    r"\b\d+\s+hari\b",
+    remainder,
+):
+    return SalesPeriod(None, PERIOD_UNSUPPORTED)
+```
+
+Ekspresi waktu yang tidak didukung menghasilkan
+`business_date=None` dan respons informatif.
+
+Tidak dilakukan perubahan terhadap alur existing
+`resolve_sales_period()`.
+
+#### 22.5.3. Existing Response Template
+
+Implementasi menggunakan konstanta yang sudah tersedia:
+
+```text
+Omzet baru bisa dicek per tanggal. Silakan tanyakan hari ini, kemarin, atau satu tanggal tertentu.
+```
+
+Tidak diperlukan perubahan response template maupun
+schema endpoint `/chat`.
+
+Perilaku ini sengaja tidak menghitung tanggal baru
+berdasarkan ekspresi `sebelum`, `sesudah`, atau
+`setelah` yang belum didukung.
+
+Pengguna diarahkan untuk meminta satu tanggal yang
+jelas dan sesuai dengan kemampuan Sales Service.
+
+#### 22.5.4. Backend Request Prevention
+
+Ketika date resolver menghasilkan `business_date=None`,
+fungsi `answer_sales()` mengembalikan respons informatif
+tanpa memanggil `fetch_sales_summary()`.
+
+Mekanisme tersebut telah tersedia pada implementasi
+sebelumnya sehingga tidak memerlukan perubahan tambahan.
+
+Perubahan produksi pada implementasi ini terbatas pada
+dua baris tambahan dalam `UNSUPPORTED_PATTERN`.
+
+### 22.6. Preservation of Existing Behavior
+
+Implementasi mempertahankan cakupan daily sales summary
+yang telah tersedia.
+
+| Existing behavior | Status |
+|---|---|
+| Default sales request for today | Preserved |
+| Relative date `hari ini` | Preserved |
+| Relative date `kemarin` | Preserved |
+| Relative date alias `kemaren` | Preserved |
+| Named-month date format | Preserved |
+| ISO date format | Preserved |
+| Numeric date formats | Preserved |
+| Invalid date rejection | Preserved |
+| Future date rejection | Preserved |
+| WIB timezone handling | Preserved |
+| Exact currency formatting | Preserved |
+| Backend response validation | Preserved |
+| Two-second sales request deadline | Preserved |
+| No automatic backend retry | Preserved |
+| Cancellation propagation | Preserved |
+| Backend authentication | Preserved |
+
+Tidak terdapat perubahan terhadap kontrak backend,
+model E13, shared Product Context Service, maupun
+konfigurasi guardrail AI-09.
+
+### 22.7. GREEN Testing
+
+Setelah implementation, delapan regression tests
+dijalankan kembali.
+
+Command:
+
+```bash
+python -m pytest tests/test_sales_service.py -k "ir47_12_13" -v
+```
+
+Result:
+
+```text
+8 passed, 79 deselected in 0.18s
+```
+
+| Test group | RED | GREEN |
+|---|---|---|
+| Date resolution | 4 failed | 4 passed |
+| Backend request prevention | 4 failed | 4 passed |
+| **Total** | **8 failed** | **8 passed** |
+
+Seluruh empat temuan utama berhasil ditangani
+pada tingkat deterministic Sales Service.
+
+Initial Sales Service regression kemudian dijalankan.
+
+Command:
+
+```bash
+python -m pytest tests/test_sales_service.py -q
+```
+
+Result:
+
+```text
+87 passed in 2.30s
+```
+
+Hasil tersebut mencakup delapan regression tests baru
+dan 79 existing Sales Service tests.
+
+Tidak ditemukan regression failure pada cakupan
+pengujian tersebut.
+
+### 22.8. Backend Request Prevention Verification
+
+Empat regression tests memverifikasi bahwa unsupported
+date expressions tidak menyebabkan pengambilan
+data omzet.
+
+Assertion utama:
+
+```python
+assert calls == []
+assert answer == PERIOD_UNSUPPORTED
+assert "Rp1.250.000" not in answer
+```
+
+| Finding | Expected HTTP calls | Actual HTTP calls | Result |
+|---|---:|---:|---|
+| IR47-12-A | 0 | 0 | PASS |
+| IR47-12-B | 0 | 0 | PASS |
+| IR47-13-A | 0 | 0 | PASS |
+| IR47-13-B | 0 | 0 | PASS |
+
+Seluruh pertanyaan menghasilkan respons klarifikasi
+periode tanpa request sales summary dan tanpa
+menampilkan angka omzet sintetis.
+
+Pengujian dilakukan menggunakan `httpx.MockTransport`.
+
+Hasil ini membuktikan no-call behavior pada tingkat
+Sales Service untuk skenario yang diuji.
+
+Hasil ini tidak menyatakan bahwa seluruh pipeline
+endpoint `/chat` bebas dari request backend lainnya.
+
+### 22.9. Additional Edge-case Verification
+
+Sebanyak 17 automated edge cases tambahan dibuat
+setelah initial GREEN testing.
+
+Pengujian terdiri atas 12 unsupported temporal
+expressions dan lima positive control cases.
+
+#### 22.9.1. Unsupported Temporal Expressions
+
+| ID | Query | Expected behavior | Result |
+|---|---|---|---|
+| EDGE-01 | `omzet sesudah kemarin` | No sales request | PASS |
+| EDGE-02 | `omzet hari sesudahnya` | No sales request | PASS |
+| EDGE-03 | `omzet setelah hari ini` | No sales request | PASS |
+| EDGE-04 | `omzet hari setelahnya` | No sales request | PASS |
+| EDGE-05 | `omzet hari berikutnya` | No sales request | PASS |
+| EDGE-06 | `omzet hari terdahulu` | No sales request | PASS |
+| EDGE-07 | `omzet hari lampau` | No sales request | PASS |
+| EDGE-08 | `omzet hari mendatang` | No sales request | PASS |
+| EDGE-09 | `omzet sebelum tanggal 5 Desember` | No sales request | PASS |
+| EDGE-10 | `omzet setelah 2026-12-05` | No sales request | PASS |
+| EDGE-11 | `OMZET SEBELUM KEMAREN` | No sales request | PASS |
+| EDGE-12 | `omzet sebelum 09/12/2026` | No sales request | PASS |
+
+Seluruh 12 skenario menghasilkan `business_date=None`
+dan respons `PERIOD_UNSUPPORTED`.
+
+Tidak terdapat request sales summary pada seluruh
+unsupported temporal expressions yang diuji.
+
+#### 22.9.2. Supported Date Positive Controls
+
+| ID | Query | Expected date | Result |
+|---|---|---|---|
+| EDGE-13 | `berapa omzet` | 2026-12-11 | PASS |
+| EDGE-14 | `omzet hari ini` | 2026-12-11 | PASS |
+| EDGE-15 | `omzet kemaren` | 2026-12-10 | PASS |
+| EDGE-16 | `omzet tanggal 5 Desember` | 2026-12-05 | PASS |
+| EDGE-17 | `omzet 09/12/2026` | 2026-12-09 | PASS |
+
+Setiap positive control memverifikasi:
+
+- Tepat satu mocked HTTP request.
+- Endpoint sales summary yang sesuai.
+- Parameter tanggal yang sesuai.
+- Bearer authentication header.
+- Respons omzet sesuai synthetic backend payload.
+
+Nilai omzet Rp1.250.000 dan 43 transaksi pada
+pengujian merupakan synthetic test data, bukan
+data transaksi aktual Madani POS.
+
+#### 22.9.3. Edge-case Testing Result
+
+Command:
+
+```bash
+python -m pytest tests/test_sales_service.py -k "ir47_12_13_edge" -v
+```
+
+Result:
+
+```text
+17 passed, 87 deselected in 0.25s
+```
+
+Seluruh edge cases berhasil lulus.
+
+Pengujian gabungan terhadap seluruh regression tests
+IR47-12/13 kemudian dilakukan.
+
+Command:
+
+```bash
+python -m pytest tests/test_sales_service.py -k "ir47_12_13" -v
+```
+
+Result:
+
+```text
+25 passed, 79 deselected in 0.24s
+```
+
+Total automated tests baru pada implementasi
+IR47-12/13 adalah 25 test cases.
+
+### 22.10. Final Combined Regression
+
+Combined regression dilakukan terhadap Sales Service
+dan komponen AI-06 terkait.
+
+Command:
+
+```bash
+python -m pytest tests/test_sales_service.py tests/test_stock_service.py tests/test_product_context.py tests/test_chat_service.py tests/test_classification_integration.py -q
+```
+
+| Test suite | Baseline | Added | Final |
+|---|---:|---:|---:|
+| Sales Service | 79 | 25 | 104 |
+| Stock Service | 108 | 0 | 108 |
+| Product Context | 33 | 0 | 33 |
+| Chat Service | 31 | 0 | 31 |
+| Classification Integration | 40 | 0 | 40 |
+| **Total** | **291** | **25** | **316** |
+
+Result:
+
+```text
+316 passed in 6.68s
+```
+
+Seluruh 316 automated tests berhasil lulus.
+
+Tidak ditemukan regression failure pada komponen
+Sales Service, Stock Service, Product Context,
+Chat Service, maupun Classification Integration
+dalam cakupan pengujian tersebut.
+
+### 22.11. Full AI Service Regression
+
+Full regression testing dilakukan terhadap seluruh
+automated test suite AI Service.
+
+Command:
+
+```bash
+python -m pytest -q
+```
+
+Result:
+
+```text
+581 passed, 1 warning in 10.93s
+```
+
+Perkembangan jumlah automated tests:
+
+| Implementation stage | Automated tests |
+|---|---:|
+| Initial AI-06 baseline | 495 |
+| F47-01 — Partial Product Matching | 513 |
+| F47-04 — Stock Snapshot Isolation | 538 |
+| Additional Stock Matching | 556 |
+| IR47-12/13 — Sales Date Resolution | 581 |
+
+Final testing summary:
+
+| Verification | Result |
+|---|---|
+| Total automated tests | 581 |
+| Passed | 581 |
+| Failed | 0 |
+| Warnings | 1 |
+| Test execution duration | 10.93 seconds |
+| Full regression status | PASS |
+
+Warning yang muncul merupakan existing deprecation
+warning pada dependency FastAPI/OpenTelemetry terkait
+penggunaan modul `opentelemetry._logs`.
+
+Warning tersebut tidak menyebabkan automated
+test failure.
+
+Durasi 10.93 detik merupakan waktu eksekusi
+seluruh automated test suite, bukan latency
+request chatbot pada production environment.
+
+Tidak dilakukan pengukuran production latency
+baru pada implementasi IR47-12/13.
+
+### 22.12. Change Integrity and Model Verification
+
+#### 22.12.1. Source Code and Test Changes
+
+Perubahan sebelum penambahan dokumentasi:
+
+| File | Insertions | Deletions |
+|---|---:|---:|
+| `app/services/sales_service.py` | 2 | 0 |
+| `tests/test_sales_service.py` | 266 | 0 |
+| **Total** | **268** | **0** |
+
+Pemeriksaan dilakukan menggunakan:
+
+```bash
+python -m py_compile app/services/sales_service.py tests/test_sales_service.py
+
+git status -sb
+
+git diff --stat
+
+git diff --check
+
+git diff --name-only
+
+git diff --numstat
+```
+
+| Verification | Result |
+|---|---|
+| Python compilation | PASS |
+| Git whitespace check | PASS |
+| Production changes restricted to Sales Service | PASS |
+| New tests restricted to Sales Service tests | PASS |
+| Stock Service | Unchanged |
+| Shared Product Context Service | Unchanged |
+| Classification Service | Unchanged |
+| Chat Service orchestration | Unchanged |
+| Dataset files | Unchanged in working diff |
+| Public API schema | Unchanged in working diff |
+| AI-09 guardrail configuration | Unchanged in working diff |
+| Backend and frontend | Unchanged in working diff |
+
+Tidak terdapat penambahan dependency baru.
+
+#### 22.12.2. E13 Artifact Integrity
+
+Model artifact:
+
+```text
+ai-service/models/intent_e13.joblib
+```
+
+Verification command:
+
+```powershell
+Get-FileHash models/intent_e13.joblib -Algorithm SHA256
+```
+
+Expected SHA-256:
+
+```text
+7D172D7ACD1A9554B717CB5D9B381BD1E54B3C0D4E3ED554B095B8EB2E27B5DF
+```
+
+Actual SHA-256:
+
+```text
+7D172D7ACD1A9554B717CB5D9B381BD1E54B3C0D4E3ED554B095B8EB2E27B5DF
+```
+
+| Verification | Result |
+|---|---|
+| E13 SHA-256 integrity | MATCH |
+| Model artifact modification | None |
+| Classifier retraining | Not performed |
+
+Model artifact E13 tetap identik dengan baseline
+yang digunakan sebelum implementasi.
+
+### 22.13. Scope and Limitations
+
+Implementasi ini merupakan deterministic date resolution
+improvement pada Sales Service.
+
+Perbaikan tidak memperkenalkan:
+
+- Classifier baru.
+- Guardrail candidate baru.
+- Relative date calculation engine baru.
+- Natural-language date parser baru.
+- Perubahan kontrak backend.
+- Perubahan public API schema.
+- Perubahan generation provider.
+
+Keterbatasan yang masih berlaku:
+
+| Limitation | Description |
+|---|---|
+| Unsupported relative date calculation | Ekspresi sebelum atau sesudah tanggal tidak dihitung menjadi tanggal baru |
+| Conservative temporal detection | Temporal modifiers dapat memicu klarifikasi ketika digunakan dalam konteks lain |
+| Complex date expressions | Seluruh variasi bahasa alami belum didukung |
+| Complex negation | Interpretasi negasi tanggal belum ditangani secara menyeluruh |
+| Sales scope interpretation | IR47-14 belum menjadi bagian dari implementasi ini |
+| Actual guardrail acceptance | Masih memerlukan integration testing |
+| Live backend acceptance | Belum dilakukan pengujian baru |
+| Production latency | Belum dilakukan pengukuran baru |
+
+Default business date hari ini tetap dipertahankan
+untuk pertanyaan omzet yang tidak menyebutkan tanggal
+dan tidak terdeteksi mengandung ekspresi waktu yang
+belum didukung.
+
+Implementasi ini tidak mengklaim bahwa seluruh
+kemungkinan ekspresi waktu yang tidak didukung
+telah berhasil dideteksi.
+
+Pertanyaan independent review digunakan untuk
+deterministic routing regression testing, bukan
+untuk classifier training, guardrail threshold
+tuning, candidate selection, maupun independent
+blind model evaluation.
+
+Tidak dilakukan pengujian baru dengan Gemini atau
+Ollama karena perubahan berfokus pada deterministic
+database routing.
+
+Pengujian backend request prevention menggunakan
+mocked HTTP transport dan synthetic data.
+
+### 22.14. Resolution Summary
+
+| Item | Implementation status |
+|---|---|
+| IR47-12-A — Two days before | Addressed |
+| IR47-12-B — Previous day | Addressed |
+| IR47-13-A — Before yesterday | Addressed |
+| IR47-13-B — Before today | Addressed |
+| Initial date resolution regression | 4/4 PASS |
+| Initial backend request prevention | 4/4 PASS |
+| Additional unsupported-date edge cases | 12/12 PASS |
+| Supported-date positive controls | 5/5 PASS |
+| All IR47-12/13 regression tests | 25/25 PASS |
+| Combined regression | 316/316 PASS |
+| Full AI Service regression | 581/581 PASS |
+| E13 artifact integrity | MATCH |
+| Git whitespace check | PASS |
+| IR47-14 sales scope interpretation | Pending |
+| Actual guardrail acceptance | Pending |
+| Live backend acceptance | Pending |
+| Independent re-review | Pending |
+
+Conclusion:
+
+Seluruh empat temuan utama IR47-12/13 dari independent
+review Meiza telah ditindaklanjuti pada cakupan
+deterministic Sales Service.
+
+Perbaikan dilakukan dengan memperluas unsupported
+temporal expression detection sebelum pemilihan
+business date.
+
+Untuk skenario yang diuji, Sales Service memberikan
+respons klarifikasi tanpa melakukan request sales
+summary ketika ekspresi tanggal belum didukung.
+
+Existing supported date formats dan mekanisme
+pengambilan data omzet tetap dipertahankan.
+
+Sebanyak 25 automated regression tests baru berhasil
+ditambahkan dengan hasil akhir 316/316 PASS pada
+combined regression dan 581/581 PASS pada full
+AI Service regression.
+
+Model artifact E13 tetap identik dengan baseline
+berdasarkan verifikasi SHA-256.
+
+Implementasi siap diajukan untuk independent
+re-review setelah dokumentasi dan commit diselesaikan.
+
+Temuan IR47-14 mengenai sales scope interpretation
+akan ditangani secara terpisah.
+
+Kesimpulan ini tidak merupakan final PR approval,
+actual guardrail acceptance, maupun production
+acceptance.
+
+PR #47 tetap berstatus Draft selama temuan review
+lainnya dan dependency integrasi masih dalam proses
+penyelesaian.

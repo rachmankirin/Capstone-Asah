@@ -38,6 +38,8 @@ UNSUPPORTED_PATTERN = re.compile(
     r"\b(?:minggu|mingguan|pekan|bulan|bulanan|tahun|tahunan|kuartal|semester|"
     r"rentang|sejak|hingga|sampai|selama|antara|s\s*/\s*d|"
     r"lusa|besok|kemarin lusa|hari yang lalu|hari lalu|hari terakhir|hari ke depan|"
+    r"sebelum|sebelumnya|sesudah|sesudahnya|setelah|setelahnya|"
+    r"hari berikutnya|hari terdahulu|hari lampau|hari mendatang|"
     r"pagi|siang|sore|malam|jam|per jam|semua waktu|seluruh waktu|"
     r"senin|selasa|rabu|kamis|jumat|sabtu|ahad)\b"
 )
