@@ -4102,3 +4102,1482 @@ actual guardrail acceptance, maupun production acceptance.
 PR #47 tetap berstatus Draft selama temuan review lainnya,
 persetujuan terkait kontrak, dan dependency integrasi
 masih dalam proses penyelesaian.
+
+
+---
+
+## 24. Follow-up Review — F47-02 Generation Failure Handling
+
+### 24.1. Background
+
+| Field | Description |
+|---|---|
+| Task | AI-06 — Chat Routing |
+| Pull request | #47 |
+| Related finding | F47-02 |
+| Reviewers | Abdur Rachman and Meiza Zafira Angraini |
+| Initial SOP Connector implementation | Meiza Zafira Angraini |
+| Follow-up implementation and testing | Ulya Sara |
+| Implementation baseline | `c32fec4` |
+| AI-08 reference checkpoint | `582a8ee` |
+| Environment | Windows, Python 3.11.9 |
+| Testing framework | pytest 9.2.0 |
+| Baseline automated tests | 615 |
+
+Review terhadap PR #47 mengidentifikasi keterbatasan
+generation failure handling pada jalur `tanya_sop`.
+
+Pada implementasi sebelumnya, exception dari RAG
+provider dapat dipropagasikan oleh SOP Connector
+hingga Chat Router.
+
+Expected operational failures yang tidak ditangani
+oleh provider berpotensi menyebabkan HTTP 500,
+termasuk terminal generation timeout.
+
+SOP Connector juga belum memiliki application-level
+deadline terhadap keseluruhan pemanggilan RAG provider.
+
+Berdasarkan pembagian tanggung jawab terbaru,
+implementasi lanjutan AI-06, termasuk F47-02 dan
+F47-03, dikerjakan oleh Ulya.
+
+Kontribusi awal Meiza pada Classification Service
+dan SOP Connector tetap dipertahankan.
+
+### 24.2. Implementation Scope
+
+Perbaikan F47-02 berfokus pada:
+
+- Terminal provider timeout handling.
+- RAG provider application-level deadline.
+- Static fallback response.
+- Explicit RAG provider contract.
+- Unexpected error propagation.
+- Cancellation propagation.
+- Logging privacy.
+- HTTP integration regression testing.
+
+Perbaikan tidak mengimplementasikan ulang mekanisme
+Gemini-to-Ollama failover.
+
+Integrasi aktual AI-07 dan AI-08 dilakukan melalui
+RAG provider sesuai pembagian tanggung jawab
+masing-masing komponen.
+
+Missing RAG provider handling tidak diubah pada
+tahap ini karena menjadi cakupan F47-03.
+
+### 24.3. Baseline Verification
+
+Sebelum implementasi, repository berada pada
+commit `c32fec4`.
+
+| Verification | Result |
+|---|---|
+| Branch | `ai/AI-06-chat-routing` |
+| Baseline commit | `c32fec4` |
+| Working tree | Clean |
+| Local vs origin | 0 ahead, 0 behind |
+| Python version | 3.11.9 |
+| Baseline full regression | 615 PASS |
+
+#### 24.3.1. Existing SOP Integration Regression
+
+Command:
+
+```bash
+python -m pytest tests/test_sop_integration.py -v
+```
+
+Result:
+
+```text
+22 passed in 0.13s
+```
+
+#### 24.3.2. Existing Combined Regression
+
+Command:
+
+```bash
+python -m pytest tests/test_sop_integration.py tests/test_chat_service.py tests/test_chat_endpoint.py tests/test_chat_runtime.py tests/test_chat_integration.py -q
+```
+
+Result:
+
+```text
+110 passed, 1 warning in 3.73s
+```
+
+Seluruh existing tests berhasil lulus sebelum
+perubahan produksi F47-02 dilakukan.
+
+### 24.4. Source Code and Contract Inspection
+
+#### 24.4.1. AI-06 Components
+
+| File | Inspection purpose |
+|---|---|
+| `app/services/sop_service.py` | RAG provider contract and result validation |
+| `app/services/chat_service.py` | SOP routing and response composition |
+| `app/routers/chat.py` | HTTP response and error mapping |
+| `app/services/chat_runtime.py` | Dependency injection and lifecycle |
+| `tests/test_sop_integration.py` | Existing provider behavior |
+| `tests/test_chat_service.py` | Routing integration behavior |
+| `tests/test_chat_endpoint.py` | HTTP response and authentication |
+| `tests/test_chat_runtime.py` | Runtime dependency integration |
+| `tests/test_chat_integration.py` | E13 and chatbot integration |
+
+Pada implementasi sebelumnya, SOP Connector
+memanggil provider melalui:
+
+```python
+result = await self._rag_provider.answer(
+    text
+)
+```
+
+Tidak terdapat application-level deadline maupun
+terminal timeout handling pada pemanggilan tersebut.
+
+Valid provider results telah diperiksa melalui
+`_validate_result()`.
+
+SOP Connector juga telah mendukung valid
+`SopResult` dengan `source="fallback"` dan
+`fallback=True`.
+
+Chat Service meneruskan hasil SOP Connector:
+
+```python
+elif intent == "tanya_sop":
+    sop = await self._sop_service.answer(request.text)
+    return ChatResponse(
+        intent="tanya_sop",
+        confidence=confidence,
+        answer=sop.answer,
+        source=sop.source,
+        fallback=sop.fallback,
+    )
+```
+
+Oleh karena itu, perubahan response handling dapat
+dilakukan pada SOP Connector tanpa mengubah
+Chat Service orchestration.
+
+#### 24.4.2. AI-08 Reference Implementation
+
+Source code AI-08 diperiksa melalui commit `582a8ee`
+tanpa checkout atau merge branch.
+
+Commands:
+
+```bash
+git -C .. --no-pager show 582a8ee:ai-service/app/services/failover_service.py
+
+git -C .. --no-pager show 582a8ee:ai-service/app/services/gemini_service.py
+
+git -C .. --no-pager show 582a8ee:ai-service/app/services/ollama_service.py
+
+git -C .. --no-pager show 582a8ee:ai-service/tests/test_failover_service.py
+```
+
+| AI-08 capability | Inspection result |
+|---|---|
+| Asynchronous Gemini generation | Available |
+| Asynchronous Ollama generation | Available |
+| Gemini application-level timeout | Available |
+| Ollama application-level timeout | Available |
+| Sequential engine failover | Available |
+| Static fallback result | Available |
+| Cancellation propagation | Existing implementation |
+| Overall RAG provider deadline | Not available in inspected pipeline |
+| Typed operational exceptions | Not available |
+| AI-06 integration | Pending |
+
+AI-08 menyediakan struktur:
+
+```python
+@dataclass(frozen=True)
+class GenerationResult:
+    answer: str
+    source: Literal["rag", "fallback"]
+    fallback: bool
+    engine: Literal["gemini", "ollama"] | None
+```
+
+AI-06 menyediakan struktur:
+
+```python
+@dataclass(frozen=True)
+class SopResult:
+    answer: str
+    source: SopSource
+    fallback: bool
+```
+
+Kedua struktur kompatibel secara semantik pada
+field `answer`, `source`, dan `fallback`, tetapi
+merupakan tipe objek yang berbeda.
+
+RAG provider aktual perlu mengonversi
+`GenerationResult` menjadi `SopResult`.
+
+Contoh konsep integrasi:
+
+```python
+generation = await generate_with_failover(prompt)
+
+return SopResult(
+    answer=generation.answer,
+    source=generation.source,
+    fallback=generation.fallback,
+)
+```
+
+Contoh tersebut merupakan proposed integration flow,
+bukan implementasi yang ditambahkan pada F47-02.
+
+#### 24.4.3. Existing C1 Contract
+
+| Parameter | Agreed budget |
+|---|---|
+| Database routing latency | < 5 seconds |
+| Internal backend request | 2 seconds |
+| Gemini generation | 8 seconds |
+| Ollama generation | 8 seconds |
+| Retrieval and overhead | 4 seconds |
+| Total generation budget | 20 seconds |
+| Backend request timeout | 25 seconds |
+
+Berdasarkan `docs/system-design.md`, kegagalan Gemini
+harus diikuti percobaan Ollama selama budget masih
+tersedia.
+
+Keberhasilan secondary engine tetap menghasilkan
+`fallback=False` apabila jawaban berasal dari
+dokumen SOP.
+
+Apabila kedua engine gagal atau generation budget
+habis, sistem menghasilkan static fallback dengan
+HTTP 200 dan `fallback=True`.
+
+Arahan mentor mengenai target respons 10 detik
+belum diterapkan sebagai perubahan kontrak C1
+secara sepihak.
+
+### 24.5. Reproduction Testing
+
+Reproduction dilakukan menggunakan simulated
+RAG provider pada baseline `c32fec4`.
+
+Tidak dilakukan akses terhadap Gemini, Ollama,
+ChromaDB, backend, atau database aktual.
+
+#### 24.5.1. Reproduction Scenarios
+
+| ID | Scenario | Actual outcome |
+|---|---|---|
+| CONTROL-01 | Successful RAG response | `rag`, `False` |
+| CONTROL-02 | Information not found | `rag`, `False` |
+| F47-02-A | Generic RuntimeError | Exception propagated |
+| F47-02-B | Terminal TimeoutError | Exception propagated |
+| F47-02-C | Valid provider fallback | `fallback`, `True` |
+| CONTROL-03 | Unexpected TypeError | Exception propagated |
+| CONTROL-04 | Cancellation | Cancellation propagated |
+| CONTROL-05 | Invalid provider result | RuntimeError propagated |
+
+Seluruh delapan skenario memanggil provider
+tepat satu kali.
+
+#### 24.5.2. Reproduction Evidence
+
+Terminal timeout menghasilkan:
+
+```text
+Outcome: EXCEPTION PROPAGATED
+Exception type: TimeoutError
+Exception message: Simulated generation timeout
+Provider calls: 1
+```
+
+Valid provider fallback menghasilkan:
+
+```text
+Outcome: RESPONSE
+Answer: Jawaban cadangan simulasi.
+Source: fallback
+Fallback: True
+Provider calls: 1
+```
+
+Generic RuntimeError tetap dipropagasikan.
+
+Perilaku tersebut tidak otomatis dikategorikan
+sebagai bug karena generic RuntimeError dapat
+merepresentasikan unexpected programming error.
+
+#### 24.5.3. Reproduction Summary
+
+| Verification | Result |
+|---|---|
+| Total reproduction probes | 8 |
+| Expected reproduction outcomes | 8/8 |
+| Terminal timeout propagation | Reproduced |
+| Existing valid fallback support | Confirmed |
+| Unexpected error propagation | Confirmed |
+| Cancellation propagation | Confirmed |
+| Actual provider access | Not performed |
+| Production source changes | None |
+| Working tree after reproduction | Clean |
+
+### 24.6. Root Cause Analysis
+
+#### 24.6.1. Missing Terminal Timeout Handling
+
+SOP Connector belum membedakan terminal provider
+timeout dari unexpected programming errors.
+
+Terminal `TimeoutError` diteruskan kepada caller
+tanpa menghasilkan fallback response.
+
+Chat Router tidak memiliki specific handling
+terhadap exception tersebut, sehingga kondisi
+tersebut dapat berakhir sebagai HTTP 500.
+
+#### 24.6.2. Missing Overall Provider Deadline
+
+AI-08 telah memiliki individual engine timeout.
+
+Namun, keseluruhan pemanggilan RAG provider dapat
+mencakup retrieval, context preparation, prompt
+construction, generation, dan response processing.
+
+Individual engine timeout tidak membatasi seluruh
+proses tersebut.
+
+Application-level deadline ditambahkan pada batas
+pemanggilan RAG provider melalui SOP Connector.
+
+#### 24.6.3. Broad Exception Handling in AI-08
+
+AI-08 pada checkpoint `582a8ee` menggunakan:
+
+```python
+except Exception as exc:
+    logger.warning(
+        "Generation provider %s failed (%s)",
+        engine,
+        type(exc).__name__,
+    )
+```
+
+Pendekatan tersebut mengisolasi berbagai kegagalan
+provider, tetapi juga dapat menangkap unexpected
+programming errors.
+
+Keterbatasan ini dicatat sebagai follow-up AI-08.
+
+F47-02 tidak mengubah source code AI-08 dan tidak
+mengklaim bahwa broad exception handling pada
+generation engine telah diselesaikan.
+
+#### 24.6.4. Selected Responsibility Boundary
+
+| Component | Responsibility |
+|---|---|
+| Gemini Service | Primary generation |
+| Ollama Service | Secondary generation |
+| AI-08 Failover Service | Engine switching and generation fallback |
+| AI-07 RAG Provider | Retrieval and generation orchestration |
+| AI-06 SOP Connector | Provider deadline, terminal timeout handling, and result validation |
+| Chat Service | Routing and response composition |
+| Chat Router | HTTP interface and error mapping |
+
+Penempatan overall provider deadline pada SOP
+Connector merupakan keputusan desain implementer
+yang masih memerlukan independent review.
+
+Pendekatan tersebut dipilih untuk menghindari
+duplikasi engine failover dan memungkinkan deadline
+mencakup keseluruhan pemanggilan RAG provider.
+
+### 24.7. RED Testing
+
+Enam regression tests ditambahkan sebelum perubahan
+source code produksi.
+
+| Test scenario | Expected RED | Actual RED |
+|---|---|---|
+| Terminal provider timeout | FAIL | FAIL |
+| Overall provider deadline | FAIL | FAIL |
+| RuntimeError propagation | PASS | PASS |
+| TypeError propagation | PASS | PASS |
+| ValueError propagation | PASS | PASS |
+| Provider cancellation | PASS | PASS |
+| **Total** | **2 FAIL, 4 PASS** | **2 FAIL, 4 PASS** |
+
+Command:
+
+```bash
+python -m pytest tests/test_sop_integration.py -k "f47_02" -v
+```
+
+Result:
+
+```text
+2 failed, 4 passed, 22 deselected in 0.29s
+```
+
+#### 24.7.1. Terminal Timeout Failure
+
+Test:
+
+```text
+test_f47_02_terminal_provider_timeout_returns_fallback
+```
+
+Actual failure:
+
+```text
+TimeoutError: Simulated terminal generation timeout
+```
+
+Test membuktikan bahwa terminal timeout masih
+dipropagasikan oleh SOP Connector.
+
+#### 24.7.2. Overall Deadline Failure
+
+Test:
+
+```text
+test_f47_02_global_provider_deadline_returns_fallback
+```
+
+Expected answer:
+
+```text
+Maaf, layanan SOP sedang mengalami gangguan.
+Silakan coba kembali beberapa saat lagi.
+```
+
+Actual answer:
+
+```text
+Late generation response.
+```
+
+Test membuktikan bahwa provider masih dapat
+menghasilkan late response ketika deadline
+belum diterapkan.
+
+#### 24.7.3. RED Change Integrity
+
+| File | Insertions | Deletions |
+|---|---:|---:|
+| `tests/test_sop_integration.py` | 141 | 0 |
+
+Python compilation dan Git whitespace check
+berhasil pada tahap RED.
+
+Tidak terdapat perubahan source code produksi.
+
+### 24.8. Implementation
+
+Perubahan source code produksi dilakukan pada:
+
+```text
+ai-service/app/services/sop_service.py
+```
+
+#### 24.8.1. Generation Budget
+
+Konstanta yang ditambahkan:
+
+```python
+SOP_GENERATION_BUDGET_SECONDS = 20
+```
+
+Nilai tersebut mengikuti existing C1 contract.
+
+Budget membatasi asynchronous call terhadap
+RAG provider setelah input validation.
+
+Budget tidak mencakup keseluruhan request `/chat`,
+termasuk stock-summary fetching, classification,
+guardrail evaluation, dan overhead sebelum
+pemanggilan SOP Connector.
+
+#### 24.8.2. Static Fallback Response
+
+Response template:
+
+```python
+SOP_GENERATION_FALLBACK_ANSWER = (
+    "Maaf, layanan SOP sedang mengalami gangguan. "
+    "Silakan coba kembali beberapa saat lagi."
+)
+```
+
+Static fallback helper:
+
+```python
+@staticmethod
+def _generation_fallback_response() -> SopResult:
+    """Return a static response for terminal generation timeouts."""
+
+    return SopResult(
+        answer=SOP_GENERATION_FALLBACK_ANSWER,
+        source="fallback",
+        fallback=True,
+    )
+```
+
+Fallback tidak memberikan informasi prosedur yang
+tidak dapat diverifikasi melalui dokumen SOP.
+
+Response template juga tidak menampilkan raw
+provider exception atau detail konfigurasi internal.
+
+#### 24.8.3. Explicit RAG Provider Contract
+
+Protocol `RagProvider` diperbarui melalui
+method documentation.
+
+Kontrak membedakan:
+
+| Provider outcome | Required behavior |
+|---|---|
+| Grounded generation success | Valid `SopResult("rag", False)` metadata |
+| Secondary-engine success | Valid `SopResult("rag", False)` metadata |
+| Retrieval information not found | Return `None` |
+| All generation engines failed | Valid fallback `SopResult` |
+| Terminal provider timeout | Raise `TimeoutError` |
+| Unexpected programming error | Propagate exception |
+| Cancellation | Propagate cancellation |
+
+Metadata pada tabel merujuk pada `source` dan
+`fallback`, bukan positional constructor arguments.
+
+RAG provider bertanggung jawab menjalankan
+mekanisme failover AI-08 sebelum meneruskan
+terminal provider timeout.
+
+Individual Gemini timeout yang masih memungkinkan
+percobaan Ollama tidak boleh langsung dianggap
+sebagai terminal provider timeout.
+
+#### 24.8.4. Application-level Deadline
+
+Pemanggilan provider diperbarui menggunakan
+`asyncio.timeout()`.
+
+```python
+try:
+    async with asyncio.timeout(
+        SOP_GENERATION_BUDGET_SECONDS
+    ):
+        result = await self._rag_provider.answer(
+            text
+        )
+
+except TimeoutError:
+    logger.warning(
+        "SOP provider timed out; using static fallback."
+    )
+
+    return self._generation_fallback_response()
+```
+
+SOP Connector hanya menangkap `TimeoutError`
+pada batas pemanggilan provider.
+
+Tidak terdapat general `except Exception`
+pada implementasi F47-02.
+
+#### 24.8.5. Updated SOP Answer Flow
+
+```python
+async def answer(
+    self,
+    text: str,
+) -> SopResult:
+    """Resolve a SOP request within the configured generation budget."""
+
+    text = self._validate_text(text)
+
+    if self._rag_provider is None:
+        return self._unavailable_response()
+
+    try:
+        async with asyncio.timeout(
+            SOP_GENERATION_BUDGET_SECONDS
+        ):
+            result = await self._rag_provider.answer(
+                text
+            )
+
+    except TimeoutError:
+        # Handle terminal provider timeouts and budget exhaustion.
+        # Never expose prompts, credentials, or raw exception details.
+        logger.warning(
+            "SOP provider timed out; using static fallback."
+        )
+
+        return self._generation_fallback_response()
+
+    if result is None:
+        return self._unavailable_response()
+
+    return self._validate_result(result)
+```
+
+Execution flow:
+
+```text
+User request
+    |
+    v
+Chat Service
+    |
+    v
+SOP Connector
+    |
+    v
+Input validation
+    |
+    v
+RAG provider configured?
+    |
+    +-- No --> Existing unavailable response
+    |
+    v
+asyncio.timeout(20)
+    |
+    v
+RAG provider execution
+    |
+    +-- Terminal TimeoutError
+    |       |
+    |       v
+    |   Static fallback
+    |
+    +-- Budget exhausted
+    |       |
+    |       v
+    |   Static fallback
+    |
+    +-- Unexpected error
+    |       |
+    |       v
+    |   Exception propagation
+    |
+    +-- Cancellation
+    |       |
+    |       v
+    |   Cancellation propagation
+    |
+    +-- None
+    |       |
+    |       v
+    |   Information not found
+    |
+    v
+Validate SopResult
+    |
+    v
+Return validated response
+```
+
+Missing provider behavior pada diagram masih
+mengikuti existing implementation.
+
+Perubahan kondisi tersebut dilakukan secara
+terpisah melalui F47-03.
+
+### 24.9. Preservation of Existing Behavior
+
+| Existing behavior | Result |
+|---|---|
+| Input string validation | Preserved |
+| Input whitespace trimming | Preserved |
+| Maximum input length | Preserved |
+| Successful RAG response | Preserved |
+| Provider fallback response | Preserved |
+| Information not found response | Preserved |
+| Missing provider behavior | Preserved temporarily |
+| Response answer trimming | Preserved |
+| Source and fallback validation | Preserved |
+| Invalid provider result rejection | Preserved |
+| Generic RuntimeError propagation | Preserved |
+| TypeError propagation | Preserved |
+| ValueError propagation | Preserved |
+| Cancellation propagation | Preserved |
+| Classifier confidence semantics | Preserved |
+| Chat Service routing | Preserved |
+| Public API response schema | Preserved |
+
+Seluruh 22 existing SOP integration tests
+tetap lulus setelah implementasi.
+
+### 24.10. Initial GREEN Testing
+
+Command:
+
+```bash
+python -m pytest tests/test_sop_integration.py -k "f47_02" -v
+```
+
+Result:
+
+```text
+6 passed, 22 deselected in 0.07s
+```
+
+| Test group | RED | GREEN |
+|---|---|---|
+| Terminal provider timeout | FAIL | PASS |
+| Overall provider deadline | FAIL | PASS |
+| Unexpected error propagation | 3 PASS | 3 PASS |
+| Provider cancellation | PASS | PASS |
+| **Total** | **2 FAIL, 4 PASS** | **6 PASS** |
+
+#### 24.10.1. Initial SOP Integration Regression
+
+Command:
+
+```bash
+python -m pytest tests/test_sop_integration.py -q
+```
+
+Result:
+
+```text
+28 passed in 0.16s
+```
+
+#### 24.10.2. Initial Combined Regression
+
+Command:
+
+```bash
+python -m pytest tests/test_sop_integration.py tests/test_chat_service.py tests/test_chat_endpoint.py tests/test_chat_runtime.py tests/test_chat_integration.py -q
+```
+
+Result:
+
+```text
+116 passed, 1 warning in 3.37s
+```
+
+### 24.11. Deadline and Cancellation Verification
+
+#### 24.11.1. Terminal Provider Timeout
+
+Provider disimulasikan menghasilkan:
+
+```python
+TimeoutError(
+    "Simulated terminal generation timeout"
+)
+```
+
+Test memverifikasi:
+
+- Valid `SopResult`.
+- Exact static fallback answer.
+- `source="fallback"`.
+- `fallback=True`.
+- Tidak terdapat raw exception detail pada answer.
+- Provider dipanggil tepat satu kali.
+
+Result: PASS.
+
+#### 24.11.2. Overall Provider Deadline
+
+Untuk menghindari waktu pengujian 20 detik,
+generation budget diperkecil menggunakan
+pytest monkeypatch:
+
+```python
+SOP_GENERATION_BUDGET_SECONDS = 0.01
+```
+
+Simulated provider membutuhkan:
+
+```python
+await asyncio.sleep(0.05)
+```
+
+| Parameter | Test value |
+|---|---|
+| Simulated deadline | 10 milliseconds |
+| Simulated provider delay | 50 milliseconds |
+| Expected cancellation | True |
+| Expected response | Static fallback |
+| Result | PASS |
+
+Test memverifikasi bahwa cooperative provider
+menerima cancellation dan late response tidak
+dikembalikan.
+
+Nilai tersebut merupakan synthetic test settings,
+bukan production latency measurement.
+
+#### 24.11.3. Provider Cancellation Propagation
+
+Simulated provider menghasilkan:
+
+```python
+asyncio.CancelledError()
+```
+
+Test memastikan cancellation tetap dipropagasikan
+dan tidak diubah menjadi static fallback.
+
+Result: PASS.
+
+#### 24.11.4. External Task Cancellation
+
+Pengujian membuat asynchronous task yang menjalankan
+SOP Connector.
+
+Provider menunggu pada asynchronous event
+hingga caller membatalkan task.
+
+Assertion mencakup:
+
+```python
+assert task.cancelled() is True
+assert provider_cancelled is True
+```
+
+Test juga memverifikasi bahwa provider dipanggil
+tepat satu kali.
+
+Task cleanup dilakukan melalui `finally` untuk
+menghindari pending task apabila pengujian gagal.
+
+Result: PASS.
+
+### 24.12. Logging Privacy Verification
+
+SOP Connector mencatat warning:
+
+```text
+SOP provider timed out; using static fallback.
+```
+
+Logging menggunakan pesan tetap tanpa menyertakan
+raw exception detail atau pertanyaan pengguna.
+
+Pengujian menggunakan synthetic private markers:
+
+```text
+synthetic-private-provider-detail
+synthetic-private-sop-question
+```
+
+Assertion memverifikasi bahwa kedua marker tidak
+terdapat pada captured logs.
+
+Raw exception detail juga tidak terdapat pada
+fallback answer.
+
+| Verification | Result |
+|---|---|
+| Expected timeout warning recorded | PASS |
+| Private provider detail absent from logs | PASS |
+| Private question absent from logs | PASS |
+| Private provider detail absent from response | PASS |
+| Provider called exactly once | PASS |
+
+Pengujian ini membuktikan privacy behavior dari
+warning logging SOP Connector pada skenario timeout.
+
+Pengujian tidak merupakan audit terhadap seluruh
+application logging atau external provider logging.
+
+### 24.13. HTTP Integration Testing
+
+Delapan HTTP integration tests ditambahkan pada:
+
+```text
+ai-service/tests/test_chat_service.py
+```
+
+Pengujian menggunakan parameterized test:
+
+```text
+test_f47_02_http_generation_failure_handling
+```
+
+#### 24.13.1. Integration Environment
+
+| Component | Testing method |
+|---|---|
+| FastAPI application | Isolated actual application |
+| Chat Router | Actual implementation |
+| Chat Service | Actual implementation |
+| Classification Service | Actual implementation |
+| SOP Connector | Actual implementation |
+| Intent classifier | Mock |
+| Guardrail | Mock |
+| RAG provider | AsyncMock |
+| Backend | `httpx.MockTransport` |
+| HTTP client | `httpx.AsyncClient` |
+| HTTP transport | `httpx.ASGITransport` |
+| Incoming authentication | Dependency override |
+| Internal backend authentication | Dummy Bearer token assertion |
+| Gemini and Ollama | Not called |
+
+Incoming authentication sengaja diisolasi untuk
+memfokuskan pengujian pada routing dan failure handling.
+
+Existing authentication regression tests tetap
+dipertahankan tanpa perubahan.
+
+#### 24.13.2. HTTP Error Verification
+
+ASGI transport menggunakan:
+
+```python
+httpx.ASGITransport(
+    app=app,
+    raise_app_exceptions=False,
+)
+```
+
+Konfigurasi tersebut memungkinkan pengujian
+memeriksa actual HTTP 500 response dari aplikasi
+ASGI ketika unexpected exception tidak ditangani.
+
+Pengujian tidak hanya mengandalkan exception
+propagation dari TestClient.
+
+#### 24.13.3. HTTP Test Scenarios
+
+| Scenario | Expected HTTP | Source | Fallback | Result |
+|---|---:|---|---|---|
+| Terminal timeout | 200 | `fallback` | True | PASS |
+| Deadline exhausted | 200 | `fallback` | True | PASS |
+| Valid provider fallback | 200 | `fallback` | True | PASS |
+| Successful RAG | 200 | `rag` | False | PASS |
+| Information not found | 200 | `rag` | False | PASS |
+| Unexpected RuntimeError | 500 | — | — | PASS |
+| Unexpected TypeError | 500 | — | — | PASS |
+| Unexpected ValueError | 500 | — | — | PASS |
+
+Seluruh delapan skenario berhasil lulus.
+
+#### 24.13.4. Response Schema Verification
+
+Untuk HTTP 200, pengujian memverifikasi exact response
+fields:
+
+```python
+assert set(body) == {
+    "intent",
+    "confidence",
+    "answer",
+    "source",
+    "fallback",
+}
+```
+
+Expected metadata pada simulated classifier:
+
+```python
+assert body["intent"] == "tanya_sop"
+assert body["confidence"] == 0.9801
+```
+
+Confidence tersebut berasal dari simulated raw
+classifier confidence `0.980123`.
+
+Pengujian tidak mengganti confidence dengan nilai
+konstan khusus fallback pada source code produksi.
+
+#### 24.13.5. Expected Timeout Response
+
+Contoh response berdasarkan synthetic test data:
+
+```json
+{
+  "intent": "tanya_sop",
+  "confidence": 0.9801,
+  "answer": "Maaf, layanan SOP sedang mengalami gangguan. Silakan coba kembali beberapa saat lagi.",
+  "source": "fallback",
+  "fallback": true
+}
+```
+
+Expected HTTP status: 200.
+
+#### 24.13.6. Unexpected Error Privacy
+
+Seluruh skenario HTTP memverifikasi:
+
+```python
+assert private_error not in response.text
+```
+
+Unexpected RuntimeError, TypeError, dan ValueError
+menghasilkan HTTP 500 tanpa mengembalikan raw
+exception detail kepada client.
+
+Tidak terdapat perubahan HTTP 500 menjadi
+successful fallback response untuk skenario tersebut.
+
+#### 24.13.7. Backend and Dependency Call Verification
+
+Setiap HTTP integration scenario memverifikasi:
+
+| Dependency | Expected calls |
+|---|---:|
+| Stock-summary endpoint | 1 |
+| Sales-summary endpoint | 0 |
+| Classifier | 1 |
+| Guardrail | 1 |
+| RAG provider | 1 |
+
+Stock-summary request digunakan untuk menyediakan
+dynamic product catalog pada guardrail context.
+
+Tidak terdapat sales-summary request pada
+jalur `tanya_sop`.
+
+Pengujian juga memverifikasi internal backend
+Bearer token menggunakan dummy test token.
+
+#### 24.13.8. HTTP Integration Result
+
+Command:
+
+```bash
+python -m pytest tests/test_chat_service.py -k "f47_02" -v
+```
+
+Result:
+
+```text
+8 passed, 35 deselected, 1 warning in 1.31s
+```
+
+### 24.14. Complete F47-02 Regression
+
+Sebanyak 16 automated regression tests ditambahkan.
+
+| Test group | Test count | Result |
+|---|---:|---|
+| Terminal provider timeout | 1 | PASS |
+| Overall provider deadline | 1 | PASS |
+| Unexpected error propagation | 3 | PASS |
+| Provider cancellation | 1 | PASS |
+| External task cancellation | 1 | PASS |
+| Logging privacy | 1 | PASS |
+| HTTP integration | 8 | PASS |
+| **Total** | **16** | **PASS** |
+
+Command:
+
+```bash
+python -m pytest tests/test_sop_integration.py tests/test_chat_service.py -k "f47_02" -v
+```
+
+Result:
+
+```text
+16 passed, 57 deselected, 1 warning in 1.58s
+```
+
+### 24.15. Final Combined Regression
+
+Command:
+
+```bash
+python -m pytest tests/test_sop_integration.py tests/test_chat_service.py tests/test_chat_endpoint.py tests/test_chat_runtime.py tests/test_chat_integration.py -q
+```
+
+| Test suite | Baseline | Added | Final |
+|---|---:|---:|---:|
+| SOP Integration | 22 | 8 | 30 |
+| Chat Service | 35 | 8 | 43 |
+| Chat Endpoint | 27 | 0 | 27 |
+| Chat Runtime | 17 | 0 | 17 |
+| Chat Integration | 9 | 0 | 9 |
+| **Total** | **110** | **16** | **126** |
+
+Result:
+
+```text
+126 passed, 1 warning in 6.14s
+```
+
+Tidak ditemukan regression failure pada combined
+test suites.
+
+### 24.16. Full AI Service Regression
+
+Command:
+
+```bash
+python -m pytest -q
+```
+
+Result:
+
+```text
+631 passed, 1 warning in 13.14s
+```
+
+#### 24.16.1. Automated Test Suite Progression
+
+| Implementation stage | Automated tests |
+|---|---:|
+| Initial AI-06 baseline | 495 |
+| F47-01 — Partial Product Matching | 513 |
+| F47-04 — Stock Snapshot Isolation | 538 |
+| Additional Stock Matching | 556 |
+| IR47-12/13 — Sales Date Resolution | 581 |
+| IR47-14 — Sales Scope Validation | 615 |
+| F47-02 — Generation Failure Handling | 631 |
+
+| Verification | Result |
+|---|---|
+| Initial review baseline | 495 |
+| Tests before F47-02 | 615 |
+| Additional F47-02 tests | 16 |
+| Total review follow-up tests | 136 |
+| Final automated tests | 631 |
+| Passed | 631 |
+| Failed | 0 |
+| Warnings | 1 |
+| Test execution duration | 13.14 seconds |
+| Full regression status | PASS |
+
+#### 24.16.2. Existing Dependency Warning
+
+Warning yang muncul merupakan existing
+OpenTelemetry deprecation warning dari
+dependency FastAPI.
+
+Warning berkaitan dengan modul:
+
+```text
+opentelemetry._logs
+```
+
+Warning tersebut tidak menyebabkan
+automated test failure.
+
+Tidak dilakukan perubahan dependency
+pada implementasi F47-02.
+
+Durasi 13.14 detik merupakan waktu eksekusi
+seluruh automated test suite, bukan latency
+request chatbot aktual.
+
+### 24.17. OpenAPI Consistency Verification
+
+Command:
+
+```bash
+python -c "import json; from pathlib import Path; from app.main import app; saved=json.loads(Path('../docs/openapi-ai-service.json').read_text(encoding='utf-8')); assert saved == app.openapi(); print('OpenAPI consistency: PASS')"
+```
+
+Result:
+
+```text
+OpenAPI consistency: PASS
+```
+
+Tidak terdapat perubahan public API schema.
+
+Fallback response tetap mengikuti existing
+ChatResponse contract.
+
+HTTP 500 untuk unexpected programming errors
+tetap mengikuti existing FastAPI behavior.
+
+### 24.18. E13 Model Integrity
+
+Model artifact:
+
+```text
+ai-service/models/intent_e13.joblib
+```
+
+Command:
+
+```powershell
+Get-FileHash models/intent_e13.joblib -Algorithm SHA256
+```
+
+Expected SHA-256:
+
+```text
+7D172D7ACD1A9554B717CB5D9B381BD1E54B3C0D4E3ED554B095B8EB2E27B5DF
+```
+
+Actual SHA-256:
+
+```text
+7D172D7ACD1A9554B717CB5D9B381BD1E54B3C0D4E3ED554B095B8EB2E27B5DF
+```
+
+| Verification | Result |
+|---|---|
+| E13 SHA-256 integrity | MATCH |
+| Model artifact modification | None |
+| Classifier retraining | Not performed |
+| Guardrail threshold tuning | Not performed |
+| Dataset modification | None in working diff |
+
+Model artifact E13 tetap identik dengan baseline.
+
+### 24.19. Formatting and Change Integrity
+
+#### 24.19.1. Initial Formatting Findings
+
+Setelah full regression, Git whitespace check
+menemukan trailing whitespace dan blank lines
+pada akhir file `sop_service.py`.
+
+Ketiga file yang diubah juga memiliki kondisi
+missing final newline.
+
+Formatting correction dilakukan untuk:
+
+- Menghapus trailing whitespace.
+- Menghapus excess blank lines pada akhir file.
+- Memastikan satu final newline.
+- Mempertahankan jenis line ending yang terdeteksi.
+
+Tidak dilakukan perubahan logika yang disengaja
+pada tahap formatting correction.
+
+#### 24.19.2. Post-formatting Verification
+
+Commands:
+
+```bash
+git diff --check
+
+python -m py_compile app/services/sop_service.py tests/test_sop_integration.py tests/test_chat_service.py
+
+python -m pytest tests/test_sop_integration.py tests/test_chat_service.py -k "f47_02" -q
+```
+
+Result:
+
+```text
+16 passed, 57 deselected, 1 warning in 1.34s
+```
+
+| Verification | Result |
+|---|---|
+| Formatting correction | Completed |
+| Git whitespace check | PASS |
+| Python compilation | PASS |
+| Post-formatting regression | 16/16 PASS |
+
+Full regression 631 PASS diperoleh sebelum
+formatting correction.
+
+Focused regression dijalankan kembali setelah
+formatting untuk memverifikasi skenario F47-02.
+
+#### 24.19.3. Final Source Code and Test Changes
+
+Perubahan sebelum penambahan dokumentasi:
+
+| File | Insertions | Deletions |
+|---|---:|---:|
+| `app/services/sop_service.py` | 58 | 4 |
+| `tests/test_chat_service.py` | 257 | 0 |
+| `tests/test_sop_integration.py` | 239 | 0 |
+| **Total** | **554** | **4** |
+
+#### 24.19.4. Change Scope Verification
+
+| Component | Status |
+|---|---|
+| SOP Connector | Modified |
+| SOP Integration Tests | Modified |
+| Chat Service Tests | Modified |
+| Chat Service orchestration | Unchanged |
+| Chat Router | Unchanged |
+| Chat Runtime | Unchanged |
+| Stock Service | Unchanged |
+| Sales Service | Unchanged |
+| Classification Service | Unchanged |
+| Model E13 | Unchanged |
+| Dataset files | Unchanged in working diff |
+| Public API schema | Unchanged |
+| AI-08 source code | Unchanged |
+| AI-09 guardrail configuration | Unchanged |
+| Backend and frontend | Unchanged |
+| Dependencies | Unchanged |
+
+Perubahan produksi terbatas pada SOP Connector.
+
+### 24.20. Scope and Limitations
+
+#### 24.20.1. Provider Deadline Boundary
+
+Application-level deadline 20 detik mencakup
+pemanggilan RAG provider.
+
+Deadline belum mencakup keseluruhan request `/chat`
+karena stock-summary fetching, classification, dan
+guardrail evaluation terjadi sebelum SOP Connector
+dipanggil.
+
+End-to-end generation latency masih perlu
+diukur setelah seluruh dependency aktual
+terintegrasi.
+
+#### 24.20.2. Cooperative Cancellation
+
+Implementasi menggunakan `asyncio.timeout()`.
+
+Deadline bergantung pada cooperative cancellation
+dan asynchronous provider behavior.
+
+Provider yang memblokir event loop, menahan
+CancelledError, atau membutuhkan cleanup
+berkepanjangan dapat menyebabkan waktu eksekusi
+melewati deadline.
+
+Pengujian membuktikan cancellation terhadap
+simulated cooperative provider, bukan hard
+execution limit terhadap seluruh provider aktual.
+
+#### 24.20.3. Provider Exception Contract
+
+`TimeoutError` yang keluar dari RAG provider
+diperlakukan sebagai terminal provider timeout.
+
+RAG provider wajib menangani individual engine
+failures sesuai mekanisme AI-08 sebelum
+meneruskan terminal timeout.
+
+F47-02 tidak menangkap semua generic exceptions
+sebagai fallback.
+
+Non-timeout operational failures perlu dikonversi
+menjadi valid fallback `SopResult` oleh provider
+sesuai kontrak integrasi.
+
+Typed operational exception hierarchy belum
+diperkenalkan pada implementasi ini.
+
+#### 24.20.4. Remaining Limitations
+
+| Limitation | Status |
+|---|---|
+| Actual RAG provider integration | Pending |
+| Actual Gemini-Ollama integration | Pending |
+| AI-08 broad exception handling | Follow-up required |
+| Missing RAG provider handling | F47-03 pending |
+| End-to-end deadline verification | Pending |
+| Production latency measurement | Pending |
+| Actual guardrail acceptance | Pending |
+| Live backend acceptance | Pending |
+| Independent re-review | Pending |
+| Final PR approval | Pending |
+
+Pengujian menggunakan simulated providers dan
+mocked HTTP.
+
+Tidak dilakukan actual provider shutdown,
+pengujian API quota exhaustion, atau
+production network failure testing.
+
+Hasil pengujian F47-02 tidak merupakan
+bukti final AI-08 acceptance.
+
+### 24.21. Resolution Summary
+
+| Item | Implementation status |
+|---|---|
+| Source code inspection | Completed |
+| C1 contract inspection | Completed |
+| AI-08 compatibility inspection | Completed |
+| Reproduction testing | 8/8 expected outcomes |
+| Initial RED testing | 2 failed, 4 passed (expected) |
+| Terminal timeout handling | Implemented |
+| RAG provider deadline | Implemented |
+| Static fallback response | Implemented |
+| RAG provider contract documentation | Updated |
+| Initial GREEN testing | 6/6 PASS |
+| Initial SOP integration regression | 28/28 PASS |
+| Initial combined regression | 116/116 PASS |
+| External task cancellation | PASS |
+| Logging privacy | PASS |
+| HTTP integration | 8/8 PASS |
+| Complete F47-02 regression | 16/16 PASS |
+| Final combined regression | 126/126 PASS |
+| Full AI Service regression | 631/631 PASS |
+| OpenAPI consistency | PASS |
+| E13 artifact integrity | MATCH |
+| Post-formatting regression | 16/16 PASS |
+| Git whitespace check | PASS |
+| Actual provider integration | Pending |
+| Independent re-review | Pending |
+
+Conclusion:
+
+Tindak lanjut F47-02 telah diimplementasikan pada
+batas SOP Connector AI-06 untuk menangani terminal
+provider timeout dan overall RAG provider deadline.
+
+Kedua kondisi tersebut menghasilkan static fallback
+dengan HTTP 200, `source="fallback"`, dan
+`fallback=True` pada skenario yang diuji.
+
+Valid RAG responses, valid provider fallback,
+dan information-not-found responses tetap
+dipertahankan.
+
+Unexpected programming errors, invalid provider
+results, dan cancellation tidak diubah menjadi
+successful fallback response.
+
+Implementasi tidak menduplikasi engine failover
+AI-08 dan tidak mengubah source code generation
+providers.
+
+Sebanyak 16 automated regression tests baru
+ditambahkan, terdiri atas delapan SOP Integration
+tests dan delapan HTTP integration tests pada
+Chat Service test suite.
+
+Hasil pengujian menunjukkan 126/126 PASS pada
+combined regression dan 631/631 PASS pada full
+AI Service regression.
+
+Post-formatting regression menghasilkan
+16/16 PASS dengan Git whitespace check bersih.
+
+OpenAPI consistency tetap terverifikasi dan
+model artifact E13 tetap identik berdasarkan
+SHA-256.
+
+Implementasi siap diajukan untuk independent
+re-review setelah dokumentasi dan commit selesai.
+
+F47-02 dinyatakan addressed pada cakupan
+SOP Connector dan simulated HTTP integration,
+bukan final acceptance terhadap pipeline
+generation aktual.
+
+F47-03 mengenai missing RAG provider
+ditindaklanjuti secara terpisah.
+
+PR #47 tetap berstatus Draft selama remaining
+review findings, contract decisions, dependency
+integration, dan acceptance testing masih
+dalam proses penyelesaian.
