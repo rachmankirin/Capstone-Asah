@@ -4446,6 +4446,81 @@ remains unchanged and is subject to reviewer confirmation.
 Detailed implementation and QA evidence:
 [AI-06 QA Report](../docs/testing/AI-06/README.md#21-follow-up-independent-review--additional-stock-matching).
 
+### AI-06 Review Follow-up — IR47-12/13 Sales Date Resolution
+
+Perbaikan ini merupakan tindak lanjut terhadap temuan interpretasi
+tanggal pada Sales Service berdasarkan independent review yang
+dilakukan oleh Meiza pada PR #47.
+
+Pada implementasi sebelumnya, ekspresi tanggal relatif yang belum
+didukung dapat menyebabkan sistem menggunakan business date hari
+ini secara otomatis atau memilih tanggal yang salah karena
+mengabaikan temporal modifier.
+
+Perbaikan dilakukan dengan memperluas `UNSUPPORTED_PATTERN`
+untuk mendeteksi temporal modifiers dan ekspresi hari relatif
+yang belum didukung sebelum menentukan business date.
+
+Implementasi ini mencegah pengambilan data omzet dengan tanggal
+yang tidak sesuai pada pertanyaan seperti:
+
+- `omzet dua hari sebelumnya`
+- `omzet hari sebelumnya`
+- `omzet sebelum kemarin`
+- `omzet sebelum hari ini`
+
+Ekspresi tanggal yang belum didukung menghasilkan respons
+`PERIOD_UNSUPPORTED` tanpa melakukan request ke endpoint
+`internal/sales-summary`.
+
+Format tanggal yang telah didukung, default daily sales behavior,
+timezone WIB, backend validation, currency formatting, dan
+request timeout policy tetap dipertahankan.
+
+| Verification | Result |
+|---|---|
+| Independent review findings reproduced | 4/4 |
+| Initial RED testing | 8 failed (expected) |
+| Focused GREEN testing | 8/8 PASS |
+| Initial Sales Service regression | 87/87 PASS |
+| Additional edge-case testing | 17/17 PASS |
+| All IR47-12/13 regression tests | 25/25 PASS |
+| Final Sales Service test count | 104 |
+| Combined regression | 316/316 PASS |
+| Full AI Service regression | 581/581 PASS |
+| Failed automated tests | 0 |
+| E13 artifact SHA-256 | MATCH |
+| Git whitespace check | PASS |
+| Independent re-review | Pending |
+
+Backend request prevention telah diverifikasi menggunakan
+`httpx.MockTransport` dan synthetic test data.
+
+Positive control cases memastikan bahwa pertanyaan dengan
+format tanggal yang didukung tetap menghasilkan request
+sales summary dengan parameter tanggal yang sesuai.
+
+Implementasi ini tidak memperkenalkan mekanisme perhitungan
+tanggal relatif baru maupun natural-language date parser
+yang mendukung seluruh variasi ekspresi waktu.
+
+Deteksi temporal modifiers masih bersifat konservatif dan
+dapat menghasilkan respons klarifikasi apabila kata tersebut
+digunakan dalam konteks lain.
+
+Tidak terdapat perubahan terhadap model E13, konfigurasi
+guardrail AI-09, public API schema, kontrak backend, maupun
+generation provider.
+
+Actual guardrail acceptance dan live-backend acceptance
+masih memerlukan integration testing.
+
+Temuan IR47-14 mengenai sales scope interpretation akan
+ditangani secara terpisah.
+
+Detailed implementation and QA evidence:
+[AI-06 QA Report](../docs/testing/AI-06/README.md#22-follow-up-independent-review--ir47-1213-sales-date-resolution).
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.
