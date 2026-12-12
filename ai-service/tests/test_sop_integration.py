@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
+from app.services import sop_service as sop_module
 from app.services.sop_service import (
     SOP_UNAVAILABLE_ANSWER,
     SopResult,
@@ -256,3 +257,241 @@ def test_rag_provider_failure_is_propagated(
     ):
 
         run_answer(service)
+
+# ============================================================
+# AI-06 — F47-02: Generation Failure Handling
+# ============================================================
+
+
+F47_02_FALLBACK_ANSWER = (
+    "Maaf, layanan SOP sedang mengalami gangguan. "
+    "Silakan coba kembali beberapa saat lagi."
+)
+
+
+def test_f47_02_terminal_provider_timeout_returns_fallback(
+    rag_provider,
+):
+    """Convert a terminal provider timeout into a static fallback."""
+
+    rag_provider.answer.side_effect = TimeoutError(
+        "Simulated terminal generation timeout"
+    )
+
+    service = SopService(rag_provider)
+
+    result = run_answer(service)
+
+    assert isinstance(result, SopResult)
+    assert result.answer == F47_02_FALLBACK_ANSWER
+    assert result.source == "fallback"
+    assert result.fallback is True
+
+    assert (
+        "Simulated terminal generation timeout"
+        not in result.answer
+    )
+
+    rag_provider.answer.assert_awaited_once_with(
+        QUESTION
+    )
+
+
+def test_f47_02_global_provider_deadline_returns_fallback(
+    rag_provider,
+    monkeypatch,
+):
+    """Enforce the overall RAG provider deadline."""
+
+    monkeypatch.setattr(
+        sop_module,
+        "SOP_GENERATION_BUDGET_SECONDS",
+        0.01,
+        raising=False,
+    )
+
+    cancelled = False
+
+    async def slow_provider(text):
+        nonlocal cancelled
+
+        try:
+            await asyncio.sleep(0.05)
+
+            return SopResult(
+                answer="Late generation response.",
+                source="rag",
+                fallback=False,
+            )
+
+        except asyncio.CancelledError:
+            cancelled = True
+            raise
+
+    rag_provider.answer.side_effect = slow_provider
+
+    service = SopService(rag_provider)
+
+    result = run_answer(service)
+
+    assert isinstance(result, SopResult)
+    assert result.answer == F47_02_FALLBACK_ANSWER
+    assert result.source == "fallback"
+    assert result.fallback is True
+
+    assert result.answer != "Late generation response."
+    assert cancelled is True
+
+    rag_provider.answer.assert_awaited_once_with(
+        QUESTION
+    )
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        RuntimeError("Unexpected runtime error"),
+        TypeError("Unexpected programming error"),
+        ValueError("Unexpected value error"),
+    ],
+    ids=[
+        "runtime_error",
+        "type_error",
+        "value_error",
+    ],
+)
+def test_f47_02_unexpected_errors_are_propagated(
+    rag_provider,
+    error,
+):
+    """Do not hide unexpected provider errors as fallback."""
+
+    rag_provider.answer.side_effect = error
+
+    service = SopService(rag_provider)
+
+    with pytest.raises(type(error)) as exc_info:
+        run_answer(service)
+
+    assert exc_info.value is error
+
+    rag_provider.answer.assert_awaited_once_with(
+        QUESTION
+    )
+
+
+def test_f47_02_provider_cancellation_is_propagated(
+    rag_provider,
+):
+    """Preserve cancellation instead of returning a fallback."""
+
+    rag_provider.answer.side_effect = (
+        asyncio.CancelledError()
+    )
+
+    service = SopService(rag_provider)
+
+    with pytest.raises(asyncio.CancelledError):
+        run_answer(service)
+
+    rag_provider.answer.assert_awaited_once_with(
+        QUESTION
+    )
+
+def test_f47_02_external_task_cancellation_propagates(
+    rag_provider,
+):
+    """Preserve cancellation initiated by the request caller."""
+
+    async def run():
+
+        started = asyncio.Event()
+        provider_cancelled = False
+
+        async def pending_provider(text):
+            nonlocal provider_cancelled
+
+            started.set()
+
+            try:
+                await asyncio.Event().wait()
+
+            except asyncio.CancelledError:
+                provider_cancelled = True
+                raise
+
+        rag_provider.answer.side_effect = pending_provider
+
+        service = SopService(rag_provider)
+
+        task = asyncio.create_task(
+            service.answer(QUESTION)
+        )
+
+        try:
+            await asyncio.wait_for(
+                started.wait(),
+                timeout=2,
+            )
+
+            task.cancel()
+
+            with pytest.raises(asyncio.CancelledError):
+                await task
+
+            assert task.cancelled() is True
+            assert provider_cancelled is True
+
+            rag_provider.answer.assert_awaited_once_with(
+                QUESTION
+            )
+
+        finally:
+            if not task.done():
+                task.cancel()
+
+                with pytest.raises(asyncio.CancelledError):
+                    await task
+
+    asyncio.run(run())
+
+def test_f47_02_timeout_logging_hides_private_details(
+    rag_provider,
+    caplog,
+):
+    """Log timeout events without exposing provider details."""
+
+    private_detail = "synthetic-private-provider-detail"
+    private_question = "synthetic-private-sop-question"
+
+    rag_provider.answer.side_effect = TimeoutError(
+        private_detail
+    )
+
+    service = SopService(rag_provider)
+
+    with caplog.at_level(
+        "WARNING",
+        logger=sop_module.__name__,
+    ):
+        result = run_answer(
+            service,
+            private_question,
+        )
+
+    assert result.answer == F47_02_FALLBACK_ANSWER
+    assert result.source == "fallback"
+    assert result.fallback is True
+
+    assert (
+        "SOP provider timed out; using static fallback."
+        in caplog.text
+    )
+
+    assert private_detail not in caplog.text
+    assert private_question not in caplog.text
+    assert private_detail not in result.answer
+
+    rag_provider.answer.assert_awaited_once_with(
+        private_question
+    )

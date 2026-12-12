@@ -408,3 +408,260 @@ def test_ir47_14_chat_unsupported_sales_scope(
 
     guardrail.evaluate.assert_called_once()
     provider.answer.assert_not_awaited()
+
+# ============================================================
+# AI-06 — F47-02: HTTP Generation Failure Integration
+# ============================================================
+
+
+@pytest.mark.parametrize(
+    "mode, expected_status, expected_source, expected_fallback",
+    [
+        ("terminal_timeout", 200, "fallback", True),
+        ("deadline_exhausted", 200, "fallback", True),
+        ("provider_fallback", 200, "fallback", True),
+        ("rag_success", 200, "rag", False),
+        ("information_not_found", 200, "rag", False),
+        ("runtime_error", 500, None, None),
+        ("type_error", 500, None, None),
+        ("value_error", 500, None, None),
+    ],
+    ids=[
+        "terminal_timeout",
+        "deadline_exhausted",
+        "valid_provider_fallback",
+        "successful_rag",
+        "information_not_found",
+        "unexpected_runtime_error",
+        "unexpected_type_error",
+        "unexpected_value_error",
+    ],
+)
+def test_f47_02_http_generation_failure_handling(
+    stock_payload,
+    monkeypatch,
+    mode,
+    expected_status,
+    expected_source,
+    expected_fallback,
+):
+    """Verify SOP failure behavior through the real chat router."""
+
+    from fastapi import FastAPI
+
+    from app.routers.chat import router
+    from app.security import require_service_token
+    from app.services import sop_service as sop_module
+
+    question = "Bagaimana prosedur membersihkan alat dapur?"
+
+    fallback_answer = (
+        "Maaf, layanan SOP sedang mengalami gangguan. "
+        "Silakan coba kembali beberapa saat lagi."
+    )
+
+    private_error = "Simulated private provider error"
+
+    calls = []
+    provider_cancelled = False
+
+    def handler(request):
+        calls.append(request)
+
+        assert request.method == "GET"
+
+        assert (
+            request.url.path
+            == "/api/v1/internal/stock-summary"
+        )
+
+        assert (
+            request.headers["Authorization"]
+            == "Bearer dummy-internal-token"
+        )
+
+        return httpx.Response(
+            200,
+            json=stock_payload,
+        )
+
+    async def provider_answer(text):
+        nonlocal provider_cancelled
+
+        if mode == "terminal_timeout":
+            raise TimeoutError(private_error)
+
+        if mode == "deadline_exhausted":
+            try:
+                await asyncio.Event().wait()
+
+            except asyncio.CancelledError:
+                provider_cancelled = True
+                raise
+
+        if mode == "provider_fallback":
+            return SopResult(
+                answer="Jawaban cadangan dari provider.",
+                source="fallback",
+                fallback=True,
+            )
+
+        if mode == "information_not_found":
+            return None
+
+        if mode == "runtime_error":
+            raise RuntimeError(private_error)
+
+        if mode == "type_error":
+            raise TypeError(private_error)
+
+        if mode == "value_error":
+            raise ValueError(private_error)
+
+        return SopResult(
+            answer="Jawaban SOP berdasarkan dokumen simulasi.",
+            source="rag",
+            fallback=False,
+        )
+
+    if mode == "deadline_exhausted":
+        monkeypatch.setattr(
+            sop_module,
+            "SOP_GENERATION_BUDGET_SECONDS",
+            0.01,
+        )
+
+    classifier = Mock()
+
+    classifier.predict.return_value = (
+        "tanya_sop",
+        0.980123,
+    )
+
+    guardrail = Mock()
+
+    guardrail.evaluate.return_value = SimpleNamespace(
+        accepted=True,
+        reason="simulated_decision",
+    )
+
+    provider = SimpleNamespace(
+        answer=AsyncMock(
+            side_effect=provider_answer
+        )
+    )
+
+    async def run():
+
+        app = FastAPI()
+        app.include_router(router)
+
+        # Authentication is isolated for this integration test.
+        # Existing authentication tests remain unchanged.
+        app.dependency_overrides[
+            require_service_token
+        ] = lambda: None
+
+        async with create_backend_client(
+            "https://backend.test",
+            "dummy-internal-token",
+            transport=httpx.MockTransport(handler),
+        ) as backend_client:
+
+            app.state.chat_service = ChatService(
+                ClassificationService(
+                    classifier,
+                    guardrail,
+                ),
+                SopService(provider),
+                backend_client,
+            )
+
+            async with httpx.AsyncClient(
+                transport=httpx.ASGITransport(
+                    app=app,
+                    raise_app_exceptions=False,
+                ),
+                base_url="http://testserver",
+            ) as client:
+
+                response = await client.post(
+                    "/chat",
+                    json={
+                        "text": question,
+                        "user_role": "owner",
+                    },
+                )
+
+        assert response.status_code == expected_status
+
+        # Internal exception details must not reach the client.
+        assert private_error not in response.text
+
+        if expected_status == 200:
+
+            body = response.json()
+
+            assert set(body) == {
+                "intent",
+                "confidence",
+                "answer",
+                "source",
+                "fallback",
+            }
+
+            assert body["intent"] == "tanya_sop"
+            assert body["confidence"] == 0.9801
+            assert body["source"] == expected_source
+            assert body["fallback"] is expected_fallback
+
+            expected_answers = {
+                "terminal_timeout": fallback_answer,
+                "deadline_exhausted": fallback_answer,
+                "provider_fallback": (
+                    "Jawaban cadangan dari provider."
+                ),
+                "rag_success": (
+                    "Jawaban SOP berdasarkan dokumen simulasi."
+                ),
+                "information_not_found": (
+                    SOP_UNAVAILABLE_ANSWER
+                ),
+            }
+
+            assert (
+                body["answer"]
+                == expected_answers[mode]
+            )
+
+        else:
+            assert response.status_code == 500
+
+        # The request may fetch the product catalog,
+        # but must not fetch sales data.
+        assert len(calls) == 1
+
+        assert (
+            calls[0].url.path
+            == "/api/v1/internal/stock-summary"
+        )
+
+        classifier.predict.assert_called_once_with(
+            question
+        )
+
+        guardrail.evaluate.assert_called_once_with(
+            text=question,
+            predicted_intent="tanya_sop",
+            confidence=0.980123,
+            product_names=["paha atas"],
+        )
+
+        provider.answer.assert_awaited_once_with(
+            question
+        )
+
+        if mode == "deadline_exhausted":
+            assert provider_cancelled is True
+
+    asyncio.run(run())

@@ -4617,6 +4617,135 @@ independent re-review masih perlu diselesaikan.
 Detailed implementation and QA evidence:
 [AI-06 QA Report](../docs/testing/AI-06/README.md#23-follow-up-independent-review--ir47-14-sales-scope-validation).
 
+
+### AI-06 Review Follow-up — F47-02 Generation Failure Handling
+
+Perbaikan ini merupakan tindak lanjut terhadap temuan
+review Maman dan independent review Meiza pada PR #47
+mengenai generation failure handling pada jalur
+`tanya_sop`.
+
+Implementasi lanjutan F47-02 dikerjakan oleh Ulya
+dengan tetap mempertahankan kontribusi awal Meiza
+pada Classification Service dan SOP Connector.
+
+Pada implementasi sebelumnya, terminal `TimeoutError`
+dari RAG provider dapat dipropagasikan melalui
+SOP Connector dan Chat Service hingga menghasilkan
+HTTP 500.
+
+Selain itu, SOP Connector belum memiliki application-level
+deadline untuk membatasi keseluruhan pemanggilan
+RAG provider.
+
+Perbaikan dilakukan pada `app/services/sop_service.py`
+dengan menambahkan:
+
+- `SOP_GENERATION_BUDGET_SECONDS = 20`.
+- `SOP_GENERATION_FALLBACK_ANSWER`.
+- Application-level deadline menggunakan `asyncio.timeout()`.
+- Terminal `TimeoutError` handling.
+- Static generation fallback response.
+- Explicit `RagProvider` exception and response contract.
+- Warning logging tanpa pertanyaan pengguna maupun
+  raw exception details.
+
+Generation budget tetap mengikuti keputusan C1
+yang sebelumnya disepakati bersama Full Stack.
+
+SOP Connector tidak memanggil Gemini atau Ollama
+secara langsung dan tidak mengimplementasikan ulang
+mekanisme engine failover AI-08.
+
+Pembagian tanggung jawab:
+
+| Component | Responsibility |
+|---|---|
+| AI-06 SOP Connector | Provider deadline, terminal timeout handling, and result validation |
+| AI-07 RAG Provider | Retrieval, context preparation, and generation orchestration |
+| AI-08 Failover Service | Gemini-to-Ollama switching and static generation fallback |
+| Chat Service | Intent routing and API response composition |
+| Chat Router | HTTP endpoint and error mapping |
+
+Apabila terminal provider timeout terjadi atau
+provider deadline habis, SOP Connector menghasilkan:
+
+> Maaf, layanan SOP sedang mengalami gangguan.
+> Silakan coba kembali beberapa saat lagi.
+
+Metadata respons:
+
+- `intent="tanya_sop"`.
+- `source="fallback"`.
+- `fallback=True`.
+- HTTP 200.
+
+Valid fallback yang dikembalikan oleh RAG provider
+tetap diteruskan sesuai kontrak yang tersedia.
+
+Keberhasilan generation menggunakan secondary engine
+tetap menggunakan `source="rag"` dan `fallback=False`
+selama provider menghasilkan grounded answer yang valid.
+
+Kondisi retrieval tidak menemukan informasi SOP
+tetap menggunakan `source="rag"` dan `fallback=False`.
+
+Unexpected `RuntimeError`, `TypeError`, `ValueError`,
+invalid provider results, dan cancellation tidak
+diubah menjadi static fallback.
+
+| Verification | Result |
+|---|---|
+| Reproduction probes | 8/8 expected outcomes |
+| Initial RED testing | 2 failed, 4 passed (expected) |
+| Initial GREEN testing | 6/6 PASS |
+| Initial SOP integration regression | 28/28 PASS |
+| Initial combined regression | 116/116 PASS |
+| HTTP integration regression | 8/8 PASS |
+| External task cancellation | PASS |
+| Logging privacy | PASS |
+| Complete F47-02 regression | 16/16 PASS |
+| Final combined regression | 126/126 PASS |
+| Full AI Service regression | 631/631 PASS |
+| Post-formatting regression | 16/16 PASS |
+| OpenAPI consistency | PASS |
+| E13 artifact SHA-256 | MATCH |
+| Git whitespace check | PASS |
+| Independent re-review | Pending |
+
+HTTP integration testing menggunakan actual Chat Router,
+Chat Service, Classification Service, dan SOP Connector,
+dengan simulated classifier, guardrail, RAG provider,
+serta mocked backend.
+
+Incoming authentication diisolasi melalui dependency
+override pada pengujian HTTP tersebut. Existing
+authentication regression tests tetap dipertahankan.
+
+Deadline 20 detik mencakup keseluruhan pemanggilan
+RAG provider, bukan keseluruhan request `/chat`.
+
+Deadline menggunakan cooperative cancellation dan
+tidak menjamin penghentian provider yang memblokir
+event loop atau menahan cancellation.
+
+Broad exception handling pada AI-08 masih merupakan
+catatan follow-up terpisah.
+
+Tidak terdapat perubahan terhadap model E13, dataset,
+public API schema, backend contract, maupun source
+code AI-08.
+
+Actual RAG provider integration, actual Gemini-Ollama
+failover integration, production latency verification,
+dan independent re-review masih diperlukan.
+
+Missing RAG provider handling ditindaklanjuti secara
+terpisah melalui F47-03.
+
+Detailed implementation and QA evidence:
+[AI-06 QA Report](../docs/testing/AI-06/README.md#24-follow-up-review--f47-02-generation-failure-handling).
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.
