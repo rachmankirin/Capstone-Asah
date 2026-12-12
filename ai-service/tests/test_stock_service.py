@@ -153,7 +153,7 @@ def test_empty_catalog(payload):
 
 @pytest.mark.parametrize("field,value", [
     ("qty", -1), ("qty", None), ("qty", True), ("qty", "12"),
-    ("location", "gudang"), ("unit", ""), ("track_stock", "true"),
+    ("location", "rak"), ("unit", ""), ("track_stock", "true"),
     ("product_name", ""), ("kategori", "paket"), ("is_below_min", True),
 ])
 def test_invalid_stock_data(payload, field, value):
@@ -557,3 +557,454 @@ def test_f47_01_existing_alias_priority(
 
     assert "Paha Bawah" not in answer
     assert "Paket" not in answer
+
+# ============================================================
+# AI-06 — F47-04: Stock Snapshot Isolation Regression Tests
+# ============================================================
+
+
+@pytest.fixture
+def f47_04_payload(payload):
+    """Synthetic snapshot containing one category-location mismatch."""
+
+    # Paha Atas has one valid freezer balance and one balance
+    # in an incompatible location for its current category.
+    payload["data"]["items"][1]["location"] = "gudang"
+    payload["data"]["items"][1]["qty"] = 4
+
+    return payload
+
+
+def test_f47_04_unaffected_product(f47_04_payload):
+    snapshot = parse_stock_summary(f47_04_payload)
+
+    answer = build_stock_answer(
+        "stok nugget di gudang",
+        snapshot,
+    )
+
+    assert answer == (
+        "Nugget di gudang tersisa 7 porsi."
+    )
+
+
+def test_f47_04_invalid_product_all_balances_isolated(
+    f47_04_payload,
+):
+    snapshot = parse_stock_summary(f47_04_payload)
+
+    answer = build_stock_answer(
+        "stok paha atas di freezer",
+        snapshot,
+    )
+
+    assert "Data stok Paha Atas belum tersedia" in answer
+
+    # Even the apparently valid balance must not be exposed
+    # for a product with inconsistent stock locations.
+    assert "tersisa 12 potong" not in answer
+    assert "tersisa 4 potong" not in answer
+    assert "tersisa 0" not in answer
+    assert "belum terdaftar" not in answer
+
+    # Catalog identity must remain available to the guardrail.
+    assert "paha atas" in snapshot.product_names
+
+
+def test_f47_04_product_without_valid_balance(payload):
+    # Nugget has only one balance, which is now incompatible
+    # with its category.
+    payload["data"]["items"][3]["location"] = "freezer"
+
+    snapshot = parse_stock_summary(payload)
+
+    answer = build_stock_answer(
+        "stok nugget",
+        snapshot,
+    )
+
+    assert "Data stok Nugget belum tersedia" in answer
+    assert "belum terdaftar" not in answer
+    assert "tersisa 7 porsi" not in answer
+    assert "tersisa 0" not in answer
+    assert "nugget" in snapshot.product_names
+
+
+def test_f47_04_partial_matching_preserves_invalid_product(
+    f47_04_payload,
+):
+    f47_04_payload["data"]["items"].append(
+        stock_item(
+            "e",
+            "Paha Bawah",
+            "potongan_ayam",
+            "freezer",
+            8,
+            "potong",
+        )
+    )
+
+    snapshot = parse_stock_summary(f47_04_payload)
+
+    answer = build_stock_answer(
+        "stok paha di freezer",
+        snapshot,
+    )
+
+    assert "Data stok Paha Atas belum tersedia" in answer
+    assert "Paha Bawah di freezer tersisa 8 potong" in answer
+
+    assert "Paha Atas di freezer tersisa" not in answer
+    assert "Paha Atas di gudang tersisa" not in answer
+    assert "belum terdaftar" not in answer
+
+
+def test_f47_04_general_stock_reports_incomplete_data(
+    f47_04_payload,
+):
+    snapshot = parse_stock_summary(f47_04_payload)
+
+    answer = build_stock_answer(
+        "cek semua stok",
+        snapshot,
+    )
+
+    assert "Data stok Paha Atas belum tersedia" in answer
+    assert "Nugget di gudang tersisa 7 porsi" in answer
+    assert "Produk Baru di gudang tersisa 9 buah" in answer
+    assert "sebagian data stok" in answer.casefold()
+
+    assert "Paha Atas di freezer tersisa" not in answer
+    assert "Paha Atas di gudang tersisa" not in answer
+
+    # Package availability is withheld because the snapshot
+    # does not expose the complete package composition.
+    assert "Paket Besar Paha Atas tersedia 3 paket" not in answer
+    assert "tidak dibatasi stok komponen" not in answer
+
+
+def test_f47_04_category_query(f47_04_payload):
+    f47_04_payload["data"]["items"].append(
+        stock_item(
+            "e",
+            "Dada Atas",
+            "potongan_ayam",
+            "freezer",
+            10,
+            "potong",
+        )
+    )
+
+    snapshot = parse_stock_summary(f47_04_payload)
+
+    answer = build_stock_answer(
+        "cek stok ayam di freezer",
+        snapshot,
+    )
+
+    assert "Data stok Paha Atas belum tersedia" in answer
+    assert "Dada Atas di freezer tersisa 10 potong" in answer
+
+    assert "Paha Atas di freezer tersisa" not in answer
+    assert "Nugget" not in answer
+    assert "Paket" not in answer
+
+
+def test_f47_04_general_location_query(payload):
+    # The expected location is gudang, but the backend
+    # returned a freezer balance for Nugget.
+    payload["data"]["items"][3]["location"] = "freezer"
+
+    snapshot = parse_stock_summary(payload)
+
+    answer = build_stock_answer(
+        "cek stok di gudang",
+        snapshot,
+    )
+
+    assert "Data stok Nugget belum tersedia" in answer
+    assert "Produk Baru di gudang tersisa 9 buah" in answer
+    assert "sebagian data stok" in answer.casefold()
+
+    assert "Nugget di freezer tersisa" not in answer
+    assert "Nugget di gudang tersisa" not in answer
+
+
+@pytest.mark.parametrize(
+    "question,package_name",
+    [
+        (
+            "stok paket besar paha atas",
+            "Paket Besar Paha Atas",
+        ),
+        (
+            "stok paket bebas",
+            "Paket Bebas",
+        ),
+    ],
+)
+def test_f47_04_package_availability_withheld(
+    f47_04_payload,
+    question,
+    package_name,
+):
+    snapshot = parse_stock_summary(f47_04_payload)
+
+    answer = build_stock_answer(
+        question,
+        snapshot,
+    )
+
+    assert (
+        f"Data ketersediaan {package_name} belum tersedia"
+        in answer
+    )
+
+    assert "tersedia 3 paket" not in answer
+    assert "tersedia 0 paket" not in answer
+    assert "tidak dibatasi stok komponen" not in answer
+    assert "belum terdaftar" not in answer
+
+    assert package_name.casefold() in snapshot.product_names
+
+
+def test_f47_04_negative_quantity_remains_strict(
+    f47_04_payload,
+):
+    # A category-location mismatch must not hide an additional
+    # invalid quantity on the same product.
+    f47_04_payload["data"]["items"][1]["qty"] = -1
+
+    with pytest.raises(StockDataUnavailable):
+        parse_stock_summary(f47_04_payload)
+
+
+def test_f47_04_duplicate_row_remains_strict(
+    f47_04_payload,
+):
+    # Duplicate validation must include rows that would
+    # otherwise be isolated.
+    f47_04_payload["data"]["items"].append(
+        deepcopy(f47_04_payload["data"]["items"][1])
+    )
+
+    with pytest.raises(StockDataUnavailable):
+        parse_stock_summary(f47_04_payload)
+
+
+def test_f47_04_invalid_package_quantity_remains_strict(
+    f47_04_payload,
+):
+    f47_04_payload["data"]["paket_availability"][0][
+        "available"
+    ] = -1
+
+    with pytest.raises(StockDataUnavailable):
+        parse_stock_summary(f47_04_payload)
+
+# ============================================================
+# AI-06 — F47-04: Additional Integrity and Recovery Tests
+# ============================================================
+
+
+@pytest.mark.parametrize(
+    "patch",
+    [
+        {"product_name": "Nama Produk Berbeda"},
+        {"kategori": "lainnya"},
+        {"unit": "buah"},
+        {
+            "track_stock": False,
+            "location": None,
+            "qty": None,
+            "min_stock": None,
+            "is_below_min": False,
+        },
+    ],
+    ids=[
+        "different_name",
+        "different_category",
+        "different_unit",
+        "different_tracking",
+    ],
+)
+def test_f47_04_inconsistent_product_identity(
+    f47_04_payload,
+    patch,
+):
+    """Rows sharing a product ID must have consistent identity."""
+
+    f47_04_payload["data"]["items"][1].update(patch)
+
+    with pytest.raises(StockDataUnavailable) as exc:
+        parse_stock_summary(f47_04_payload)
+
+    assert "Identitas produk tidak konsisten" in str(
+        exc.value.__cause__
+    )
+
+
+@pytest.mark.parametrize(
+    "patch",
+    [
+        {"qty": None},
+        {"location": "rak"},
+        {
+            "min_stock": None,
+            "is_below_min": True,
+        },
+    ],
+    ids=[
+        "null_quantity",
+        "unknown_location",
+        "invalid_minimum_status",
+    ],
+)
+def test_f47_04_structural_validation_before_isolation(
+    f47_04_payload,
+    patch,
+):
+    """Isolation must not conceal structural validation errors."""
+
+    f47_04_payload["data"]["items"][1].update(patch)
+
+    with pytest.raises(StockDataUnavailable):
+        parse_stock_summary(f47_04_payload)
+
+
+def test_f47_04_isolation_logging(
+    f47_04_payload,
+    caplog,
+):
+    """Record isolation without logging raw stock balances."""
+
+    with caplog.at_level(
+        "WARNING",
+        logger="app.services.stock_service",
+    ):
+        snapshot = parse_stock_summary(f47_04_payload)
+
+    records = [
+        record
+        for record in caplog.records
+        if record.name == "app.services.stock_service"
+        and "category-location mismatch" in record.getMessage()
+    ]
+
+    assert len(records) == 1
+
+    assert records[0].levelname == "WARNING"
+
+    assert "1 product(s)" in records[0].getMessage()
+
+    assert len(snapshot.unavailable_products) == 1
+
+    assert snapshot.unavailable_products[0].product_id == "a"
+
+    # No affected stock balances may remain in valid items.
+    assert all(
+        row.product_id != "a"
+        for row in snapshot.items
+    )
+
+    # Isolated metadata must not contain quantity fields.
+    metadata = snapshot.unavailable_products[0].model_dump()
+
+    assert "qty" not in metadata
+    assert "min_stock" not in metadata
+
+
+def test_f47_04_all_products_isolated(
+    f47_04_payload,
+):
+    """A structurally valid snapshot may contain no usable balances."""
+
+    affected_row = deepcopy(
+        f47_04_payload["data"]["items"][1]
+    )
+
+    f47_04_payload["data"]["items"] = [
+        affected_row,
+    ]
+
+    f47_04_payload["data"]["paket_availability"] = []
+
+    snapshot = parse_stock_summary(f47_04_payload)
+
+    assert snapshot.items == []
+
+    assert len(snapshot.unavailable_products) == 1
+
+    assert snapshot.product_names == ["paha atas"]
+
+    answer = build_stock_answer(
+        "cek semua stok",
+        snapshot,
+    )
+
+    assert "Data stok Paha Atas belum tersedia" in answer
+
+    assert "sebagian data stok" in answer.casefold()
+
+    assert "tersisa" not in answer
+
+    assert "belum terdaftar" not in answer
+
+
+def test_f47_04_recovers_on_corrected_snapshot(
+    f47_04_payload,
+):
+    """Isolation must not persist after backend data is corrected."""
+
+    original_payload = deepcopy(f47_04_payload)
+
+    affected_snapshot = parse_stock_summary(
+        f47_04_payload
+    )
+
+    assert len(affected_snapshot.unavailable_products) == 1
+
+    affected_answer = build_stock_answer(
+        "stok paha atas di freezer",
+        affected_snapshot,
+    )
+
+    assert "Data stok Paha Atas belum tersedia" in affected_answer
+
+    # Parsing must not mutate the backend response.
+    assert f47_04_payload == original_payload
+
+    corrected_payload = deepcopy(f47_04_payload)
+
+    corrected_payload["data"]["items"][1][
+        "location"
+    ] = "etalase"
+
+    corrected_snapshot = parse_stock_summary(
+        corrected_payload
+    )
+
+    assert corrected_snapshot.unavailable_products == []
+
+    assert (
+        corrected_snapshot.product_names
+        == affected_snapshot.product_names
+    )
+
+    corrected_answer = build_stock_answer(
+        "stok paha atas di freezer",
+        corrected_snapshot,
+    )
+
+    assert corrected_answer == (
+        "Paha Atas di freezer tersisa 12 potong."
+    )
+
+    package_answer = build_stock_answer(
+        "stok paket besar paha atas",
+        corrected_snapshot,
+    )
+
+    assert "Paket Besar Paha Atas tersedia 3 paket" in package_answer
+
+    assert "belum tersedia" not in package_answer

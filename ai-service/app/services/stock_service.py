@@ -1,6 +1,7 @@
 """Read-only stock routing and templates for AI-06."""
 
 import asyncio
+import logging
 import re
 from typing import Annotated, Literal
 
@@ -14,6 +15,9 @@ from app.services.product_context_service import (
 )
 
 
+logger = logging.getLogger(__name__)
+
+
 class StockDataUnavailable(RuntimeError):
     """Stock snapshot could not be obtained or validated."""
 
@@ -23,7 +27,16 @@ Quantity = Annotated[int, Field(strict=True, ge=0)]
 Location = Literal["freezer", "etalase", "gudang"]
 
 
-class StockItem(BaseModel):
+def _allowed_locations(category: str) -> set[str]:
+    """Return permitted stock locations for a regular product."""
+    if category == "potongan_ayam":
+        return {"freezer", "etalase"}
+    return {"gudang"}
+
+
+class _StockRow(BaseModel):
+    """Validate raw stock data before category-location isolation."""
+
     product_id: NonEmpty
     product_name: NonEmpty
     kategori: NonEmpty
@@ -42,12 +55,33 @@ class StockItem(BaseModel):
             if any(v is not None for v in (self.location, self.qty, self.min_stock)) or self.is_below_min:
                 raise ValueError("Data produk tanpa pelacakan stok tidak valid")
         else:
-            allowed = {"freezer", "etalase"} if self.kategori == "potongan_ayam" else {"gudang"}
-            if self.location not in allowed or self.qty is None:
+            if self.location is None or self.qty is None:
                 raise ValueError("Saldo atau lokasi stok tidak valid")
             if self.min_stock is None and self.is_below_min:
                 raise ValueError("Status stok minimum tidak valid")
         return self
+
+
+class StockItem(_StockRow):
+    """A structurally valid stock row with a compatible location."""
+
+    @model_validator(mode="after")
+    def validate_category_location(self):
+        if (
+            self.track_stock
+            and self.location not in _allowed_locations(self.kategori)
+        ):
+            raise ValueError("Saldo atau lokasi stok tidak valid")
+        return self
+
+
+class UnavailableStockProduct(BaseModel):
+    """Catalog identity of an isolated product, without balances."""
+
+    product_id: NonEmpty
+    product_name: NonEmpty
+    kategori: NonEmpty
+    observed_locations: set[Location]
 
 
 class PackageStock(BaseModel):
@@ -63,21 +97,117 @@ class StockSnapshot(BaseModel):
     items: list[StockItem]
     paket_availability: list[PackageStock]
     product_names: list[str]
+    unavailable_products: list[UnavailableStockProduct] = Field(
+        default_factory=list
+    )
 
 
 def parse_stock_summary(payload: dict) -> StockSnapshot:
-    """Validate one backend envelope and derive its dynamic catalog."""
+    """Validate backend data and isolate category-location mismatches.
+
+    All raw rows must pass structural validation before isolation.
+    Only known locations incompatible with the product category
+    are eligible for product-level isolation.
+
+    Every balance belonging to an affected product is withheld.
+    Catalog identities remain available to classification and
+    guardrail services.
+    """
     try:
         names = extract_dynamic_product_context(payload)
         data = payload["data"]
-        snapshot = StockSnapshot.model_validate({**data, "product_names": names})
+
+        raw_rows = [
+            _StockRow.model_validate(row)
+            for row in data["items"]
+        ]
+
         seen = set()
-        for row in snapshot.items:
+        groups: dict[str, list[_StockRow]] = {}
+
+        # Validate every row before isolating any product.
+        for row in raw_rows:
             key = (row.product_id, row.location)
             if key in seen:
                 raise ValueError("Baris stok duplikat")
             seen.add(key)
+
+            groups.setdefault(row.product_id, []).append(row)
+
+        affected_ids: set[str] = set()
+        unavailable_products: list[UnavailableStockProduct] = []
+
+        for product_id, rows in groups.items():
+            first = rows[0]
+
+            # Rows for one product must describe the same
+            # product identity and stock configuration.
+            identity = (
+                first.product_name,
+                first.kategori,
+                first.unit,
+                first.track_stock,
+            )
+
+            if any(
+                (
+                    row.product_name,
+                    row.kategori,
+                    row.unit,
+                    row.track_stock,
+                ) != identity
+                for row in rows
+            ):
+                raise ValueError("Identitas produk tidak konsisten")
+
+            mismatch = any(
+                row.track_stock
+                and row.location not in _allowed_locations(row.kategori)
+                for row in rows
+            )
+
+            if not mismatch:
+                continue
+
+            affected_ids.add(product_id)
+
+            unavailable_products.append(
+                UnavailableStockProduct(
+                    product_id=product_id,
+                    product_name=first.product_name,
+                    kategori=first.kategori,
+                    observed_locations={
+                        row.location
+                        for row in rows
+                        if row.location is not None
+                    },
+                )
+            )
+
+        valid_rows = [
+            row.model_dump()
+            for row in raw_rows
+            if row.product_id not in affected_ids
+        ]
+
+        # Envelope, package data, and remaining stock items
+        # must still pass normal strict snapshot validation.
+        snapshot = StockSnapshot.model_validate({
+            **data,
+            "items": valid_rows,
+            "product_names": names,
+            "unavailable_products": unavailable_products,
+        })
+
+        if unavailable_products:
+            logger.warning(
+                "Stock data isolated due to category-location mismatch "
+                "for %d product(s)",
+                len(unavailable_products),
+            )
+
         return snapshot
+
     except (ValueError, TypeError, KeyError) as exc:
         raise StockDataUnavailable("Data stok backend tidak valid") from exc
 
@@ -189,6 +319,13 @@ def _match_partial_stock_names(
             if not categories or row.kategori in categories
         )
 
+        # F47-04: isolated products remain valid catalog identities.
+        candidate_names.update(
+            normalize_product_context(row.product_name)
+            for row in snapshot.unavailable_products
+            if not categories or row.kategori in categories
+        )
+
     matched_names: set[str] = set()
 
     for name in candidate_names:
@@ -218,6 +355,24 @@ def _package_line(row: PackageStock) -> str:
     if row.komponen_penghambat:
         answer += f" Komponen penghambat: {row.komponen_penghambat}."
     return answer
+
+
+def _unavailable_stock_line(row: UnavailableStockProduct) -> str:
+    """Explain unavailable stock without inventing a balance."""
+    return (
+        f"Data stok {row.product_name} belum tersedia karena "
+        "terdapat ketidaksesuaian data stok. "
+        "Silakan periksa data persediaan di sistem."
+    )
+
+
+def _unavailable_package_line(row: PackageStock) -> str:
+    """Withhold package availability when component integrity is uncertain."""
+    return (
+        f"Data ketersediaan {row.paket_nama} belum tersedia karena "
+        "terdapat ketidaksesuaian data stok pada sistem. "
+        "Silakan periksa data persediaan."
+    )
 
 
 def build_stock_answer(text: str, snapshot: StockSnapshot) -> str:
@@ -254,6 +409,8 @@ def build_stock_answer(text: str, snapshot: StockSnapshot) -> str:
         groups.setdefault(row.product_id, []).append(row)
 
     lines: list[str] = []
+    incomplete = False
+
     for rows in groups.values():
         if not rows[0].track_stock:
             if matched or categories or not locations:
@@ -263,7 +420,7 @@ def build_stock_answer(text: str, snapshot: StockSnapshot) -> str:
         if matched or categories:
             missing = locations - {row.location for row in rows}
             if missing:
-                valid = {"freezer", "etalase"} if rows[0].kategori == "potongan_ayam" else {"gudang"}
+                valid = _allowed_locations(rows[0].kategori)
                 impossible = missing - valid
                 absent = missing & valid
                 if impossible:
@@ -274,6 +431,27 @@ def build_stock_answer(text: str, snapshot: StockSnapshot) -> str:
                 selected = rows
         lines.extend(_stock_line(row) for row in selected)
 
+    # F47-04: isolated products keep their catalog identities,
+    # but no balances from these products may be displayed.
+    for row in snapshot.unavailable_products:
+        if matched and normalize_product_context(row.product_name) not in matched:
+            continue
+
+        if categories and row.kategori not in categories:
+            continue
+
+        if locations and not matched:
+            relevant_locations = (
+                _allowed_locations(row.kategori)
+                | row.observed_locations
+            )
+
+            if not locations.intersection(relevant_locations):
+                continue
+
+        lines.append(_unavailable_stock_line(row))
+        incomplete = True
+
     for row in snapshot.paket_availability:
         if matched and normalize_product_context(row.paket_nama) not in matched:
             continue
@@ -283,8 +461,21 @@ def build_stock_answer(text: str, snapshot: StockSnapshot) -> str:
             continue
         if locations:
             lines.append(f"{row.paket_nama} tidak memiliki saldo per lokasi; ketersediaannya dihitung dari komponen.")
-        lines.append(_package_line(row))
+
+        # The current endpoint does not expose complete package
+        # composition. Affected packages cannot be identified reliably.
+        if snapshot.unavailable_products:
+            lines.append(_unavailable_package_line(row))
+            incomplete = True
+        else:
+            lines.append(_package_line(row))
 
     if not lines:
         return "Tidak ada data stok dalam cakupan yang diminta pada respons backend."
+
+    if incomplete and (not matched or len(matched) > 1):
+        lines.append(
+            "Catatan: sebagian data stok belum dapat ditampilkan."
+        )
+
     return "\n".join(lines)
