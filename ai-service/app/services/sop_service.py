@@ -16,6 +16,11 @@ SOP_UNAVAILABLE_ANSWER = (
     "belum tersedia dalam dokumen SOP toko."
 )
 
+SOP_PROVIDER_UNAVAILABLE_ANSWER = (
+    "Maaf, layanan SOP sementara belum tersedia. "
+    "Silakan coba kembali beberapa saat lagi."
+)
+
 SOP_GENERATION_BUDGET_SECONDS = 20
 
 SOP_GENERATION_FALLBACK_ANSWER = (
@@ -98,6 +103,16 @@ class SopService:
         )
 
     @staticmethod
+    def _provider_unavailable_response() -> SopResult:
+        """Return a fallback when no RAG provider is configured."""
+
+        return SopResult(
+            answer=SOP_PROVIDER_UNAVAILABLE_ANSWER,
+            source="fallback",
+            fallback=True,
+        )
+
+    @staticmethod
     def _generation_fallback_response() -> SopResult:
         """Return a static response for terminal generation timeouts."""
 
@@ -157,7 +172,7 @@ class SopService:
         text = self._validate_text(text)
 
         if self._rag_provider is None:
-            return self._unavailable_response()
+            return self._provider_unavailable_response()
 
         try:
             async with asyncio.timeout(

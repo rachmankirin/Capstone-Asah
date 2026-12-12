@@ -30,8 +30,14 @@ async def chat_runtime(
 ) -> AsyncIterator[ChatService | None]:
     """Yield a ready service or None; never bypass an absent guardrail.
 
-    The composition root must provide the reviewed guardrail. The optional
-    RAG provider follows the existing SOP connector's unavailable response.
+    The composition root must provide the reviewed guardrail.
+
+    The RAG provider is optional. When it is not configured, SOP requests
+    return a service-unavailable fallback with source="fallback" and
+    fallback=True.
+
+    Missing RAG configuration does not disable database routing, complaint
+    handling, or out-of-scope handling.
     """
     if guardrail is None:
         logger.info("Chat runtime disabled: guardrail is not configured.")
