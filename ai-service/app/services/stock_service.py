@@ -9,6 +9,7 @@ import httpx
 from pydantic import BaseModel, Field, StrictBool, StringConstraints, model_validator
 
 from app.services.product_context_service import (
+    build_product_variants,
     extract_dynamic_product_context,
     match_dynamic_product_context,
     normalize_product_context,
@@ -241,7 +242,7 @@ GENERAL_WORDS = set((
     "cek lihat tampilkan tunjukkan tolong mohon coba stok stock persediaan saldo jumlah "
     "berapa brp bagaimana kondisi apakah ada masih sisa tersisa habis tersedia "
     "semua seluruh total produk barang menu di dari pada untuk yang dan atau "
-    "sekarang hari ini dong ya nih kah punya kita toko saya datanya stoknya aja "
+    "sekarang hari ini dong ya nih kah punya kita toko saya datanya stoknya aja sih "
     "freezer frezer etalase matang gudang"
 ).split())
 
@@ -249,6 +250,90 @@ GENERAL_WORDS = set((
 def _contains(text: str, phrase: str) -> bool:
     return re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", text) is not None
 
+def _requested_stock_words(text: str) -> list[str]:
+    """Extract requested words while handling informal availability."""
+
+    normalized = re.sub(
+        r"\bada\s+nggak\b",
+        "ada",
+        text,
+    )
+
+    return [
+        token
+        for token in re.findall(r"\w+", normalized)
+        if token not in GENERAL_WORDS
+    ]
+
+
+def _requested_locations(text: str) -> set[str]:
+    """Resolve explicitly requested stock locations."""
+
+    return {
+        location
+        for location, aliases in LOCATION_ALIASES.items()
+        if any(
+            _contains(text, alias)
+            for alias in aliases
+        )
+    }
+
+
+def _split_stock_requests(
+    text: str,
+    product_names: list[str],
+) -> list[str]:
+    """Split coordinated requests without splitting catalog names.
+
+    Exact catalog names and supported aliases protect their
+    internal conjunctions from being interpreted as separators.
+    """
+
+    protected_spans: list[tuple[int, int]] = []
+
+    for name in product_names:
+        normalized_name = normalize_product_context(name)
+
+        for variant in build_product_variants(normalized_name):
+            pattern = (
+                rf"(?<!\w){re.escape(variant)}(?!\w)"
+            )
+
+            for match in re.finditer(pattern, text):
+                protected_spans.append(match.span())
+
+    parts: list[str] = []
+    cursor = 0
+
+    for separator in re.finditer(
+        r"\b(?:dan|sama|atau)\b",
+        text,
+    ):
+        start, end = separator.span()
+
+        protected = any(
+            start < protected_end
+            and end > protected_start
+            for protected_start, protected_end
+            in protected_spans
+        )
+
+        if protected:
+            continue
+
+        part = text[cursor:start].strip()
+
+        if part:
+            parts.append(part)
+
+        cursor = end
+
+    remaining = text[cursor:].strip()
+
+    if remaining:
+        parts.append(remaining)
+
+    return parts or [text]
 
 def _category_words(
     categories: set[str],
@@ -283,13 +368,7 @@ def _match_partial_stock_names(
     products based on only one recognized word.
     """
 
-    tokens = re.findall(r"\w+", text)
-
-    requested_words = [
-        token
-        for token in tokens
-        if token not in GENERAL_WORDS
-    ]
+    requested_words = _requested_stock_words(text)
 
     if not requested_words:
         return set()
@@ -341,6 +420,57 @@ def _match_partial_stock_names(
 
     return matched_names
 
+def _resolve_stock_request(
+    text: str,
+    snapshot: StockSnapshot,
+) -> tuple[set[str], set[str], str | None]:
+    """Resolve one product or category request.
+
+    Exact and alias matching retain priority within each
+    request. Unresolved product words are returned explicitly
+    instead of being silently discarded.
+    """
+
+    matched = set(
+        match_dynamic_product_context(
+            text,
+            snapshot.product_names,
+        )
+    )
+
+    if matched:
+        return matched, set(), None
+
+    categories = {
+        category
+        for category, aliases in CATEGORY_ALIASES.items()
+        if any(
+            _contains(text, alias)
+            for alias in aliases
+        )
+    }
+
+    matched = _match_partial_stock_names(
+        text,
+        snapshot,
+        categories,
+    )
+
+    if matched:
+        return matched, set(), None
+
+    requested_words = _requested_stock_words(text)
+
+    category_words = _category_words(categories)
+
+    if set(requested_words) - category_words:
+        return (
+            set(),
+            set(),
+            " ".join(requested_words),
+        )
+
+    return set(), categories, None
 
 def _stock_line(row: StockItem) -> str:
     if not row.track_stock:
@@ -375,38 +505,112 @@ def _unavailable_package_line(row: PackageStock) -> str:
     )
 
 
-def build_stock_answer(text: str, snapshot: StockSnapshot) -> str:
+def build_stock_answer(
+    text: str,
+    snapshot: StockSnapshot,
+) -> str:
     """Build a factual answer from the same snapshot used by the guardrail."""
-    normalized = normalize_product_context(text)
-    matched = set(match_dynamic_product_context(normalized, snapshot.product_names))
-    locations = {loc for loc, aliases in LOCATION_ALIASES.items() if any(_contains(normalized, alias) for alias in aliases)}
-    categories = {cat for cat, aliases in CATEGORY_ALIASES.items() if any(_contains(normalized, alias) for alias in aliases)} if not matched else set()
 
-    # Resolve partial names only when exact and alias matching fail.
-    if not matched:
-        matched = _match_partial_stock_names(
-            normalized,
+    normalized = normalize_product_context(text)
+
+    locations = _requested_locations(normalized)
+
+    requests = _split_stock_requests(
+        normalized,
+        snapshot.product_names,
+    )
+
+    matched: set[str] = set()
+    categories: set[str] = set()
+    unresolved: list[str] = []
+    active_requests: list[str] = []
+
+    # Resolve each coordinated product request independently.
+    # Exact matching for one product must not prevent partial
+    # matching or unknown-name reporting for another product.
+    for request in requests:
+        (
+            request_matches,
+            request_categories,
+            unknown_name,
+        ) = _resolve_stock_request(
+            request,
             snapshot,
-            categories,
         )
 
-    if matched:
-        categories = set()
+        matched.update(request_matches)
+        categories.update(request_categories)
 
-    # A general query has no explicit product name. Unknown names must not
-    # silently turn into a full catalog answer.
-    if not matched:
-        category_words = _category_words(categories)
-        if set(re.findall(r"\w+", normalized)) - GENERAL_WORDS - category_words:
-            return "Produk itu belum terdaftar di sistem berdasarkan pencocokan nama. Coba gunakan nama produk sesuai katalog."
+        if unknown_name and unknown_name not in unresolved:
+            unresolved.append(unknown_name)
+
+        if (
+            request_matches
+            or request_categories
+            or unknown_name
+        ):
+            active_requests.append(request)
+
+    # A trailing location may apply to a coordinated product
+    # list, for example "paha dan dada di freezer".
+    #
+    # If earlier products specify different location scopes,
+    # do not silently apply all locations to every product.
+    if len(active_requests) > 1:
+        request_locations = [
+            _requested_locations(request)
+            for request in active_requests
+        ]
+
+        if (
+            any(request_locations[:-1])
+            and any(
+                scope != locations
+                for scope in request_locations
+            )
+        ):
+            return (
+                "Lokasi stok yang diminta belum jelas. "
+                "Silakan tanyakan setiap produk beserta "
+                "lokasi stoknya secara terpisah."
+            )
+
+    # Mixed explicit product and category requests require
+    # clarification rather than silently expanding the scope.
+    if categories and (matched or unresolved):
+        return (
+            "Cakupan stok yang diminta belum jelas. "
+            "Silakan tanyakan nama produk atau kategori "
+            "produk secara terpisah."
+        )
+
+    # Unknown-only requests must never become full catalog
+    # answers just because no product could be matched.
+    if not matched and not categories and unresolved:
+        return (
+            "Produk itu belum terdaftar di sistem "
+            "berdasarkan pencocokan nama. "
+            "Coba gunakan nama produk sesuai katalog."
+        )
 
     groups: dict[str, list[StockItem]] = {}
+
     for row in snapshot.items:
-        if matched and normalize_product_context(row.product_name) not in matched:
+        if (
+            matched
+            and normalize_product_context(
+                row.product_name
+            ) not in matched
+        ):
             continue
+
         if categories and row.kategori not in categories:
             continue
-        groups.setdefault(row.product_id, []).append(row)
+
+        groups.setdefault(
+            row.product_id,
+            [],
+        ).append(row)
 
     lines: list[str] = []
     incomplete = False
@@ -414,27 +618,64 @@ def build_stock_answer(text: str, snapshot: StockSnapshot) -> str:
     for rows in groups.values():
         if not rows[0].track_stock:
             if matched or categories or not locations:
-                lines.append(_stock_line(rows[0]))
+                lines.append(
+                    _stock_line(rows[0])
+                )
+
             continue
-        selected = [row for row in rows if not locations or row.location in locations]
+
+        selected = [
+            row
+            for row in rows
+            if not locations or row.location in locations
+        ]
+
         if matched or categories:
-            missing = locations - {row.location for row in rows}
+            missing = locations - {
+                row.location
+                for row in rows
+            }
+
             if missing:
-                valid = _allowed_locations(rows[0].kategori)
+                valid = _allowed_locations(
+                    rows[0].kategori
+                )
+
                 impossible = missing - valid
                 absent = missing & valid
+
                 if impossible:
-                    lines.append(f"{rows[0].product_name} tidak memiliki lokasi stok {', '.join(sorted(impossible))} sesuai kategorinya.")
+                    lines.append(
+                        f"{rows[0].product_name} tidak memiliki "
+                        f"lokasi stok {', '.join(sorted(impossible))} "
+                        "sesuai kategorinya."
+                    )
+
                 if absent:
-                    lines.append(f"Data saldo {rows[0].product_name} di {', '.join(sorted(absent))} tidak tersedia pada respons backend.")
-                # Show existing balances rather than inventing a zero.
+                    lines.append(
+                        f"Data saldo {rows[0].product_name} "
+                        f"di {', '.join(sorted(absent))} "
+                        "tidak tersedia pada respons backend."
+                    )
+
+                # Show existing balances rather than
+                # inventing a zero.
                 selected = rows
-        lines.extend(_stock_line(row) for row in selected)
+
+        lines.extend(
+            _stock_line(row)
+            for row in selected
+        )
 
     # F47-04: isolated products keep their catalog identities,
     # but no balances from these products may be displayed.
     for row in snapshot.unavailable_products:
-        if matched and normalize_product_context(row.product_name) not in matched:
+        if (
+            matched
+            and normalize_product_context(
+                row.product_name
+            ) not in matched
+        ):
             continue
 
         if categories and row.kategori not in categories:
@@ -446,36 +687,76 @@ def build_stock_answer(text: str, snapshot: StockSnapshot) -> str:
                 | row.observed_locations
             )
 
-            if not locations.intersection(relevant_locations):
+            if not locations.intersection(
+                relevant_locations
+            ):
                 continue
 
-        lines.append(_unavailable_stock_line(row))
+        lines.append(
+            _unavailable_stock_line(row)
+        )
+
         incomplete = True
 
     for row in snapshot.paket_availability:
-        if matched and normalize_product_context(row.paket_nama) not in matched:
+        if (
+            matched
+            and normalize_product_context(
+                row.paket_nama
+            ) not in matched
+        ):
             continue
+
         if categories and "paket" not in categories:
             continue
-        if locations and not (matched or "paket" in categories):
-            continue
-        if locations:
-            lines.append(f"{row.paket_nama} tidak memiliki saldo per lokasi; ketersediaannya dihitung dari komponen.")
 
-        # The current endpoint does not expose complete package
-        # composition. Affected packages cannot be identified reliably.
+        if locations and not (
+            matched or "paket" in categories
+        ):
+            continue
+
+        if locations:
+            lines.append(
+                f"{row.paket_nama} tidak memiliki saldo "
+                "per lokasi; ketersediaannya dihitung "
+                "dari komponen."
+            )
+
+        # F47-04: the current endpoint does not expose
+        # complete package composition. Affected packages
+        # cannot be identified reliably.
         if snapshot.unavailable_products:
-            lines.append(_unavailable_package_line(row))
+            lines.append(
+                _unavailable_package_line(row)
+            )
+
             incomplete = True
+
         else:
-            lines.append(_package_line(row))
+            lines.append(
+                _package_line(row)
+            )
+
+    # Report unresolved names without discarding the
+    # available answers for successfully matched products.
+    for unknown_name in unresolved:
+        lines.append(
+            f'Produk "{unknown_name}" tidak ditemukan '
+            "berdasarkan pencocokan nama pada katalog."
+        )
 
     if not lines:
-        return "Tidak ada data stok dalam cakupan yang diminta pada respons backend."
+        return (
+            "Tidak ada data stok dalam cakupan yang "
+            "diminta pada respons backend."
+        )
 
-    if incomplete and (not matched or len(matched) > 1):
+    if incomplete and (
+        not matched or len(matched) > 1
+    ):
         lines.append(
-            "Catatan: sebagian data stok belum dapat ditampilkan."
+            "Catatan: sebagian data stok "
+            "belum dapat ditampilkan."
         )
 
     return "\n".join(lines)
