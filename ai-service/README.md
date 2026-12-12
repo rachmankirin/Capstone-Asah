@@ -2470,6 +2470,102 @@ ditangani secara terpisah.
 Detailed implementation and QA evidence:
 [AI-06 QA Report](../docs/testing/AI-06/README.md#22-follow-up-independent-review--ir47-1213-sales-date-resolution).
 
+### AI-06 Review Follow-up — IR47-14 Sales Scope Validation
+
+Perbaikan ini merupakan tindak lanjut terhadap temuan
+sales scope misinterpretation berdasarkan independent
+review yang dilakukan oleh Meiza pada PR #47.
+
+Pada implementasi sebelumnya, Sales Service dapat memberikan
+total omzet seluruh penjualan meskipun pengguna meminta
+omzet berdasarkan produk, kategori, atau metode pembayaran
+tertentu.
+
+Pemeriksaan terhadap kontrak backend mengonfirmasi bahwa
+endpoint `internal/sales-summary` hanya mendukung parameter
+tanggal dan mengembalikan total omzet serta jumlah transaksi
+harian.
+
+Perbaikan dilakukan dengan menambahkan conservative sales
+scope validation sebelum pengambilan data sales summary.
+
+Implementasi menggunakan:
+
+- `SCOPE_UNSUPPORTED` sebagai response template.
+- `AGGREGATE_SALES_TERMS` sebagai kumpulan istilah penjualan.
+- `AGGREGATE_SALES_WORDS` sebagai allowlist kosakata.
+- `_is_supported_sales_scope()` sebagai helper validasi cakupan.
+- Early return pada `answer_sales()` sebelum backend request.
+
+Permintaan dengan cakupan yang belum didukung, seperti:
+
+- `omzet paha atas hari ini`
+- `omzet pembayaran tunai hari ini`
+- `omzet pembayaran QRIS kemarin`
+- `omzet khusus minuman hari ini`
+
+menghasilkan respons informatif:
+
+> Saat ini omzet hanya dapat ditampilkan sebagai total seluruh
+> penjualan per tanggal, belum dapat difilter berdasarkan produk,
+> kategori, atau metode pembayaran.
+
+Pendekatan allowlist dipilih agar validasi tidak bergantung
+pada daftar nama produk yang bersifat hardcoded.
+
+Permintaan total omzet dengan kosakata yang didukung tetap
+menghasilkan sales-summary request dengan parameter tanggal
+yang sesuai.
+
+Date validation dari IR47-12/13 tetap diprioritaskan sebelum
+sales scope validation.
+
+| Verification | Result |
+|---|---|
+| Independent review findings reproduced | 4/4 |
+| Initial RED testing | 4 failed, 8 passed (expected) |
+| Initial GREEN testing | 12/12 PASS |
+| Initial Sales Service regression | 116/116 PASS |
+| Initial combined regression | 328/328 PASS |
+| Additional sales edge cases | 18/18 PASS |
+| All IR47-14 Sales Service tests | 30/30 PASS |
+| Chat Service integration | 4/4 PASS |
+| All IR47-14 regression tests | 34/34 PASS |
+| Final Sales Service test count | 134 |
+| Final Chat Service test count | 35 |
+| Final combined regression | 350/350 PASS |
+| Full AI Service regression | 615/615 PASS |
+| Failed automated tests | 0 |
+| E13 artifact SHA-256 | MATCH |
+| Git whitespace check | PASS |
+| Independent re-review | Pending |
+
+Backend request prevention telah diverifikasi menggunakan
+`httpx.MockTransport` dan synthetic test data.
+
+Pada Chat Service integration testing, permintaan dengan
+cakupan yang belum didukung tetap dapat melakukan stock-summary
+request untuk menyediakan guardrail context, tetapi tidak
+melakukan sales-summary request maupun generation provider call.
+
+Pengujian integrasi menggunakan simulated classifier dan
+guardrail decisions, bukan actual guardrail acceptance.
+
+Implementasi ini bersifat konservatif. Pertanyaan total omzet
+dengan kosakata yang belum dikenali dapat menghasilkan respons
+klarifikasi. Nama produk yang seluruh katanya termasuk dalam
+allowlist juga masih berpotensi menimbulkan ambiguitas.
+
+Tidak terdapat perubahan terhadap model E13, konfigurasi
+guardrail AI-09, backend contract, public API schema,
+maupun generation provider.
+
+Actual guardrail acceptance, live-backend acceptance, dan
+independent re-review masih perlu diselesaikan.
+
+Detailed implementation and QA evidence:
+[AI-06 QA Report](../docs/testing/AI-06/README.md#23-follow-up-independent-review--ir47-14-sales-scope-validation).
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.

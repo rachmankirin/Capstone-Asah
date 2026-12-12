@@ -2793,3 +2793,1312 @@ acceptance.
 PR #47 tetap berstatus Draft selama temuan review
 lainnya dan dependency integrasi masih dalam proses
 penyelesaian.
+
+## 23. Follow-up Independent Review — IR47-14 Sales Scope Validation
+
+### 23.1. Background
+
+| Field | Description |
+|---|---|
+| Task | AI-06 — Chat Routing |
+| Pull request | #47 |
+| Related finding | IR47-14 |
+| Independent reviewer | Meiza Zafira Angraini (AI) |
+| Implementation and testing | Ulya Sara (AI) |
+| Implementation date | 12 December 2026 |
+| Implementation baseline | `9c9f4fe` |
+| Environment | Windows, Python 3.11.9 |
+| Testing framework | pytest 9.2.0 |
+| Fixed business date | 11 December 2026 |
+| Baseline automated tests | 581 |
+
+Independent review yang dilakukan oleh Meiza pada PR #47
+mengidentifikasi keterbatasan interpretasi cakupan omzet
+pada deterministic Sales Service.
+
+Sales Service dapat memberikan total omzet seluruh penjualan
+ketika pengguna sebenarnya meminta omzet berdasarkan produk,
+kategori, atau metode pembayaran tertentu.
+
+Meskipun angka omzet berasal dari backend yang valid,
+cakupan data tersebut tidak sesuai dengan permintaan pengguna.
+
+Permasalahan ini merupakan sales scope misinterpretation,
+bukan kesalahan perhitungan omzet oleh backend.
+
+Perbaikan dilakukan sebagai tindak lanjut setelah penyelesaian
+IR47-12/13 mengenai sales date resolution.
+
+Cakupan implementasi tetap mempertahankan daily sales summary
+dan tidak memperkenalkan fitur filtered sales summary baru.
+
+### 23.2. Reproduction Testing
+
+Reproduction testing dilakukan pada commit `9c9f4fe`
+menggunakan fixed business date:
+
+```text
+2026-12-11
+```
+
+Pengujian menggunakan:
+
+- `resolve_sales_period()`.
+- `answer_sales()`.
+- `httpx.MockTransport`.
+- Synthetic backend payload.
+- Pencatatan HTTP request dan parameter tanggal.
+
+Synthetic backend payload menggunakan nilai omzet
+Rp1.250.000 dan 43 transaksi.
+
+Nilai tersebut bukan data penjualan aktual Madani POS.
+
+#### 23.2.1. Supported Aggregate Sales Controls
+
+| ID | Query | Selected date | HTTP calls | Result |
+|---|---|---|---:|---|
+| CONTROL-01 | `berapa omzet` | 2026-12-11 | 1 | PASS |
+| CONTROL-02 | `omzet hari ini` | 2026-12-11 | 1 | PASS |
+| CONTROL-03 | `omzet kemarin` | 2026-12-10 | 1 | PASS |
+| CONTROL-04 | `omzet tanggal 5 Desember` | 2026-12-05 | 1 | PASS |
+| CONTROL-05 | `omzet 09/12/2026` | 2026-12-09 | 1 | PASS |
+| CONTROL-06 | `total transaksi penjualan hari ini berapa?` | 2026-12-11 | 1 | PASS |
+
+Seluruh enam control cases menghasilkan business date
+dan sales-summary request yang sesuai.
+
+#### 23.2.2. Independent Review Findings
+
+| ID | Query | Selected date | Expected calls | Actual calls | Result |
+|---|---|---|---:|---:|---|
+| IR47-14-A | `omzet paha atas hari ini` | 2026-12-11 | 0 | 1 | FAIL |
+| IR47-14-B | `omzet pembayaran tunai hari ini` | 2026-12-11 | 0 | 1 | FAIL |
+| IR47-14-C | `omzet pembayaran QRIS kemarin` | 2026-12-10 | 0 | 1 | FAIL |
+| IR47-14-D | `omzet khusus minuman hari ini` | 2026-12-11 | 0 | 1 | FAIL |
+
+Seluruh empat pertanyaan berhasil menentukan business date,
+tetapi cakupan penjualan yang diminta tidak divalidasi.
+
+Sales Service kemudian melakukan request untuk memperoleh
+total omzet seluruh penjualan.
+
+Contoh respons sebelum perbaikan:
+
+```text
+Omzet pada tanggal 2026-12-11 (WIB) adalah Rp1.250.000 dengan 43 transaksi.
+```
+
+Respons tersebut tidak sesuai apabila pengguna meminta
+omzet khusus produk Paha Atas, pembayaran tunai,
+atau kategori minuman.
+
+#### 23.2.3. Previous Date Regression Controls
+
+| ID | Query | Selected date | HTTP calls | Result |
+|---|---|---|---:|---|
+| DATE-CONTROL-01 | `omzet sebelum kemarin` | None | 0 | PASS |
+| DATE-CONTROL-02 | `omzet dua hari sebelumnya` | None | 0 | PASS |
+
+Perbaikan IR47-12/13 tetap berfungsi pada baseline
+implementasi IR47-14.
+
+#### 23.2.4. Reproduction Summary
+
+| Verification | Result |
+|---|---|
+| Total reproduction probes | 12 |
+| Supported aggregate sales controls | 6/6 PASS |
+| Previous date regression controls | 2/2 PASS |
+| Existing expected behavior | 8/8 PASS |
+| Independent review findings reproduced | 4/4 |
+| Actual backend access | Not performed |
+| Source code modification during reproduction | None |
+| Working tree after reproduction | Clean |
+
+Seluruh empat temuan utama IR47-14 berhasil direproduksi
+menggunakan deterministic Sales Service dan mocked HTTP.
+
+### 23.3. Source Code and Backend Contract Inspection
+
+Pemeriksaan dilakukan terhadap file berikut:
+
+| File | Inspection purpose |
+|---|---|
+| `ai-service/app/services/sales_service.py` | Sales period resolution dan sales-summary fetching |
+| `ai-service/app/services/chat_service.py` | Routing intent `cek_omzet` |
+| `backend/src/routes/internal.ts` | Internal endpoint query validation |
+| `backend/src/services/internal.service.ts` | Sales summary aggregation |
+| `docs/openapi-ai-service.json` | Public AI Service intent contract |
+
+#### 23.3.1. Backend Route Contract
+
+Endpoint sales summary didefinisikan dalam:
+
+```text
+backend/src/routes/internal.ts
+```
+
+Implementasi route yang diperiksa:
+
+```typescript
+router.get(
+  '/sales-summary',
+  validate({
+    query: Joi.object({
+      date: Joi.string()
+        .pattern(/^\d{4}-\d{2}-\d{2}$/)
+        .default(wibToday())
+    })
+  }),
+  async (req, res) => {
+    const query = req.validated!.query as { date: string };
+    ok(res, await internalService.salesSummary(query.date));
+  },
+);
+```
+
+Endpoint hanya mendefinisikan parameter `date`
+dalam query validation.
+
+Tidak terdapat parameter filter berdasarkan produk,
+kategori, maupun metode pembayaran.
+
+Endpoint tetap dilindungi oleh middleware
+`verifyInternalToken`.
+
+#### 23.3.2. Backend Sales Summary Implementation
+
+Fungsi backend yang diperiksa:
+
+```typescript
+export async function salesSummary(date: string) {
+  const includeDummy = getEnv().INCLUDE_DUMMY_DATA;
+  let query = supabaseAdmin()
+    .from('v_daily_sales')
+    .select('*')
+    .eq('tanggal', date);
+
+  if (!includeDummy) query = query.eq('is_dummy', false);
+
+  const { data, error } = await query;
+  if (error) throw error;
+
+  const total = aggregateSalesSummary(
+    (data ?? []) as {
+      total_omzet: string | number;
+      jumlah_transaksi: number;
+    }[]
+  );
+
+  return {
+    business_date: date,
+    timezone: 'Asia/Jakarta',
+    total_omzet: total.total_omzet,
+    jumlah_transaksi: total.jumlah_transaksi,
+  };
+}
+```
+
+Backend melakukan agregasi total omzet dan jumlah
+transaksi berdasarkan tanggal yang diminta.
+
+Dummy data inclusion mengikuti konfigurasi backend
+`INCLUDE_DUMMY_DATA`.
+
+Hasil pemeriksaan kemampuan endpoint:
+
+| Capability | Current support |
+|---|---|
+| Daily aggregate sales | Supported |
+| Daily transaction count | Supported |
+| Business date selection | Supported |
+| WIB timezone | Supported |
+| Configurable dummy data inclusion | Supported |
+| Product-level sales filter | Not supported |
+| Category-level sales filter | Not supported |
+| Payment-method sales filter | Not supported |
+
+Tidak diperlukan perubahan kontrak backend untuk
+menindaklanjuti IR47-14.
+
+Perbaikan dilakukan dengan memastikan bahwa AI Service
+tidak meminta total omzet apabila cakupan yang diminta
+pengguna belum didukung.
+
+#### 23.3.3. Chat Service Routing
+
+Routing intent omzet menggunakan:
+
+```python
+elif intent == "cek_omzet":
+    answer = await answer_sales(
+        request.text,
+        self._backend_client,
+    )
+```
+
+Chat Service meneruskan teks pertanyaan pengguna
+kepada Sales Service.
+
+Oleh karena itu, sales scope validation dapat
+diimplementasikan pada Sales Service tanpa mengubah
+Chat Service orchestration.
+
+Public API schema tetap menggunakan intent
+`cek_omzet`.
+
+### 23.4. Root Cause Analysis
+
+#### 23.4.1. Missing Sales Scope Validation
+
+Sebelum perbaikan, fungsi `answer_sales()` hanya
+melakukan date resolution sebelum meminta sales summary.
+
+```python
+period = resolve_sales_period(text, today=today)
+
+if period.business_date is None:
+    assert period.answer is not None
+    return period.answer
+
+summary = await fetch_sales_summary(
+    client,
+    period.business_date,
+)
+
+return build_sales_answer(summary)
+```
+
+Apabila business date berhasil ditentukan, fungsi
+langsung melakukan request sales summary.
+
+Tidak terdapat pemeriksaan terhadap cakupan tambahan
+seperti nama produk, kategori, atau metode pembayaran.
+
+#### 23.4.2. Incorrect Aggregate Sales Interpretation
+
+Contoh pertanyaan:
+
+```text
+omzet pembayaran QRIS kemarin
+```
+
+Date resolver mengenali kata `kemarin` dan menghasilkan
+business date `2026-12-10`.
+
+Informasi mengenai metode pembayaran QRIS tidak digunakan
+dalam pemilihan cakupan sales summary.
+
+Request yang dihasilkan:
+
+```http
+GET /api/v1/internal/sales-summary?date=2026-12-10
+```
+
+Endpoint tersebut mengembalikan total penjualan harian,
+bukan total penjualan khusus pembayaran QRIS.
+
+Permasalahan utama adalah ketidaksesuaian antara requested
+sales scope dan available backend data scope.
+
+#### 23.4.3. Dynamic Product Consideration
+
+Katalog produk dapat berubah melalui pengelolaan produk
+pada sistem POS.
+
+Pendekatan blacklist nama produk yang bersifat hardcoded
+tidak dipilih karena nama produk baru dapat berada di luar
+daftar tersebut.
+
+Sebagai alternatif, implementer memilih conservative
+allowlist terhadap kosakata permintaan aggregate sales.
+
+Kata tambahan yang tidak dikenali diperlakukan sebagai
+cakupan yang belum dapat dipastikan atau belum didukung.
+
+Pendekatan ini tidak membutuhkan tambahan katalog request
+dari Sales Service.
+
+Pendekatan tersebut juga memiliki keterbatasan terhadap
+variasi bahasa alami yang belum termasuk dalam allowlist.
+
+### 23.5. RED Testing
+
+Sebanyak 12 regression tests ditambahkan sebelum
+source code produksi diubah.
+
+Pengujian terdiri atas:
+
+- Empat unsupported sales scope tests.
+- Enam supported aggregate sales controls.
+- Dua previous date regression controls.
+
+Command:
+
+```bash
+python -m pytest tests/test_sales_service.py -k "ir47_14" -v
+```
+
+Result:
+
+```text
+4 failed, 8 passed, 104 deselected in 0.55s
+```
+
+#### 23.5.1. RED Test Summary
+
+| Test group | Expected RED | Actual RED |
+|---|---|---|
+| Product scope | FAIL | FAIL |
+| Cash payment scope | FAIL | FAIL |
+| QRIS payment scope | FAIL | FAIL |
+| Category scope | FAIL | FAIL |
+| Supported aggregate sales controls | 6 PASS | 6 PASS |
+| Previous date validation controls | 2 PASS | 2 PASS |
+| **Total** | **4 FAIL, 8 PASS** | **4 FAIL, 8 PASS** |
+
+Keempat kegagalan terjadi pada assertion:
+
+```python
+assert calls == []
+```
+
+Kegagalan tersebut membuktikan bahwa unsupported
+sales scope masih menghasilkan sales-summary request.
+
+#### 23.5.2. Incorrect Request Evidence
+
+| Finding | Actual request date |
+|---|---|
+| IR47-14-A | `date=2026-12-11` |
+| IR47-14-B | `date=2026-12-11` |
+| IR47-14-C | `date=2026-12-10` |
+| IR47-14-D | `date=2026-12-11` |
+
+Seluruh request direkam menggunakan `httpx.MockTransport`.
+
+Tidak dilakukan akses ke backend atau database production.
+
+#### 23.5.3. RED Change Integrity
+
+| File | Insertions | Deletions |
+|---|---:|---:|
+| `tests/test_sales_service.py` | 212 | 0 |
+
+Python compilation dan Git whitespace check berhasil.
+
+Source code produksi belum berubah pada tahap RED testing.
+
+### 23.6. Implementation
+
+Perubahan produksi dilakukan pada:
+
+```text
+ai-service/app/services/sales_service.py
+```
+
+Implementasi menambahkan sales scope validation
+setelah date resolution dan sebelum sales-summary fetching.
+
+Tidak diperlukan dependency tambahan maupun perubahan
+kontrak endpoint internal backend.
+
+#### 23.6.1. Unsupported Scope Response Template
+
+Konstanta response template yang ditambahkan:
+
+```python
+SCOPE_UNSUPPORTED = (
+    "Saat ini omzet hanya dapat ditampilkan sebagai total "
+    "seluruh penjualan per tanggal, belum dapat difilter "
+    "berdasarkan produk, kategori, atau metode pembayaran."
+)
+```
+
+Respons tersebut menjelaskan kemampuan Sales Service
+tanpa memberikan angka omzet yang berbeda cakupan
+dengan permintaan pengguna.
+
+#### 23.6.2. Aggregate Sales Terms
+
+Istilah utama permintaan aggregate sales didefinisikan
+melalui konstanta berikut:
+
+```python
+AGGREGATE_SALES_TERMS = frozenset(
+    {
+        "omzet",
+        "omset",
+        "omzetnya",
+        "omsetnya",
+        "pendapatan",
+        "pemasukan",
+        "penjualan",
+        "transaksi",
+    }
+)
+```
+
+Permintaan harus mengandung minimal satu istilah utama
+yang dikenali.
+
+Pemeriksaan tersebut membantu memastikan bahwa pertanyaan
+tidak diterima hanya karena seluruh kata pendukungnya
+termasuk dalam allowlist.
+
+#### 23.6.3. Aggregate Sales Vocabulary
+
+Kosakata pendukung didefinisikan melalui:
+
+```python
+AGGREGATE_SALES_WORDS = AGGREGATE_SALES_TERMS | frozenset(
+    """
+    berapa brp berapakah total jumlah
+    cek lihat tampilkan tunjukkan
+    tolong mohon coba minta kasih
+    info informasi data ringkasan laporan hasil
+    semua seluruh toko kita saya kami
+    sekarang tanggal tgl periode wib
+    ya dong nih sih kah dan
+    """.split()
+)
+```
+
+Kosakata tersebut memungkinkan beberapa variasi
+permintaan total omzet yang umum.
+
+Contoh:
+
+- `berapa omzet`
+- `tolong cek omset kemaren dong`
+- `total pendapatan toko hari ini`
+- `omzet dan jumlah transaksi hari ini`
+
+Kata tambahan yang dapat menunjukkan filter produk,
+kategori, metode pembayaran, pengecualian, atau
+cakupan lainnya tidak dimasukkan secara bebas.
+
+#### 23.6.4. Sales Scope Validation Helper
+
+Helper baru:
+
+```python
+def _is_supported_sales_scope(text: str) -> bool:
+    """Allow only recognized aggregate daily sales requests.
+
+    Call this after successful date resolution.
+
+    Date expressions are removed before checking the remaining
+    words. Unrecognized scope qualifiers are rejected rather
+    than silently interpreted as aggregate sales.
+    """
+
+    normalized = normalize_product_context(text)
+
+    # Remove date expressions already validated by the resolver.
+    remaining = DATE_PATTERN.sub(" ", normalized)
+    remaining = RELATIVE_PATTERN.sub(" ", remaining)
+
+    # Explicit requests for all products represent aggregate sales.
+    remaining = re.sub(
+        r"\b(?:semua|seluruh)\s+produk\b",
+        " semua ",
+        remaining,
+    )
+
+    remaining = remaining.strip()
+
+    # Reject unsupported symbols instead of silently discarding them.
+    if not re.fullmatch(r"[\w\s?!.,]+", remaining):
+        return False
+
+    words = set(re.findall(r"\w+", remaining))
+
+    # Require at least one recognized sales-related term.
+    if not words.intersection(AGGREGATE_SALES_TERMS):
+        return False
+
+    # Unknown remaining words may represent unsupported filters.
+    return words.issubset(AGGREGATE_SALES_WORDS)
+```
+
+Helper melakukan pemeriksaan melalui tahapan berikut:
+
+1. Normalisasi teks menggunakan existing shared normalizer.
+2. Penghapusan ekspresi tanggal yang telah divalidasi.
+3. Normalisasi frasa `semua produk` dan `seluruh produk`.
+4. Pemeriksaan karakter yang tersisa setelah normalisasi.
+5. Pemeriksaan keberadaan istilah penjualan utama.
+6. Pemeriksaan seluruh remaining words terhadap allowlist.
+
+Helper tidak melakukan semantic classification baru.
+
+Helper juga tidak membandingkan nama produk terhadap
+katalog aktual dan tidak melakukan fuzzy matching.
+
+#### 23.6.5. Updated Sales Answer Flow
+
+Fungsi `answer_sales()` diperbarui menjadi:
+
+```python
+async def answer_sales(
+    text: str,
+    client: httpx.AsyncClient,
+    *,
+    today: date | None = None,
+) -> str:
+    """Resolve a supported daily aggregate sales request."""
+
+    period = resolve_sales_period(
+        text,
+        today=today,
+    )
+
+    # Preserve date validation priority from IR47-12/13.
+    if period.business_date is None:
+        assert period.answer is not None
+        return period.answer
+
+    # Reject unsupported sales scopes before backend access.
+    if not _is_supported_sales_scope(text):
+        return SCOPE_UNSUPPORTED
+
+    summary = await fetch_sales_summary(
+        client,
+        period.business_date,
+    )
+
+    return build_sales_answer(summary)
+```
+
+Urutan pemeriksaan:
+
+```text
+User question
+    |
+    v
+resolve_sales_period()
+    |
+    +-- Invalid or unsupported date
+    |       |
+    |       v
+    |   Existing date clarification
+    |
+    v
+Valid business date
+    |
+    v
+_is_supported_sales_scope()
+    |
+    +-- Unsupported or unrecognized scope
+    |       |
+    |       v
+    |   SCOPE_UNSUPPORTED
+    |   No sales-summary request
+    |
+    v
+Supported aggregate sales
+    |
+    v
+fetch_sales_summary()
+    |
+    v
+build_sales_answer()
+```
+
+Date validation tetap diprioritaskan agar perbaikan
+IR47-12/13 tidak mengalami perubahan perilaku.
+
+### 23.7. Preservation of Existing Behavior
+
+| Existing behavior | Status |
+|---|---|
+| Default daily sales request | Preserved for supported vocabulary |
+| Relative date `hari ini` | Preserved |
+| Relative date `kemarin` | Preserved |
+| Relative date alias `kemaren` | Preserved |
+| Named-month date format | Preserved |
+| ISO date format | Preserved |
+| Numeric date formats | Preserved |
+| Invalid date clarification | Preserved |
+| Unsupported period clarification | Preserved |
+| Future date rejection | Preserved |
+| IR47-12/13 date validation priority | Preserved |
+| WIB timezone handling | Preserved |
+| Exact currency formatting | Preserved |
+| Backend response validation | Preserved |
+| Backend authentication | Preserved |
+| Two-second sales request deadline | Preserved |
+| No automatic backend retry | Preserved |
+| Cancellation propagation | Preserved |
+
+Fungsi berikut tidak diubah:
+
+- `resolve_sales_period()`.
+- `parse_sales_summary()`.
+- `fetch_sales_summary()`.
+- `format_rupiah()`.
+- `build_sales_answer()`.
+
+Tidak terdapat perubahan terhadap model E13,
+guardrail configuration, maupun Chat Service orchestration.
+
+Preservation of existing behavior diverifikasi dalam
+cakupan automated tests yang tersedia, bukan seluruh
+kemungkinan variasi pertanyaan pengguna.
+
+### 23.8. Initial GREEN Testing
+
+Setelah implementasi, 12 regression tests dijalankan kembali.
+
+Command:
+
+```bash
+python -m pytest tests/test_sales_service.py -k "ir47_14" -v
+```
+
+Result:
+
+```text
+12 passed, 104 deselected in 0.24s
+```
+
+| Test group | RED | GREEN |
+|---|---|---|
+| Unsupported sales scope | 4 failed | 4 passed |
+| Supported aggregate sales | 6 passed | 6 passed |
+| Date validation preservation | 2 passed | 2 passed |
+| **Total** | **4 failed, 8 passed** | **12 passed** |
+
+Seluruh empat temuan utama berhasil ditangani pada
+tingkat deterministic Sales Service.
+
+#### 23.8.1. Initial Sales Service Regression
+
+Command:
+
+```bash
+python -m pytest tests/test_sales_service.py -q
+```
+
+Result:
+
+```text
+116 passed in 2.42s
+```
+
+Pengujian mencakup 104 existing Sales Service tests
+dan 12 regression tests baru.
+
+#### 23.8.2. Initial Combined Regression
+
+Command:
+
+```bash
+python -m pytest tests/test_sales_service.py tests/test_stock_service.py tests/test_product_context.py tests/test_chat_service.py tests/test_classification_integration.py -q
+```
+
+Result:
+
+```text
+328 passed in 7.18s
+```
+
+Tidak ditemukan regression failure pada combined
+test suites sebelum additional edge-case testing.
+
+### 23.9. Backend Request Prevention Verification
+
+Regression tests memverifikasi unsupported scope
+menggunakan assertion berikut:
+
+```python
+assert calls == []
+assert answer == IR47_14_SCOPE_RESPONSE
+assert "Rp1.250.000" not in answer
+assert "43 transaksi" not in answer
+```
+
+| Finding | Calls before | Calls after | Result |
+|---|---:|---:|---|
+| IR47-14-A — Product scope | 1 | 0 | PASS |
+| IR47-14-B — Cash payment scope | 1 | 0 | PASS |
+| IR47-14-C — QRIS payment scope | 1 | 0 | PASS |
+| IR47-14-D — Category scope | 1 | 0 | PASS |
+
+Seluruh unsupported scope menghasilkan response template
+yang sesuai tanpa menampilkan angka omzet sintetis.
+
+Pengujian membuktikan no-call behavior pada tingkat
+Sales Service untuk skenario yang diuji.
+
+Hasil tersebut tidak menyatakan bahwa seluruh pipeline
+Chat Service tidak melakukan backend request lainnya.
+
+### 23.10. Additional Edge-case Verification
+
+Sebanyak 18 additional automated tests ditambahkan
+setelah initial GREEN testing.
+
+Pengujian meliputi:
+
+- Sepuluh unsupported sales scope cases.
+- Lima supported aggregate sales cases.
+- Tiga date validation priority cases.
+
+#### 23.10.1. Unsupported Sales Scope Cases
+
+| ID | Query | Expected sales calls | Result |
+|---|---|---:|---|
+| EDGE-01 | `omzet produk baru hari ini` | 0 | PASS |
+| EDGE-02 | `omzet es teh kemarin` | 0 | PASS |
+| EDGE-03 | `omzet cash hari ini` | 0 | PASS |
+| EDGE-04 | `omzet transfer hari ini` | 0 | PASS |
+| EDGE-05 | `omzet per produk hari ini` | 0 | PASS |
+| EDGE-06 | `omzet tanpa minuman hari ini` | 0 | PASS |
+| EDGE-07 | `omzet kecuali paha atas hari ini` | 0 | PASS |
+| EDGE-08 | `omzet ayam crispy original` | 0 | PASS |
+| EDGE-09 | `omzet per kategori hari ini` | 0 | PASS |
+| EDGE-10 | `omzet toko lain hari ini` | 0 | PASS |
+
+Seluruh sepuluh skenario menghasilkan respons
+`SCOPE_UNSUPPORTED` tanpa sales-summary request.
+
+Pengujian mencakup nama produk yang tidak harus
+terdaftar dalam daftar produk hardcoded, payment aliases,
+permintaan per kategori, pengecualian produk,
+dan permintaan toko lain.
+
+#### 23.10.2. Supported Aggregate Sales Cases
+
+| ID | Query | Expected date | Result |
+|---|---|---|---|
+| EDGE-11 | `berapa total omzet seluruh produk hari ini` | 2026-12-11 | PASS |
+| EDGE-12 | `tolong cek omset kemaren dong` | 2026-12-10 | PASS |
+| EDGE-13 | `total pendapatan toko hari ini` | 2026-12-11 | PASS |
+| EDGE-14 | `omzet dan jumlah transaksi hari ini` | 2026-12-11 | PASS |
+| EDGE-15 | `berapa omzet sekarang?` | 2026-12-11 | PASS |
+
+Setiap positive control memverifikasi:
+
+- Tepat satu mocked HTTP request.
+- HTTP method `GET`.
+- Endpoint sales summary yang sesuai.
+- Business date parameter yang sesuai.
+- Bearer authentication header.
+- Respons omzet berdasarkan synthetic backend payload.
+
+Seluruh lima positive controls berhasil lulus.
+
+#### 23.10.3. Date Validation Priority Cases
+
+| ID | Query | Expected response | Result |
+|---|---|---|---|
+| EDGE-16 | `omzet khusus QRIS sebelum kemarin` | `PERIOD_UNSUPPORTED` | PASS |
+| EDGE-17 | `omzet paha atas tanggal 31 November` | `DATE_UNCLEAR` | PASS |
+| EDGE-18 | `omzet tunai 12 Desember 2026` | Future date rejection | PASS |
+
+Seluruh skenario menghasilkan nol sales-summary requests.
+
+Tanggal 12 Desember 2026 merupakan future date
+relatif terhadap fixed business date 11 Desember 2026.
+
+Pengujian membuktikan bahwa date validation tetap
+dijalankan sebelum sales scope validation.
+
+#### 23.10.4. Additional Edge-case Testing Result
+
+Command:
+
+```bash
+python -m pytest tests/test_sales_service.py -k "ir47_14_edge" -v
+```
+
+Result:
+
+```text
+18 passed, 116 deselected in 1.00s
+```
+
+Pengujian terhadap seluruh regression tests IR47-14
+pada Sales Service kemudian dilakukan.
+
+Command:
+
+```bash
+python -m pytest tests/test_sales_service.py -k "ir47_14" -v
+```
+
+Result:
+
+```text
+30 passed, 104 deselected in 0.47s
+```
+
+Total regression tests IR47-14 pada Sales Service
+adalah 30 test cases.
+
+### 23.11. Chat Service Integration Testing
+
+Selain pengujian langsung terhadap Sales Service,
+empat integration tests ditambahkan pada:
+
+```text
+ai-service/tests/test_chat_service.py
+```
+
+Pengujian menggunakan existing `run_chat()` helper
+dan `stock_payload` fixture.
+
+Classifier dan guardrail menggunakan simulated decisions
+untuk mengarahkan pertanyaan menuju intent `cek_omzet`.
+
+#### 23.11.1. Integration Test Scenarios
+
+| Scenario | Intent | Expected response |
+|---|---|---|
+| Product scope | `cek_omzet` | Unsupported scope clarification |
+| Cash payment scope | `cek_omzet` | Unsupported scope clarification |
+| QRIS payment scope | `cek_omzet` | Unsupported scope clarification |
+| Category scope | `cek_omzet` | Unsupported scope clarification |
+
+#### 23.11.2. Routing and Response Verification
+
+Pengujian memverifikasi existing routing metadata:
+
+```python
+assert result.intent == "cek_omzet"
+assert result.source == "database"
+assert result.fallback is False
+```
+
+Respons yang dihasilkan harus sesuai dengan
+unsupported sales scope response template.
+
+Tidak boleh terdapat nilai omzet atau jumlah transaksi
+sintetis pada respons tersebut.
+
+Metadata `source="database"` tetap mengikuti existing
+kontrak routing untuk intent omzet, meskipun sales-summary
+request tidak dilakukan pada skenario unsupported scope.
+
+#### 23.11.3. Backend and Provider Call Verification
+
+Assertion utama:
+
+```python
+assert len(calls) == 1
+
+assert calls[0].method == "GET"
+
+assert (
+    calls[0].url.path
+    == "/api/v1/internal/stock-summary"
+)
+
+assert all(
+    request.url.path != "/api/v1/internal/sales-summary"
+    for request in calls
+)
+
+guardrail.evaluate.assert_called_once()
+provider.answer.assert_not_awaited()
+```
+
+| Scenario | Stock calls | Sales calls | Provider calls | Result |
+|---|---:|---:|---:|---|
+| Product scope | 1 | 0 | 0 | PASS |
+| Cash payment scope | 1 | 0 | 0 | PASS |
+| QRIS payment scope | 1 | 0 | 0 | PASS |
+| Category scope | 1 | 0 | 0 | PASS |
+
+Stock-summary request tetap dilakukan untuk menyediakan
+katalog yang digunakan sebagai guardrail context.
+
+Sales-summary request tidak dilakukan karena cakupan
+penjualan yang diminta tidak didukung.
+
+Generation provider juga tidak dipanggil.
+
+#### 23.11.4. Integration Testing Result
+
+Command:
+
+```bash
+python -m pytest tests/test_chat_service.py -k "ir47_14" -v
+```
+
+Result:
+
+```text
+4 passed, 31 deselected in 0.91s
+```
+
+Seluruh empat integration test cases berhasil lulus.
+
+Pengujian ini merupakan Chat Service integration
+testing menggunakan simulated classifier dan
+guardrail decisions.
+
+Hasil tersebut tidak membuktikan actual E13 classification
+accuracy atau actual AI-09 guardrail acceptance untuk
+keempat pertanyaan tersebut.
+
+### 23.12. Complete IR47-14 Regression
+
+Pengujian gabungan terhadap seluruh regression tests
+IR47-14 dilakukan pada Sales Service dan Chat Service.
+
+Command:
+
+```bash
+python -m pytest tests/test_sales_service.py tests/test_chat_service.py -k "ir47_14" -v
+```
+
+Result:
+
+```text
+34 passed, 135 deselected in 1.64s
+```
+
+| Test group | Test count | Result |
+|---|---:|---|
+| Initial unsupported sales scope | 4 | PASS |
+| Initial aggregate sales controls | 6 | PASS |
+| Initial date validation controls | 2 | PASS |
+| Additional unsupported scope | 10 | PASS |
+| Additional aggregate sales controls | 5 | PASS |
+| Additional date validation priority | 3 | PASS |
+| Chat Service integration | 4 | PASS |
+| **Total** | **34** | **PASS** |
+
+Seluruh 34 automated regression tests IR47-14
+berhasil lulus.
+
+### 23.13. Final Combined Regression
+
+Combined regression dilakukan terhadap Sales Service
+dan komponen AI-06 terkait.
+
+Command:
+
+```bash
+python -m pytest tests/test_sales_service.py tests/test_stock_service.py tests/test_product_context.py tests/test_chat_service.py tests/test_classification_integration.py -q
+```
+
+| Test suite | Baseline | Added | Final |
+|---|---:|---:|---:|
+| Sales Service | 104 | 30 | 134 |
+| Stock Service | 108 | 0 | 108 |
+| Product Context | 33 | 0 | 33 |
+| Chat Service | 31 | 4 | 35 |
+| Classification Integration | 40 | 0 | 40 |
+| **Total** | **316** | **34** | **350** |
+
+Result:
+
+```text
+350 passed in 8.37s
+```
+
+Tidak ditemukan regression failure pada combined
+test suites yang dijalankan.
+
+### 23.14. Full AI Service Regression
+
+Full regression testing dilakukan terhadap seluruh
+automated test suite AI Service.
+
+Command:
+
+```bash
+python -m pytest -q
+```
+
+Result:
+
+```text
+615 passed, 1 warning in 12.99s
+```
+
+#### 23.14.1. Automated Test Suite Progression
+
+| Implementation stage | Automated tests |
+|---|---:|
+| Initial AI-06 baseline | 495 |
+| F47-01 — Partial Product Matching | 513 |
+| F47-04 — Stock Snapshot Isolation | 538 |
+| Additional Stock Matching | 556 |
+| IR47-12/13 — Sales Date Resolution | 581 |
+| IR47-14 — Sales Scope Validation | 615 |
+
+| Verification | Result |
+|---|---|
+| Initial AI-06 automated tests | 495 |
+| Automated tests before IR47-14 | 581 |
+| Additional IR47-14 tests | 34 |
+| Total additional tests since initial baseline | 120 |
+| Final automated tests | 615 |
+| Passed | 615 |
+| Failed | 0 |
+| Warnings | 1 |
+| Test execution duration | 12.99 seconds |
+| Full regression status | PASS |
+
+#### 23.14.2. Existing Dependency Warning
+
+Warning yang muncul merupakan existing deprecation
+warning pada dependency FastAPI/OpenTelemetry.
+
+Warning berkaitan dengan penggunaan modul:
+
+```text
+opentelemetry._logs
+```
+
+Warning tersebut tidak menyebabkan automated
+test failure.
+
+Tidak dilakukan perubahan dependency pada
+implementasi IR47-14.
+
+Durasi 12.99 detik merupakan waktu eksekusi seluruh
+automated test suite, bukan latency chatbot atau
+production request latency.
+
+Tidak dilakukan pengukuran production latency baru.
+
+### 23.15. Change Integrity and Model Verification
+
+#### 23.15.1. Source Code and Test Changes
+
+Perubahan sebelum penambahan dokumentasi:
+
+| File | Insertions | Deletions |
+|---|---:|---:|
+| `app/services/sales_service.py` | 93 | 4 |
+| `tests/test_chat_service.py` | 65 | 0 |
+| `tests/test_sales_service.py` | 420 | 0 |
+| **Total** | **578** | **4** |
+
+Pemeriksaan dilakukan menggunakan:
+
+```bash
+python -m py_compile app/services/sales_service.py tests/test_sales_service.py
+
+python -m py_compile tests/test_chat_service.py
+
+git status -sb
+
+git diff --stat
+
+git diff --check
+
+git diff --name-only
+
+git diff --numstat
+```
+
+| Verification | Result |
+|---|---|
+| Python compilation | PASS |
+| Git whitespace check | PASS |
+| Production changes restricted to Sales Service | PASS |
+| New Sales Service regression tests | 30 |
+| New Chat Service integration tests | 4 |
+| Stock Service | Unchanged in working diff |
+| Shared Product Context Service | Unchanged in working diff |
+| Classification Service | Unchanged in working diff |
+| Chat Service orchestration | Unchanged in working diff |
+| Dataset files | Unchanged in working diff |
+| Model files | Unchanged in working diff |
+| Public API schema | Unchanged in working diff |
+| AI-09 guardrail configuration | Unchanged in working diff |
+| Backend and frontend | Unchanged in working diff |
+| Dependencies | Unchanged in working diff |
+
+#### 23.15.2. E13 Model Artifact Integrity
+
+Model artifact:
+
+```text
+ai-service/models/intent_e13.joblib
+```
+
+Verification command:
+
+```powershell
+Get-FileHash models/intent_e13.joblib -Algorithm SHA256
+```
+
+Expected SHA-256:
+
+```text
+7D172D7ACD1A9554B717CB5D9B381BD1E54B3C0D4E3ED554B095B8EB2E27B5DF
+```
+
+Actual SHA-256:
+
+```text
+7D172D7ACD1A9554B717CB5D9B381BD1E54B3C0D4E3ED554B095B8EB2E27B5DF
+```
+
+| Verification | Result |
+|---|---|
+| E13 SHA-256 integrity | MATCH |
+| Model artifact modification | None |
+| Classifier retraining | Not performed |
+| Guardrail threshold tuning | Not performed |
+
+Model artifact E13 tetap identik dengan baseline.
+
+### 23.16. Scope and Limitations
+
+Implementasi IR47-14 merupakan deterministic sales
+scope validation improvement.
+
+Implementasi tidak memperkenalkan kemampuan filtered
+sales summary baru pada backend.
+
+#### 23.16.1. Implementation Scope
+
+Perbaikan mencakup:
+
+- Conservative aggregate sales vocabulary validation.
+- Unsupported scope response template.
+- Sales-summary request prevention.
+- Existing supported sales request preservation.
+- Existing date validation priority preservation.
+- Chat Service integration regression testing.
+
+Perbaikan tidak mencakup:
+
+- Product-level sales calculation.
+- Category-level sales calculation.
+- Payment-method sales calculation.
+- Per-store sales calculation.
+- New backend endpoints.
+- New public API response schema.
+- Classifier retraining.
+- Guardrail candidate selection.
+- Generation provider modifications.
+
+#### 23.16.2. Known Limitations
+
+| Limitation | Description |
+|---|---|
+| Conservative allowlist | Pertanyaan total omzet dengan kosakata yang belum dikenali dapat memperoleh respons klarifikasi |
+| Vocabulary ambiguity | Nama produk yang seluruh katanya termasuk dalam allowlist masih berpotensi ambigu |
+| Dynamic product handling | Tidak menggunakan hardcoded product blacklist, tetapi tidak melakukan validasi identitas produk terhadap katalog aktual |
+| Word-order interpretation | Pemeriksaan menggunakan kumpulan kata dan bukan analisis struktur kalimat |
+| Natural-language understanding | Belum mendukung seluruh variasi bahasa informal, typo, atau bahasa daerah |
+| Complex negation | Pengecualian tertentu telah diuji, tetapi seluruh bentuk negasi belum ditangani |
+| Date interpretation | Keterbatasan date resolution sebelumnya tetap berlaku |
+| Actual guardrail acceptance | Belum diverifikasi melalui implementasi guardrail aktual |
+| Live backend acceptance | Belum dilakukan pengujian baru |
+| Production latency | Belum dilakukan pengukuran baru |
+
+Implementasi tidak mengklaim bahwa seluruh kemungkinan
+unsupported sales scopes dapat terdeteksi.
+
+Penggunaan allowlist merupakan keputusan implementasi
+yang memprioritaskan pencegahan pengambilan data omzet
+dengan cakupan yang tidak sesuai, dengan konsekuensi
+kemungkinan adanya false rejection pada permintaan valid.
+
+#### 23.16.3. Evaluation Boundary
+
+Pertanyaan independent review digunakan untuk
+deterministic routing regression testing.
+
+Pertanyaan tersebut tidak digunakan untuk:
+
+- E13 classifier training.
+- AI-09 guardrail threshold tuning.
+- Guardrail candidate selection.
+- Independent blind model evaluation.
+
+Seluruh pengujian backend menggunakan mocked HTTP
+dan synthetic test data.
+
+Chat Service integration menggunakan simulated
+classifier dan guardrail decisions.
+
+Tidak dilakukan pengujian aktual dengan Gemini atau
+Ollama karena perubahan berfokus pada deterministic
+database routing.
+
+Hasil automated tests tidak merupakan bukti production
+acceptance atau actual model acceptance.
+
+### 23.17. Resolution Summary
+
+| Item | Implementation status |
+|---|---|
+| IR47-14-A — Product scope | Addressed |
+| IR47-14-B — Cash payment scope | Addressed |
+| IR47-14-C — QRIS payment scope | Addressed |
+| IR47-14-D — Category scope | Addressed |
+| Backend contract inspection | Completed |
+| Initial RED testing | 4 failed, 8 passed (expected) |
+| Initial GREEN testing | 12/12 PASS |
+| Initial Sales Service regression | 116/116 PASS |
+| Initial combined regression | 328/328 PASS |
+| Additional unsupported scope | 10/10 PASS |
+| Additional aggregate sales controls | 5/5 PASS |
+| Additional date validation priority | 3/3 PASS |
+| All IR47-14 Sales Service tests | 30/30 PASS |
+| Chat Service integration | 4/4 PASS |
+| Complete IR47-14 regression | 34/34 PASS |
+| Final combined regression | 350/350 PASS |
+| Full AI Service regression | 615/615 PASS |
+| E13 artifact integrity | MATCH |
+| Git whitespace check | PASS |
+| Actual guardrail acceptance | Pending |
+| Live backend acceptance | Pending |
+| Independent re-review | Pending |
+
+Conclusion:
+
+Seluruh empat temuan utama IR47-14 dari independent
+review Meiza telah ditindaklanjuti dalam cakupan
+deterministic Sales Service dan Chat Service integration
+dengan simulated classifier dan guardrail decisions.
+
+Perbaikan menggunakan conservative sales scope validation
+untuk mencegah pengambilan total omzet ketika pengguna
+meminta cakupan penjualan yang belum didukung.
+
+Untuk seluruh unsupported scope yang diuji,
+Sales Service memberikan respons informatif tanpa
+melakukan sales-summary request.
+
+Permintaan aggregate sales yang didukung tetap
+menghasilkan request dengan business date yang sesuai.
+
+Date validation dari IR47-12/13 tetap diprioritaskan.
+
+Sebanyak 34 automated regression tests baru ditambahkan,
+terdiri atas 30 Sales Service tests dan empat Chat Service
+integration tests.
+
+Hasil akhir pengujian menunjukkan 350/350 PASS pada
+combined regression dan 615/615 PASS pada full
+AI Service regression.
+
+Model artifact E13 tetap identik berdasarkan verifikasi
+SHA-256.
+
+Tidak terdapat perubahan kontrak backend, public API
+schema, model E13, maupun AI-09 guardrail configuration.
+
+Implementasi siap diajukan untuk independent re-review
+setelah dokumentasi dan commit diselesaikan.
+
+Kesimpulan ini tidak merupakan final PR approval,
+actual guardrail acceptance, maupun production acceptance.
+
+PR #47 tetap berstatus Draft selama temuan review lainnya,
+persetujuan terkait kontrak, dan dependency integrasi
+masih dalam proses penyelesaian.

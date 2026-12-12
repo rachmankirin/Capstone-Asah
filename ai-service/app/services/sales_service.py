@@ -19,11 +19,19 @@ class SalesDataUnavailable(RuntimeError):
 WIB = timezone(timedelta(hours=7))
 PERIOD_UNSUPPORTED = "Omzet baru bisa dicek per tanggal. Silakan tanyakan hari ini, kemarin, atau satu tanggal tertentu."
 DATE_UNCLEAR = "Tanggal yang dimaksud belum jelas atau tidak valid. Silakan gunakan satu tanggal, misalnya 20 November 2026 atau 2026-11-20."
+
+SCOPE_UNSUPPORTED = (
+    "Saat ini omzet hanya dapat ditampilkan sebagai total "
+    "seluruh penjualan per tanggal, belum dapat difilter "
+    "berdasarkan produk, kategori, atau metode pembayaran."
+)
+
 MONTHS = {
     "januari": 1, "februari": 2, "maret": 3, "april": 4,
     "mei": 5, "juni": 6, "juli": 7, "agustus": 8,
     "september": 9, "oktober": 10, "november": 11, "desember": 12,
 }
+
 MONTH_PATTERN = "|".join(MONTHS)
 DATE_PATTERN = re.compile(
     rf"(?<!\w)(?:"
@@ -48,6 +56,30 @@ DATE_CUE = re.compile(
     r"|\b\d+\b|\b(?:kemaren|kemarin|hari ini)\b"
 )
 
+AGGREGATE_SALES_TERMS = frozenset(
+    {
+        "omzet",
+        "omset",
+        "omzetnya",
+        "omsetnya",
+        "pendapatan",
+        "pemasukan",
+        "penjualan",
+        "transaksi",
+    }
+)
+
+AGGREGATE_SALES_WORDS = AGGREGATE_SALES_TERMS | frozenset(
+    """
+    berapa brp berapakah total jumlah
+    cek lihat tampilkan tunjukkan
+    tolong mohon coba minta kasih
+    info informasi data ringkasan laporan hasil
+    semua seluruh toko kita saya kami
+    sekarang tanggal tgl periode wib
+    ya dong nih sih kah dan
+    """.split()
+)
 
 @dataclass(frozen=True)
 class SalesPeriod:
@@ -118,6 +150,43 @@ def resolve_sales_period(text: str, *, today: date | None = None) -> SalesPeriod
         return SalesPeriod(None, "Tanggal tersebut belum terjadi. Silakan pilih hari ini atau tanggal sebelumnya.")
     return SalesPeriod(selected)
 
+def _is_supported_sales_scope(text: str) -> bool:
+    """Allow only recognized aggregate daily sales requests.
+
+    Call this after successful date resolution.
+
+    Date expressions are removed before checking the remaining
+    words. Unrecognized scope qualifiers are rejected rather
+    than silently interpreted as aggregate sales.
+    """
+
+    normalized = normalize_product_context(text)
+
+    # Remove date expressions already validated by the resolver.
+    remaining = DATE_PATTERN.sub(" ", normalized)
+    remaining = RELATIVE_PATTERN.sub(" ", remaining)
+
+    # Explicit requests for all products represent aggregate sales.
+    remaining = re.sub(
+        r"\b(?:semua|seluruh)\s+produk\b",
+        " semua ",
+        remaining,
+    )
+
+    remaining = remaining.strip()
+
+    # Reject unsupported symbols instead of silently discarding them.
+    if not re.fullmatch(r"[\w\s?!.,]+", remaining):
+        return False
+
+    words = set(re.findall(r"\w+", remaining))
+
+    # Require at least one recognized sales-related term.
+    if not words.intersection(AGGREGATE_SALES_TERMS):
+        return False
+
+    # Unknown remaining words may represent unsupported filters.
+    return words.issubset(AGGREGATE_SALES_WORDS)
 
 def parse_sales_summary(payload: dict, requested_date: date) -> SalesSummary:
     """Validate exact requested business date and numeric backend fields."""
@@ -175,11 +244,31 @@ def build_sales_answer(summary: SalesSummary) -> str:
     )
 
 
-async def answer_sales(text: str, client: httpx.AsyncClient, *, today: date | None = None) -> str:
-    """Resolve one period and return a template, or an informative no-call reply."""
-    period = resolve_sales_period(text, today=today)
+async def answer_sales(
+    text: str,
+    client: httpx.AsyncClient,
+    *,
+    today: date | None = None,
+) -> str:
+    """Resolve a supported daily aggregate sales request."""
+
+    period = resolve_sales_period(
+        text,
+        today=today,
+    )
+
+    # Preserve date validation priority from IR47-12/13.
     if period.business_date is None:
         assert period.answer is not None
         return period.answer
-    summary = await fetch_sales_summary(client, period.business_date)
+
+    # Reject unsupported sales scopes before backend access.
+    if not _is_supported_sales_scope(text):
+        return SCOPE_UNSUPPORTED
+
+    summary = await fetch_sales_summary(
+        client,
+        period.business_date,
+    )
+
     return build_sales_answer(summary)
