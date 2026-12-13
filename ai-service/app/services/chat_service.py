@@ -4,7 +4,8 @@ import httpx
 
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.services.classification_service import ClassificationService
-from app.services.sales_service import answer_sales
+from app.services.clarification_service import clarify_sales, clarify_stock
+from app.services.sales_service import answer_sales, wib_today
 from app.services.sop_service import SopService
 from app.services.static_response_service import (
     build_complaint_response,
@@ -65,12 +66,22 @@ class ChatService:
         if result.accepted is not True or intent != result.predicted_intent:
             raise RuntimeError("Inconsistent classification result")
 
+        # AI-13: ask back only when the question has no useful answer yet.
+        clarified = None
+
         if intent == "cek_stok_potongan":
             if snapshot is None:
                 raise StockDataUnavailable("Data stok backend tidak tersedia") from stock_error
-            answer = build_stock_answer(request.text, snapshot)
+            clarified = clarify_stock(request.text, snapshot)
+            if clarified is None:
+                answer = build_stock_answer(request.text, snapshot)
         elif intent == "cek_omzet":
-            answer = await answer_sales(request.text, self._backend_client)
+            today = wib_today()
+            clarified = clarify_sales(request.text, today)
+            if clarified is None:
+                answer = await answer_sales(
+                    request.text, self._backend_client, today=today,
+                )
         elif intent == "tanya_sop":
             sop = await self._sop_service.answer(request.text)
             return ChatResponse(
@@ -81,6 +92,13 @@ class ChatService:
             return build_complaint_response(confidence)
         else:
             raise RuntimeError("Unsupported routing intent")
+
+        if clarified is not None:
+            question, clarification = clarified
+            return ChatResponse(
+                intent=intent, confidence=confidence, answer=question,
+                source="database", fallback=False, clarification=clarification,
+            )
 
         return ChatResponse(
             intent=intent, confidence=confidence, answer=answer,

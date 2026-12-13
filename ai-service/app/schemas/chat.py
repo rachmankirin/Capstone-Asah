@@ -57,6 +57,38 @@ class ChatRequest(BaseModel):
     )
 
 
+MAX_CLARIFICATION_OPTIONS = 5
+
+
+class ClarificationOption(BaseModel):
+    """One choice. Its text is a complete question, ready to send (AI-13)."""
+
+    label: Annotated[
+        str,
+        StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=120),
+    ] = Field(
+        description="Teks pada tombol pilihan.",
+        examples=["Ayam di freezer"],
+    )
+
+    text: Annotated[
+        str,
+        StringConstraints(strict=True, strip_whitespace=True, min_length=1, max_length=2000),
+    ] = Field(
+        description="Pertanyaan lengkap yang dikirim ke POST /chat saat dipilih.",
+        examples=["Berapa stok ayam di freezer?"],
+    )
+
+
+class Clarification(BaseModel):
+    """Choices offered when the chatbot asks the owner back (AI-13)."""
+
+    options: list[ClarificationOption] = Field(
+        min_length=1,
+        max_length=MAX_CLARIFICATION_OPTIONS,
+    )
+
+
 class ChatResponse(BaseModel):
     """Response schema for POST /chat."""
 
@@ -109,6 +141,16 @@ class ChatResponse(BaseModel):
         examples=[False],
     )
 
+    clarification: Clarification | None = Field(
+        default=None,
+        exclude_if=lambda value: value is None,
+        description=(
+            "Pilihan jawaban ketika chatbot bertanya balik. "
+            "Tidak disertakan pada jawaban biasa. "
+            "Hanya untuk intent stok dan omzet."
+        ),
+    )
+
     @field_validator("confidence")
     @classmethod
     def round_confidence(
@@ -122,6 +164,14 @@ class ChatResponse(BaseModel):
     @model_validator(mode="after")
     def validate_routing_consistency(self) -> Self:
         """Ensure intent, source, and fallback are consistent."""
+
+        if self.clarification is not None and self.intent not in (
+            "cek_stok_potongan",
+            "cek_omzet",
+        ):
+            raise ValueError(
+                "Clarification is only allowed for stock and sales intents."
+            )
 
         expected_sources = {
             "cek_stok_potongan": "database",
