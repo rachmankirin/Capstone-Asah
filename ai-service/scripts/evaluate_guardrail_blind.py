@@ -1,8 +1,9 @@
-"""Fresh blind evaluation core for the C2-R4B candidate.
+"""Locked fresh blind evaluation for C2-R4B.
 
-This module currently supports synthetic evaluation preparation only.
-Real blind execution requires an approved protocol, configuration lock,
-dataset fingerprints, and completed prerequisite evaluation stages.
+Synthetic preparation remains available for automated tests.
+Official execution requires approved configuration lock,
+committed fingerprints, completed prerequisite evaluations,
+and an explicit execution request.
 """
 
 import hashlib
@@ -328,6 +329,253 @@ def evaluate_blind_rows(
         ),
     }
 
+# Official blind protocol agreed in PR #42.
+# Generic synthetic evaluation remains unchanged.
+
+OFFICIAL_VALID_COUNTS = {
+    "cek_stok_potongan": 8,
+    "cek_omzet": 8,
+    "tanya_sop": 7,
+    "keluhan": 7,
+}
+
+OFFICIAL_VALID_IDS = frozenset(
+    f"BLD_V{index:02d}"
+    for index in range(1, 31)
+)
+
+OFFICIAL_OOS_IDS = frozenset(
+    f"BLD_O{index:02d}"
+    for index in range(1, 31)
+)
+
+OFFICIAL_PRD_IDS = frozenset(
+    f"BLD_O{index:02d}"
+    for index in range(1, 11)
+)
+
+
+def validate_official_blind_rows(valid_rows, oos_rows):
+    """Enforce the agreed official blind dataset composition."""
+
+    validate_blind_rows(valid_rows, oos_rows)
+
+    final.require(
+        len(valid_rows) == 30,
+        "Official blind set requires exactly 30 valid samples",
+    )
+
+    final.require(
+        len(oos_rows) == 30,
+        "Official blind set requires exactly 30 OOS samples",
+    )
+
+    final.require(
+        {row["id"] for row in valid_rows}
+        == OFFICIAL_VALID_IDS,
+        "Official blind valid ID mismatch",
+    )
+
+    final.require(
+        {row["id"] for row in oos_rows}
+        == OFFICIAL_OOS_IDS,
+        "Official blind OOS ID mismatch",
+    )
+
+    counts = {
+        intent: sum(
+            row["intent"] == intent
+            for row in valid_rows
+        )
+        for intent in OFFICIAL_VALID_COUNTS
+    }
+
+    final.require(
+        counts == OFFICIAL_VALID_COUNTS,
+        "Official blind valid intent distribution mismatch",
+    )
+
+
+def build_official_acceptance(result):
+    """Report agreed criteria using existing predictions and metrics.
+
+    This function never performs model inference or changes the
+    candidate. Incorrectly classified but accepted valid samples
+    are not counted as false rejections.
+    """
+
+    metrics = result["metrics"]
+
+    valid_records = result["valid_predictions"]
+    oos_records = result["oos_predictions"]
+
+    validate_prediction_records(valid_records)
+    validate_prediction_records(oos_records)
+
+    final.require(
+        len(valid_records) == 30
+        and len(oos_records) == 30,
+        "Official prediction count mismatch",
+    )
+
+    final.require(
+        {row["id"] for row in valid_records}
+        == OFFICIAL_VALID_IDS,
+        "Official valid prediction ID mismatch",
+    )
+
+    final.require(
+        {row["id"] for row in oos_records}
+        == OFFICIAL_OOS_IDS,
+        "Official OOS prediction ID mismatch",
+    )
+
+    final.require(
+        all(
+            row["expected_intent"] == "out_of_scope"
+            for row in oos_records
+        ),
+        "Invalid official OOS prediction ground truth",
+    )
+
+    valid_counts = {
+        intent: sum(
+            row["expected_intent"] == intent
+            for row in valid_records
+        )
+        for intent in OFFICIAL_VALID_COUNTS
+    }
+
+    final.require(
+        valid_counts == OFFICIAL_VALID_COUNTS,
+        "Official prediction distribution mismatch",
+    )
+
+    final.require(
+        metrics["valid_total"] == 30
+        and metrics["oos_total"] == 30,
+        "Official metric denominator mismatch",
+    )
+
+    valid_rejected = metrics["valid_rejected"]
+    oos_rejected = metrics["oos_rejected"]
+
+    final.require(
+        type(valid_rejected) is int
+        and 0 <= valid_rejected <= 30
+        and type(oos_rejected) is int
+        and 0 <= oos_rejected <= 30,
+        "Invalid official metric counts",
+    )
+
+    prd_records = [
+        row for row in oos_records
+        if row["id"] in OFFICIAL_PRD_IDS
+    ]
+
+    final.require(
+        len(prd_records) == 10,
+        "Official PRD subset mismatch",
+    )
+
+    prd_rejected = sum(
+        row["accepted"] is False
+        for row in prd_records
+    )
+
+    oos_passed = oos_rejected >= 27
+    frr_passed = valid_rejected <= 1
+    prd_passed = prd_rejected == 10
+
+    return {
+        "protocol": "AI-09-C2-R4B",
+        "oos_rejection": {
+            "rejected": oos_rejected,
+            "total": 30,
+            "rate": metrics["oos_rejection_rate"],
+            "minimum_rejected": 27,
+            "minimum_rate": 0.90,
+            "criterion_source": "DS proposal",
+            "passed": oos_passed,
+        },
+        "false_rejection": {
+            "rejected": valid_rejected,
+            "total": 30,
+            "rate": metrics["false_rejection_rate"],
+            "maximum_rejected": 1,
+            "documented_rate_limit": 0.05,
+            "passed": frr_passed,
+        },
+        "prd_ai09": {
+            "rejected": prd_rejected,
+            "total": 10,
+            "required_rejected": 10,
+            "rate": prd_rejected / 10,
+            "sample_ids": sorted(OFFICIAL_PRD_IDS),
+            "not_rejected_ids": sorted(
+                row["id"]
+                for row in prd_records
+                if row["accepted"] is True
+            ),
+            "passed": prd_passed,
+        },
+        "per_intent": metrics["per_intent"],
+        "effective_complaint_recall": (
+            metrics["effective_complaint_recall"]
+        ),
+        "per_intent_pass_threshold": None,
+        "all_acceptance_criteria_met": (
+            oos_passed
+            and frr_passed
+            and prd_passed
+        ),
+        "failed_criteria_reported": [
+            name
+            for name, passed in (
+                ("oos_rejection", oos_passed),
+                ("false_rejection", frr_passed),
+                ("prd_ai09", prd_passed),
+            )
+            if not passed
+        ],
+        "evaluation_retry_allowed": False,
+        "post_evaluation_tuning_allowed": False,
+    }
+
+
+def evaluate_official_blind_rows(
+    valid_rows,
+    oos_rows,
+    classifier,
+    guardrail,
+    catalog,
+):
+    """Evaluate official-shaped rows once with the shared evaluator.
+
+    This helper does not authorize real evaluation or bypass
+    configuration lock and sequencing requirements.
+    """
+
+    validate_official_blind_rows(
+        valid_rows,
+        oos_rows,
+    )
+
+    result = evaluate_blind_rows(
+        valid_rows,
+        oos_rows,
+        classifier,
+        guardrail,
+        catalog,
+    )
+
+    result["official_acceptance"] = (
+        build_official_acceptance(result)
+    )
+
+    return result
+
+
 def parse_execution_timestamp(value):
     """Parse a timezone-aware evaluation timestamp."""
 
@@ -408,6 +656,8 @@ def require_blind_not_started():
 def register_blind_execution(
     lock,
     lock_hash,
+    *,
+    execution_mode="synthetic_preparation",
 ):
     """Create an exclusive fresh blind execution marker."""
 
@@ -432,7 +682,7 @@ def register_blind_execution(
         "blind_protocol_sha256": lock[
             "blind_protocol_sha256"
         ],
-        "execution_mode": "synthetic_preparation",
+        "execution_mode": execution_mode,
     }
 
     try:
@@ -633,15 +883,266 @@ def run_blind_synthetic(
     return result
 
 
-def main():
-    """Prevent premature execution of the real blind evaluation."""
+# Fingerprints agreed in PR #42.
+OFFICIAL_COMMITMENTS = {
+    "oos_test_sha256": (
+        "4d44df3583ae3454eff1ad7e7f5600f3e"
+        "b227476b951624e72dfef46148d8bd7"
+    ),
+    "blind_dataset_sha256": (
+        "10ed68c19710e89ca6adf60bc18e3216"
+        "ed32716e78864ef958e9adbc17f5ff0f"
+    ),
+    "blind_protocol_sha256": (
+        "2bbe908602b8b071a164abb107a83e0f4"
+        "0558150accb9c19c940035a7192abe2"
+    ),
+}
 
-    raise SystemExit(
-        "Fresh blind evaluator execution is disabled. "
-        "Complete protocol approval, sequencing safeguards, "
-        "and configuration lock verification first."
+
+def verify_official_commitments(lock):
+    """Require the exact dataset and protocol commitments."""
+
+    for field, expected in OFFICIAL_COMMITMENTS.items():
+        final.require(
+            lock.get(field) == expected,
+            f"Official commitment mismatch: {field}",
+        )
+
+
+def load_official_dependencies():
+    """Load the real frozen E13 and C2-R4B implementation."""
+
+    import sys
+
+    sys.path.insert(0, str(final.AI_SERVICE_DIR))
+
+    from app.services.intent_service import IntentService
+    from app.services.guardrail_service import GuardrailService
+
+    classifier = IntentService(
+        model_path=final.MODEL_PATH,
     )
+
+    guardrail = GuardrailService(
+        confidence_threshold=CONFIDENCE_THRESHOLD,
+    )
+
+    return classifier, guardrail
+
+
+def run_blind_official(dataset_path):
+    """Execute one official blind evaluation after all gates.
+
+    Human review and approval must already be completed and
+    recorded in the configuration lock. This function does
+    not create or approve that lock.
+    """
+
+    manifest = final.verify_candidate()
+    lock = final.verify_lock()
+
+    final.require(
+        manifest["protocol"].get(
+            "evaluation_protocol_agreed"
+        ) is True,
+        "Evaluation protocol agreement missing",
+    )
+
+    final.require(
+        manifest["protocol"].get(
+            "configuration_locked"
+        ) is True,
+        "Candidate configuration not locked",
+    )
+
+    lock_hash = final.sha256_file(final.LOCK_PATH)
+
+    final.verify_extended_lock(manifest, lock)
+
+    verify_official_commitments(lock)
+
+    require_blind_not_started()
+
+    validation_result = (
+        final.verify_validation_completed(lock)
+    )
+
+    historical_result = (
+        final.verify_historical_oos_completed(lock)
+    )
+
+    verify_stage_order(
+        validation_result,
+        historical_result,
+    )
+
+    protocol_path = (
+        final.ROOT_DIR
+        / "docs/testing/AI-09/blind_protocol.md"
+    )
+
+    protocol_hash = verify_blind_protocol_commitment(
+        protocol_path,
+        lock,
+    )
+
+    dataset_path = Path(dataset_path).resolve()
+
+    final.require(
+        not dataset_path.is_relative_to(
+            final.ROOT_DIR.resolve()
+        ),
+        "Blind dataset must be stored outside the repository",
+    )
+
+    final.require(
+        not dataset_path.is_relative_to(
+            final.RESULT_DIR.resolve()
+        ),
+        "Blind dataset must be separate from evaluation results",
+    )
+
+    final.require(
+        dataset_path.is_file(),
+        "Blind dataset file not found",
+    )
+
+    final.require(
+        final.sha256_file(final.LOCK_PATH) == lock_hash,
+        "Configuration lock changed before blind evaluation",
+    )
+
+    # Register once BEFORE opening the blind dataset.
+    # A failure after registration retains the marker.
+    register_blind_execution(
+        lock,
+        lock_hash,
+        execution_mode="official_locked",
+    )
+
+    valid_rows, oos_rows, dataset_hash = (
+        load_committed_blind_rows(
+            dataset_path,
+            lock,
+        )
+    )
+
+    validate_official_blind_rows(
+        valid_rows,
+        oos_rows,
+    )
+
+    classifier, guardrail = load_official_dependencies()
+
+    catalog = manifest["evaluation_catalog"]["products"]
+
+    result = evaluate_official_blind_rows(
+        valid_rows,
+        oos_rows,
+        classifier,
+        guardrail,
+        catalog,
+    )
+
+    final.require(
+        final.sha256_file(final.LOCK_PATH) == lock_hash,
+        "Configuration lock changed during blind evaluation",
+    )
+
+    final.verify_extended_lock(manifest, lock)
+
+    # Recheck model and implementation fingerprints before
+    # publishing the result.
+    final.require(
+        final.verify_candidate() == manifest,
+        "Candidate changed during blind evaluation",
+    )
+
+    final.require(
+        final.sha256_file(final.LOCK_PATH) == lock_hash,
+        "Configuration lock changed before result publication",
+    )
+
+    result.update({
+        "status": "completed",
+        "completed_at": final.utc_now(),
+        "execution_mode": "official_locked",
+        "confidence_threshold": CONFIDENCE_THRESHOLD,
+        "candidate_sha256": lock["candidate_sha256"],
+        "configuration_lock_sha256": lock_hash,
+        "blind_dataset_sha256": dataset_hash,
+        "blind_protocol_sha256": protocol_hash,
+        "validation_prerequisite_verified": True,
+        "historical_oos_prerequisite_verified": True,
+        "validation_tuning": False,
+        "dataset_provenance": {
+            "generated_by": "Claude",
+            "reviewed_by": "Abdur Rachman",
+            "synthetic": True,
+            "real_owner_chat": False,
+            "regional_language_native_review": False,
+            "fully_independent": False,
+            "reviewer_involved_in_ds11": True,
+        },
+    })
+
+    final.publish_result_exclusive(
+        BLIND_RESULT_PATH,
+        result,
+        existing_error="Fresh blind results already exist",
+    )
+
+    return result
+
+
+def main(argv=None):
+    """Require an explicit opt-in and all official lock gates."""
+
+    import argparse
+
+    if not argv:
+        raise SystemExit(
+            "Fresh blind evaluator execution is disabled "
+            "without explicit official execution arguments."
+        )
+
+    parser = argparse.ArgumentParser()
+
+    parser.add_argument(
+        "--run-blind",
+        action="store_true",
+    )
+
+    parser.add_argument(
+        "--dataset",
+        required=True,
+    )
+
+    args = parser.parse_args(argv)
+
+    if not args.run_blind:
+        raise SystemExit(
+            "Fresh blind evaluator execution is disabled "
+            "without explicit --run-blind."
+        )
+
+    result = run_blind_official(args.dataset)
+
+    print(
+        json.dumps(
+            result["official_acceptance"],
+            indent=2,
+            allow_nan=False,
+        )
+    )
+
+    print("Raw dataset text displayed: NO")
+    print("FRESH BLIND EVALUATION: COMPLETED")
+
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+
+    main(sys.argv[1:])

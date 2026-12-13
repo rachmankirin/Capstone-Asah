@@ -1660,3 +1660,109 @@ evaluation remain on hold.
 
 No acceptance decision has been made based on the
 synthetic smoke test or simulated evaluator results.
+
+<!-- AI-09-OFFICIAL-EVALUATOR:BEGIN -->
+
+## Official Blind Evaluator Readiness
+
+Update: 13 Desember 2026.
+
+Bagian ini merupakan status persiapan evaluator terbaru.
+Angka pengujian sebelumnya tetap dipertahankan sebagai
+riwayat development dan regression.
+
+### Official evaluation implementation
+
+Protokol final tersedia pada
+[blind_protocol.md](blind_protocol.md).
+
+Baseline tetap E13 dengan hybrid guardrail C2-R4B,
+threshold 0.39, dan evaluation catalog 44 products.
+
+Evaluator telah ditambahkan dengan:
+
+- Validasi tepat 30 valid dan 30 OOS.
+- Validasi ID BLD_V01-BLD_V30 dan BLD_O01-BLD_O30.
+- Validasi distribusi empat intent 8/8/7/7.
+- Acceptance OOS minimal 27/30.
+- False rejection maksimal 1/30.
+- Acceptance PRD BLD_O01-BLD_O10 sebesar 10/10.
+- Per-intent correct_and_accepted dan effective recall.
+- Single inference per sample dan shared summarize.
+- Official execution wrapper dengan explicit CLI opt-in.
+- Verifikasi fingerprint dataset dan protokol.
+- Configuration lock dan prerequisite verification.
+- Exclusive execution marker dan result publication.
+- Penyimpanan prediction records tanpa raw dataset text.
+
+Tidak tercapainya acceptance criteria harus dilaporkan
+sebagai keterbatasan, bukan alasan untuk tuning atau
+menjalankan ulang evaluasi.
+
+### Automated verification
+
+| Test scope | Passed |
+| --- | ---: |
+| Historical OOS evaluator | 40/40 |
+| Validation evaluator | 10/10 |
+| Fresh blind evaluator | 46/46 |
+| Evaluation sequencing | 109/109 |
+| Official protocol and orchestration | 28/28 |
+| Evaluator subtotal | 233/233 |
+| Other AI service tests | 282/282 |
+| Full automated regression | 515/515 |
+
+- Failed: 0.
+- Errors: 0.
+- Skipped: 0.
+- Duration: 15.21 seconds.
+- Warning: 1 OpenTelemetry deprecation warning.
+- Dependency integrity: PASS.
+- Candidate preflight: PASS.
+- Implementation fingerprints: 6/6 MATCH.
+- Artifact fingerprints: 11/11 MATCH.
+
+Official orchestration tests menggunakan synthetic fixtures
+dan dependency tiruan. Hasil tersebut tidak merupakan
+hasil evaluasi aktual E13 terhadap blind dataset.
+
+### Current evaluation status
+
+| Activity | Status |
+| --- | --- |
+| Official protocol documentation | Prepared and committed |
+| Dataset commitments | Received from DS |
+| Official evaluator implementation | Prepared |
+| Automated regression | 515 passed |
+| Candidate manifest reconciliation | Completed |
+| Latest evaluator review | Pending |
+| Protocol review | Pending |
+| Configuration lock | HOLD |
+| Validation evaluation | Not executed |
+| Historical OOS evaluation | Not executed |
+| Fresh blind dataset contents | Not received/accessed |
+| Fresh blind evaluation | Not executed |
+| Final acceptance | Pending |
+
+Blind dataset ditulis oleh Claude dan diperiksa oleh
+Abdur Rachman, yang juga menyusun spike DS-11.
+
+Dataset bersifat sintetis, bukan chat asli owner.
+Variasi Sunda dan Jawa Serang belum diperiksa penutur
+asli. Evaluasi tidak diklaim sepenuhnya independen.
+
+Urutan resmi tetap:
+
+1. Review dan persetujuan protokol serta evaluator.
+2. Configuration lock.
+3. Validation evaluation satu kali.
+4. Historical OOS evaluation satu kali.
+5. Penyerahan dan verifikasi fingerprint blind dataset.
+6. Fresh blind evaluation satu kali.
+7. Final report.
+
+Tidak ada retraining, threshold selection, perubahan
+katalog, perubahan aturan guardrail, atau tuning
+berdasarkan hasil setelah configuration lock.
+
+<!-- AI-09-OFFICIAL-EVALUATOR:END -->
