@@ -97,3 +97,12 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 | Minimum stok gagal disimpan setelah menu tersimpan | Edit menu yang sudah ada; jangan membuat duplikat. |
 
 Screenshot tampilan HP untuk PR disiapkan dari aplikasi aktual dengan data sensitif disamarkan.
+
+## 9. Saat Asisten bertanya balik (Owner)
+
+Kalau pertanyaan stok atau omzet kurang jelas, Asisten bertanya balik dan menampilkan tombol pilihan. Contohnya, "cek stok dong" memunculkan pilihan **Ayam di freezer**, **Minuman**, dan lainnya.
+
+1. Pencet salah satu tombol, lalu jawabannya langsung muncul.
+2. Kalau tidak ada yang cocok, ketik pertanyaan baru yang lengkap, misalnya "stok paha atas di freezer".
+
+Jawaban pendek yang diketik sendiri, seperti "yang atas", belum dipahami. Tombol juga hilang setelah riwayat dimuat ulang; cukup kirim lagi pertanyaannya.

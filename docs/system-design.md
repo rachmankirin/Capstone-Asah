@@ -357,7 +357,7 @@ Classifier menentukan label berdasarkan teks pesan pengguna, tanpa membaca dokum
 
 Ketersediaan informasi SOP diperiksa pada tahap RAG, bukan pada saat klasifikasi intent. Jika informasi prosedur operasional tidak ditemukan dalam dokumen SOP, intent tetap `tanya_sop` dan tidak dianggap `out_of_scope`.
 
-Chatbot hanya dipakai owner, jadi keluhan dicatat, bukan diteruskan. Generation memakai Gemini API dengan Ollama sebagai cadangan (D4). Definisi dan batasan intent selengkapnya mengikuti [intent-definition.md](intent-definition.md) versi 1.2.
+Chatbot hanya dipakai owner, jadi keluhan dicatat, bukan diteruskan. Generation memakai Gemini API dengan Ollama sebagai cadangan (D4). Definisi dan batasan intent selengkapnya mengikuti [intent-definition.md](intent-definition.md) versi 1.3.
 
 **Skema request/response tiap endpoint AI**
 
@@ -439,6 +439,7 @@ Respons `200`: `{ "intent": "cek_stok_potongan", "confidence": 0.92, "answer": "
 - Pemeriksaan domain mempertimbangkan maksud pesan, variasi bahasa, dan konteks produk dinamis bila diperlukan. Nama produk dan paket mengikuti respons `/internal/stock-summary`; ketiadaan nama produk tidak otomatis menyebabkan penolakan OOS.
 - Retrieval dokumen SOP dilakukan setelah klasifikasi dan pemeriksaan guardrail pada jalur `tanya_sop`. Ketiadaan informasi SOP tidak mengubah intent menjadi `out_of_scope`.
 - Pengembangan dan evaluasi guardrail mengikuti `intent-definition.md` §6.2 dan §8.4. Confidence > 80% pada PRD AI-04 merupakan kriteria pelaporan evaluasi, bukan threshold penolakan wajib.
+- **`clarification` (AI-13):** hanya ada ketika chatbot bertanya balik pada `cek_stok_potongan` atau `cek_omzet`; jawaban biasa tidak menyertakan field ini. Bentuknya `{ "options": [{ "label": "Ayam di freezer", "text": "Berapa stok ayam di freezer?" }] }`, 1–5 pilihan. `answer` berisi pertanyaan baliknya, `source` tetap `database`, dan `fallback` tetap `false`. `text` adalah pertanyaan lengkap yang dikirim apa adanya ke `POST /chat` saat dipilih. Aturannya ada di [intent-definition.md](intent-definition.md) §4.6.
 - **Siapa menyusun jawaban:** untuk jalur database (`cek_stok_potongan`, `cek_omzet`), backend mengirim data terstruktur dari endpoint internal dan AI Service menyusun kalimatnya dengan **template**, tanpa LLM. Template wajib memakai angka, satuan, lokasi, dan periode persis dari data backend. Ini syarat AI-06 dan menjaga target < 5 detik. Generation (Gemini, cadangan Ollama) hanya untuk `tanya_sop`.
 - **`fallback`:** `false` selama jawaban masih berasal dari dokumen, termasuk saat Gemini gagal dan Ollama mengambil alih. `true` hanya bila Gemini dan Ollama sama-sama gagal sehingga dipakai jawaban cadangan.
 - **`latency_ms`:** backend mengukur total waktu request `/chat` dan menyimpannya ke `chat_logs`. AI Service boleh mencatat latency internal untuk debugging.
@@ -534,7 +535,7 @@ Detail evaluasi dan keterbatasan model tersedia pada [AI Service README](../ai-s
 - **Toko** — `POST /store/open` `{ "note"? }`; `POST /store/close` `{ "sisa_etalase": [ { "product_id", "qty_sisa" } ], "hasil_perkedel": [], "note"? }` → `{ "session", "warnings" }`; `POST /store/reopen` `{ "note" }` (≥5 karakter); `GET /store/current` → `{ "business_date", "sesi" }` dengan informasi sesi tertunda jika ada. Untuk strict closing, `hasil_perkedel` wajib kosong; `sisa_etalase` hanya memuat saldo ayam positif yang cocok dengan fisik.
 - **Laporan (owner)** — `GET /reports/daily?date=` → `{ "tanggal", "penjualan", "item_terlaris", "kerugian" }`; `/reports/hourly?from=&to=` → `{ "penjualan_per_jam", "penggorengan_per_jam" }`; `/reports/losses`; `/reports/cancellations` → `{ "pembatalan" }`; `include_dummy` owner menimpa env.
 - **Opname (owner)** — `POST /opname` → `{ "session_id" }`; `GET /opname/:id` → `{ "sesi", "items", "akurasi_per_kategori" }`; `PUT /opname/:id` `{ "items": [ { "product_id", "location", "physical_qty" } ] }`; `POST /opname/:id/lock` → detail akhir.
-- **Chatbot & sentimen** — `POST /chat` `{ "text" }` → `{ "intent", "confidence", "answer", "source", "fallback", "latency_ms", "chat_log_id" }` (tersimpan di `chat_logs`); `GET /chat-logs?from=&to=&source=&intent=`; `POST /reviews` `{ "isi" }` → review (`sentiment: null` + `analisis_gagal` bila AI gagal — C5); `GET /reviews?from=&to=&sentiment=` (kasir hari ini).
+- **Chatbot & sentimen** — `POST /chat` `{ "text" }` → `{ "intent", "confidence", "answer", "source", "fallback", "latency_ms", "chat_log_id", "clarification" }` (tersimpan di `chat_logs`, kecuali `clarification`: `{ "options": [{ "label", "text" }] }` saat bertanya balik, selain itu `null`); `GET /chat-logs?from=&to=&source=&intent=`; `POST /reviews` `{ "isi" }` → review (`sentiment: null` + `analisis_gagal` bila AI gagal — C5); `GET /reviews?from=&to=&sentiment=` (kasir hari ini).
 - **Prediksi (owner)** — `GET /forecasts?date=` → `{ "tanggal", "prediksi": [ { "product_id", "nama", "predicted_qty", "model_version" } ] }`.
 - **Internal (token internal)** — sesuai spesifikasi "Endpoint internal backend" di atas.
 
