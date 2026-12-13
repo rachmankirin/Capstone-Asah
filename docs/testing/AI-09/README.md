@@ -1390,23 +1390,57 @@ Tidak dilakukan tuning tambahan berdasarkan review.
 
 ### 27.3. Fresh Blind Evaluation Protocol
 
-Fresh blind dataset disusun oleh Abdur Rachman
-tanpa melihat aturan pada `intent_evidence.py`.
+Protokol final, distribusi dataset, metrik, acceptance
+criteria, fingerprint, dan urutan evaluasi dicatat pada
+[blind_protocol.md](blind_protocol.md).
 
-Komposisi target:
+Evaluasi khusus baseline C2-R4B, bukan eksperimen
+classifier lima kelas.
 
-- Sekitar 30 pesan OOS.
-- Sekitar 30 pesan valid dari empat intent.
-- Variasi bahasa Indonesia, informal, Sunda,
-  dan Jawa Serang.
+Fresh blind dataset berisi 30 pesan valid dan 30 OOS.
+Distribusi valid: 8 stok, 8 omzet, 7 SOP, dan 7 keluhan.
 
-Dataset disimpan oleh DS sampai configuration lock.
+Seluruh 60 kalimat ditulis oleh AI (Claude), kemudian
+dibaca oleh Abdur Rachman tanpa perubahan kalimat.
+Agent dilaporkan tidak diberi aturan guardrail dan
+tidak membuka ai-service/.
 
-Label scheme, acceptance criteria, dan metric definitions
-akan diberikan sebelum blind dataset dibuka.
+Dataset bersifat sintetis, bukan chat asli owner.
+Kalimat Sunda dan Jawa Serang belum diperiksa oleh
+penutur asli. Pemeriksa dataset juga merupakan
+penyusun spike DS-11, asal pendekatan C2.
 
-Isi fresh blind dataset belum diakses oleh
-pengembang guardrail.
+Dataset baru bagi pengembang guardrail dan kandidat,
+tetapi tidak diklaim sepenuhnya independen.
+
+Tidak ada sampel yang dipilih atau dibuang berdasarkan
+hasil guardrail menurut laporan DS.
+
+Kriteria utama:
+
+- OOS rejection: minimal 27/30 (90%), usulan DS.
+- Valid false rejection: maksimal 1/30.
+- Uji PRD AI-09: BLD_O01 sampai BLD_O10 ditolak 10/10.
+- correct_and_accepted per intent, termasuk recall
+  keluhan, dilaporkan tanpa batas lulus.
+
+Historical OOS test SHA-256:
+
+`4d44df3583ae3454eff1ad7e7f5600f3eb227476b951624e72dfef46148d8bd7`
+
+Blind dataset SHA-256:
+
+`10ed68c19710e89ca6adf60bc18e3216ed32716e78864ef958e9adbc17f5ff0f`
+
+Fingerprint berasal dari Abdur Rachman melalui PR #42.
+
+Isi blind dataset disimpan DS sampai configuration
+lock, validation, dan historical OOS test selesai.
+
+Review evaluator terbaru dan pemeriksaan protokol
+masih diperlukan sebelum configuration lock.
+
+Tidak dilakukan tuning ulang maupun run kedua.
 
 ### 27.4. Evaluation Sequence
 
@@ -1436,9 +1470,9 @@ setelah configuration lock.
 | Evaluation protocol agreement | Agreed |
 | Candidate configuration | Unchanged |
 | Evaluation protocol flag | True |
-| Acceptance criteria and metrics | Pending from DS |
-| Validation evaluator preparation | Pending |
-| Blind evaluator preparation | Pending |
+| Acceptance criteria and metrics | Provided by DS; protocol review pending |
+| Validation evaluator preparation | Prepared; latest review pending |
+| Blind evaluator preparation | Prepared; latest review pending |
 | Configuration lock | Not created |
 | Validation evaluation | Not executed |
 | OOS final evaluation | Not executed |
