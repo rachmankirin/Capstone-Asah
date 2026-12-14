@@ -5090,6 +5090,53 @@ hashes match.
 
 Detailed evidence: [AI-06 QA Report](../docs/testing/AI-06/README.md#29-follow-up-review---c3-confidence-contract).
 
+### AI-06 Post-Rebase Integration Verification
+
+Verification date: 14 December 2026.
+
+| Parameter | Result |
+| --- | --- |
+| Original AI-06 checkpoint | `6f4e870` |
+| Upstream integration checkpoint | `c2b1db2` |
+| Post-rebase testing checkpoint | `274364f` |
+| Replayed commits | 18 |
+| Resolved conflict files | 5 |
+| Python | 3.11.9 |
+| Permitted regression modules | 25 |
+| Combined regression | 922 passed, 0 failed |
+| Test duration | 14.70 seconds |
+| Dependency warnings | 1 OpenTelemetry deprecation warning |
+| AI-06 source integrity | PASS |
+| Upstream source integrity | PASS |
+| E13 and T09 artifact integrity | MATCH |
+| Training dataset integrity | MATCH |
+| Final OpenAPI consistency | PASS |
+| Combined endpoint registration | 5/5 PASS |
+
+The combined regression includes AI-05, AI-06, AI-08,
+AI-10, shared security, and existing setup tests.
+
+All tracked files outside the five expected integration
+overlaps matched the corresponding pre-rebase AI-06
+or upstream Git tree entries.
+
+The permitted suite used explicit test modules, disabled
+plugin autoload, and disabled conftest discovery.
+
+These results do not replace standard CI, actual backend
+acceptance, production latency testing, or official AI-09
+evaluation.
+
+Official AI-09 blind evaluation remains HOLD. No model
+retraining, guardrail tuning, or dataset modification was
+performed.
+
+The final C4 backend mapping alignment with PR #61
+remains pending at this checkpoint.
+
+Detailed evidence:
+[AI-06 QA Report](../docs/testing/AI-06/README.md).
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.

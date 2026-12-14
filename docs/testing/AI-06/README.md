@@ -7242,3 +7242,155 @@ One existing OpenTelemetry deprecation warning was reported.
 No classifier retraining, guardrail tuning, or dataset
 modification was performed.
 Official AI-09 blind evaluation remains on HOLD.
+
+## 30. Post-Rebase Integration Verification
+
+### 30.1 Testing Context
+
+| Parameter | Value |
+| --- | --- |
+| Date | 14 December 2026 |
+| Tester | Ulya Sara |
+| OS | Windows |
+| Python | 3.11.9 |
+| Original AI-06 checkpoint | `6f4e870` |
+| Upstream checkpoint | `c2b1db2` |
+| Testing checkpoint | `274364f` |
+| Local commits replayed | 18 |
+| Local commits behind upstream | 0 |
+
+The rebase integrates merged AI-08 and AI-10 changes
+while preserving the original AI-06 implementation.
+
+### 30.2 Conflict Resolution
+
+| File | Resolution |
+| --- | --- |
+| `ai-service/app/main.py` | Preserve chatbot lifecycle and all routers |
+| `ai-service/README.md` | Preserve AI-06, AI-08, and AI-10 documentation |
+| `docs/openapi-ai-service.json` | Combined runtime schema |
+| `docs/system-design.md` | Preserve AI-06 C2-C4 and upstream C5-C6 |
+| `docs/open-questions.md` | Preserve AI-06 C2-C4 and upstream C5-C6 |
+
+C1 and C7 remain unchanged. Final C4 mapping alignment
+with PR #61 is a separate documentation follow-up.
+
+### 30.3 Source Integrity
+
+- AI-06 source integrity: PASS.
+- Upstream source integrity: PASS.
+- Unexpected tracked file changes: NONE.
+- Expected overlapping files: 5.
+- All non-overlapping Git tree entries matched.
+- Git whitespace verification: PASS.
+- Working tree after regression: CLEAN.
+
+### 30.4 Combined Endpoint Verification
+
+| Method | Endpoint | Registration |
+| --- | --- | --- |
+| GET | `/` | PASS |
+| POST | `/predict-intent` | PASS |
+| POST | `/chat` | PASS |
+| GET | `/health` | PASS |
+| POST | `/analyze-sentiment` | PASS |
+
+Additional contract checks:
+
+- C3 confidence required: PASS.
+- C3 numeric/null schema: PASS.
+- Numeric confidence bounds 0-1: PASS.
+- Stored OpenAPI equals runtime OpenAPI: PASS.
+
+Endpoint registration verification does not represent
+actual backend end-to-end acceptance.
+
+### 30.5 Combined Permitted Regression
+
+Test execution from `ai-service/`, with Python 3.11.9,
+explicit module selection, plugin autoload disabled,
+and conftest discovery disabled.
+
+| Test module |
+| --- |
+| `tests/test_backend_client.py` |
+| `tests/test_chat_endpoint.py` |
+| `tests/test_chat_integration.py` |
+| `tests/test_chat_runtime.py` |
+| `tests/test_chat_schema.py` |
+| `tests/test_chat_service.py` |
+| `tests/test_classification_integration.py` |
+| `tests/test_config.py` |
+| `tests/test_intent_service.py` |
+| `tests/test_predict_intent.py` |
+| `tests/test_product_context.py` |
+| `tests/test_sales_service.py` |
+| `tests/test_setup.py` |
+| `tests/test_sop_integration.py` |
+| `tests/test_static_response_service.py` |
+| `tests/test_stock_service.py` |
+| `tests/test_failover_service.py` |
+| `tests/test_health_endpoint.py` |
+| `tests/test_health_service.py` |
+| `tests/test_ollama_service.py` |
+| `tests/test_security.py` |
+| `tests/test_sentiment_endpoint.py` |
+| `tests/test_sentiment_model_loader.py` |
+| `tests/test_sentiment_schema.py` |
+| `tests/test_sentiment_service.py` |
+
+Result:
+
+```text
+922 passed, 1 warning in 14.70s
+Regression exit code: 0
+Combined regression: PASS
+Official AI-09 evaluation remains HOLD
+```
+
+The warning is an OpenTelemetry deprecation warning
+from the FastAPI dependency.
+
+The suite contains 185 more passing test cases than the
+previous 737-test permitted regression. This difference
+includes upstream test coverage and changes to existing
+modules, not exclusively new AI-06 tests.
+
+### 30.6 Artifact Integrity
+
+| Artifact | Verification |
+| --- | --- |
+| E13 intent model | MATCH |
+| T09 sentiment model | MATCH |
+| Sentiment configuration lock | MATCH |
+| Sentiment model manifest | MATCH |
+| Intent training dataset | MATCH |
+
+SHA-256 checkpoints:
+
+- E13: `7D172D7ACD1A9554B717CB5D9B381BD1E54B3C0D4E3ED554B095B8EB2E27B5DF`
+- T09: `41BF560C13AEC6F4C2188207F60BB93F9F4FA83D2D1EA6ABE28C48FEBE15BE3D`
+- Intent training dataset: `7FF7AA574560E49A683C871374ACCBF172F81936E8D6D36BEB5761B672746374`
+
+E13, T09, and the training dataset were checked again
+after regression execution and remained unchanged.
+
+### 30.7 Remaining Acceptance
+
+- Final C4 contract alignment with PR #61.
+- Remote branch synchronization.
+- Independent AI re-review.
+- Standard CI verification.
+- Actual backend integration testing.
+- Stock result comparison against the inventory UI.
+- Actual chat log persistence.
+- Database and generation latency acceptance.
+- Actual guardrail, RAG, and generation provider integration.
+
+Official AI-09 blind evaluation remains HOLD.
+
+No classifier retraining, sentiment model retraining,
+guardrail tuning, or dataset modification was performed.
+
+The 14.70-second regression duration is not a measurement
+of production chatbot response latency.
