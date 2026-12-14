@@ -6691,3 +6691,384 @@ PR #47 tetap berstatus Draft selama remaining
 contract decisions, dependency integration,
 acceptance testing, dan final approval masih
 dalam proses penyelesaian.
+
+## 26. Follow-up Review — F47-07 Sales Scope Over-rejection
+
+### 26.1. Evaluation Identity
+
+| Parameter | Value |
+|---|---|
+| Task | AI-06 |
+| Related PR | #47 |
+| Finding | F47-07 |
+| Implementation and testing | Ulya Sara |
+| Testing date | 14 December 2026 |
+| Branch | ai/AI-06-chat-routing |
+| Baseline commit | c0e33913561bce0f31ba690d6ea74749d69c663b |
+| Python | 3.11.9 |
+| Pytest | 9.2.0 |
+| Environment | Windows |
+| Official AI-09 blind evaluation | HOLD |
+
+### 26.2. Problem Statement
+
+Conservative sales scope validation introduced
+in IR47-14 rejected several valid daily aggregate
+sales questions containing ordinary prepositions,
+informal expressions, and temporal particles.
+
+F47-07 improves aggregate sales acceptance
+while preserving conservative validation of
+unsupported business filters.
+
+### 26.3. Implementation
+
+- Expand aggregate sales vocabulary.
+- Introduce SCOPE_UNCLEAR.
+- Introduce SALES_FILTER_WORDS.
+- Introduce SALES_FILTER_PATTERN.
+- Replace the previous boolean scope helper
+  with _sales_scope_rejection().
+- Preserve date validation priority.
+- Reuse match_dynamic_product_context().
+- Pass stock snapshot product names from
+  Chat Service to Sales Service.
+- Prevent sales-summary requests for rejected scope.
+- Avoid additional catalog requests.
+- Preserve existing ChatResponse metadata.
+
+Modified implementation and test files:
+
+| File | Change |
+|---|---|
+| app/services/sales_service.py | Scope validation |
+| app/services/chat_service.py | Dynamic catalog reuse |
+| tests/test_sales_service.py | 38 regression cases |
+| tests/test_chat_service.py | 12 integration cases |
+
+### 26.4. Response Behavior
+
+| Scenario | Result |
+|---|---|
+| Valid daily aggregate | Fetch daily sales summary |
+| Known unsupported filter | SCOPE_UNSUPPORTED |
+| Unknown scope | SCOPE_UNCLEAR |
+| Unsupported period | PERIOD_UNSUPPORTED |
+| Invalid or future date | Existing date response |
+| Dynamic product filter | SCOPE_UNSUPPORTED |
+| Unknown product without catalog | SCOPE_UNCLEAR |
+
+Examples of supported questions:
+
+- berapa omzet pada tanggal 5 desember
+- sudah berapa omzet hari ini
+- omzet kemarin gimana
+- berapa omzet yang masuk hari ini
+- total omzet seluruh produk hari ini
+
+Neutral clarification:
+
+> Cakupan omzet yang dimaksud belum jelas.
+> Silakan tanyakan total omzet toko untuk hari ini,
+> kemarin, atau satu tanggal tertentu.
+
+Tested response metadata:
+
+- intent: cek_omzet
+- source: database
+- fallback: False
+
+Scope clarification is not an AI-09
+out-of-scope classification decision.
+
+### 26.5. Backend Request Safety
+
+Date validation is performed before
+sales scope validation.
+
+Known filters and unclear scopes return
+before sales-summary retrieval.
+
+The existing stock snapshot is reused
+without additional catalog requests.
+
+Rejected sales requests may still perform
+the existing stock-summary request for
+classification context.
+
+No sales-summary request or SOP generation
+is performed for tested rejected scopes.
+
+### 26.6. Targeted Regression Testing
+
+| Test group | Cases | Result |
+|---|---:|---|
+| Supported daily sales | 6 | PASS |
+| Unsupported or unclear scope | 13 | PASS |
+| Catalog availability | 3 | PASS |
+| Additional scope edge cases | 16 | PASS |
+| Chat Service integration | 12 | PASS |
+| Total | 50 | PASS |
+
+Tests use fixed business dates,
+synthetic backend responses,
+httpx.MockTransport, and simulated
+classifier and guardrail dependencies.
+
+Positive cases verify the requested date
+and exactly one sales-summary request.
+
+Negative cases verify the expected
+response and zero sales-summary requests.
+
+### 26.7. Regression Results
+
+| Test suite | Passed | Failed |
+|---|---:|---:|
+| Targeted Sales Service | 38 | 0 |
+| Chat Service integration | 12 | 0 |
+| Complete F47-07 regression | 50 | 0 |
+| Full Sales Service | 172 | 0 |
+| Full Chat Service | 113 | 0 |
+| Combined Sales and Chat | 285 | 0 |
+| Full permitted AI Service | 687 | 0 |
+
+These test suites overlap.
+Their counts must not be added.
+
+### 26.8. Training-only Evaluation Protocol
+
+| Parameter | Value |
+|---|---|
+| Dataset | data-science/datasets/intent_train.csv |
+| Total training rows | 560 |
+| Selected intent | cek_omzet |
+| Selected samples | 144 |
+| Fixed business date | 2026-12-14 |
+| Backend | HTTP mock transport |
+| Dynamic catalog | Unavailable |
+| Total service evaluations | 288 |
+
+Training dataset SHA-256:
+
+7FF7AA574560E49A683C871374ACCBF172F81936E8D6D36BEB5761B672746374
+
+No validation, test, or official blind dataset
+was used by the coverage evaluation script.
+
+No model retraining or guardrail tuning
+was performed.
+
+### 26.9. Training-only Coverage Results
+
+| Category | Baseline | Candidate |
+|---|---:|---:|
+| Supported | 17 | 21 |
+| Scope unsupported | 81 | 31 |
+| Scope unclear | 0 | 46 |
+| Date unclear | 30 | 30 |
+| Period unsupported | 16 | 16 |
+| Total | 144 | 144 |
+
+| Metric | Result |
+|---|---|
+| Baseline coverage | 11.81% |
+| Candidate coverage | 14.58% |
+| Coverage improvement | +2.78 percentage points |
+| Newly supported | 4 |
+| Newly rejected | 0 |
+| Changed dates | 0 |
+| Evaluation errors | 0 |
+
+Coverage represents service-level acceptance
+among the selected sales-intent training samples.
+
+A complete independently annotated scope
+ground-truth set was not established.
+
+Coverage is not classifier accuracy,
+guardrail false rejection rate, or an
+estimate of production generalization.
+
+### 26.10. Newly Supported Sample Audit
+
+| Sample ID | Expected date | Actual date | Requests |
+|---|---|---|---:|
+| TRN0161 | 2026-12-14 | 2026-12-14 | 1 |
+| TRN0177 | 2026-11-20 | 2026-11-20 | 1 |
+| TRN0200 | 2026-11-12 | 2026-11-12 | 1 |
+| TRN0214 | 2026-11-23 | 2026-11-23 | 1 |
+
+All four newly supported samples were manually
+reviewed as valid daily aggregate requests.
+
+### 26.11. Accepted Sample Audit
+
+| Verification | Result |
+|---|---|
+| Accepted samples reviewed | 21 |
+| Correct business dates | 21/21 |
+| Exactly one sales-summary request | 21/21 |
+| Rejected candidate samples | 123 |
+| Rejected samples with sales requests | 0/123 |
+
+The evaluator identifies supported behavior
+using observed sales-summary requests.
+
+Request counts are descriptive results,
+not independent ground-truth safety labels.
+
+Targeted negative regression tests provide
+separate assertions for request prevention.
+
+Revenue and transaction values were synthetic.
+
+### 26.12. Full AI Service Regression
+
+| Metric | Result |
+|---|---:|
+| Test modules | 16 |
+| Collected tests | 687 |
+| Executed tests | 687 |
+| Passed | 687 |
+| Failed | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+| Warnings | 1 |
+| Duration | 12.91 seconds |
+
+The regression used explicitly selected test
+modules, a temporary pytest configuration,
+and disabled automatic third-party plugin loading.
+
+The duration is automated test execution time,
+not production chatbot latency.
+
+### 26.13. Protected File Integrity
+
+| Protected file | Result |
+|---|---|
+| app/services/chat_service.py | SHA-256 MATCH |
+| app/services/sales_service.py | SHA-256 MATCH |
+| tests/test_chat_service.py | SHA-256 MATCH |
+| tests/test_sales_service.py | SHA-256 MATCH |
+| models/intent_e13.joblib | SHA-256 MATCH |
+| data-science/datasets/intent_train.csv | SHA-256 MATCH |
+
+Independent hash verification: 6/6 PASS.
+
+Corrected JSON manifest verification: 6/6 PASS.
+
+E13 artifact SHA-256:
+
+7D172D7ACD1A9554B717CB5D9B381BD1E54B3C0D4E3ED554B095B8EB2E27B5DF
+
+No protected file changed during regression.
+
+### 26.14. Warning and Integrity Incident
+
+The regression produced one OpenTelemetry
+DeprecationWarning from FastAPI telemetry.
+
+Git also reported LF-to-CRLF warnings.
+
+The initial PowerShell integrity script
+produced a false mismatch due to nested array
+handling in Windows PowerShell 5.1.
+
+Independent hash verification confirmed
+that all six protected files were unchanged.
+
+Removing the additional array wrapper
+corrected the verification.
+
+Incident status: RESOLVED.
+
+No dependency upgrades, source changes,
+model changes, or dataset changes were
+required to resolve this incident.
+
+### 26.15. Implementation Diff and API Verification
+
+| Verification | Result |
+|---|---|
+| Expected modified implementation and test files | 4/4 PASS |
+| Insertions before documentation | 849 |
+| Deletions before documentation | 21 |
+| Git whitespace check | PASS |
+| HEAD unchanged during regression | PASS |
+| OpenAPI consistency | PASS |
+
+Earlier diff statistics differed by two
+insertions. The exact cause was not established.
+
+The final diff was reviewed and protected
+file hashes matched the regression baseline.
+
+No public API schema change was introduced.
+
+### 26.16. Evaluation Evidence
+
+Eleven evaluation artifacts were verified,
+including comparison CSV, summary JSON,
+evaluation scripts, regression logs,
+JUnit XML, hash manifest, and reports.
+
+A local backup was verified using SHA-256.
+
+Raw evaluation outputs and machine-specific
+paths are not included in this documentation.
+
+### 26.17. Remaining Limitations
+
+- Temporal abbreviations remain incomplete.
+- Informal sales vocabulary remains limited.
+- Sundanese and Serang Javanese normalization
+  remains incomplete.
+- Dynamic catalog vocabulary collisions may
+  still cause over-rejection.
+- Product, category, payment, channel, shift,
+  weekly, and monthly aggregation are unsupported.
+- Actual guardrail acceptance remains pending.
+- Live-backend acceptance remains pending.
+- Production latency remains unverified.
+
+Temporal normalization must be considered
+before expanding informal temporal vocabulary
+to avoid incorrect default business dates.
+
+The remaining 123 rejected samples must not
+all be interpreted as false rejections.
+
+### 26.18. Resolution Summary
+
+| Verification | Result |
+|---|---|
+| Implementation | Completed |
+| Targeted regression | 50/50 PASS |
+| Combined regression | 285/285 PASS |
+| Full permitted regression | 687/687 PASS |
+| Training-only evaluation | Completed |
+| Newly supported requests | 4 |
+| Newly rejected requests | 0 |
+| Accepted date audit | 21/21 PASS |
+| Protected file integrity | 6/6 PASS |
+| Evidence verification | 11/11 PASS |
+| OpenAPI consistency | PASS |
+| Independent re-review | Pending |
+| Official AI-09 blind evaluation | HOLD |
+
+F47-07 improves tested daily aggregate sales
+handling while preserving conservative
+scope validation and date priority.
+
+The results support independent re-review,
+not final AI-06 acceptance, AI-09 acceptance,
+or production readiness.
+
+No changes were made to the classifier model,
+dataset, guardrail configuration, backend
+contract, or generation providers.
+
+PR #47 remains subject to CI, dependency
+integration, acceptance testing, and review.

@@ -4866,6 +4866,160 @@ final PR approval tetap diperlukan.
 Detailed implementation and QA evidence:
 [AI-06 QA Report](../docs/testing/AI-06/README.md#25-follow-up-review--f47-03-missing-rag-provider).
 
+### AI-06 Review Follow-up — F47-07 Sales Scope Over-rejection
+
+Tanggal implementasi dan pengujian: 14 Desember 2026.
+
+Perbaikan F47-07 merupakan tindak lanjut terhadap
+sales scope over-rejection setelah penerapan
+conservative sales scope validation pada IR47-14.
+
+Pada implementasi sebelumnya, beberapa pertanyaan
+total omzet harian yang valid dapat ditolak karena
+kosakata informal, temporal particles, dan kata
+penghubung belum tersedia pada aggregate allowlist.
+
+Perbaikan dilakukan oleh Ulya melalui:
+
+- Perluasan aggregate sales vocabulary secara terbatas.
+- Penambahan `SCOPE_UNCLEAR` untuk cakupan yang belum jelas.
+- Penambahan `SALES_FILTER_WORDS` dan `SALES_FILTER_PATTERN`.
+- Penggantian `_is_supported_sales_scope()` dengan
+  `_sales_scope_rejection()`.
+- Penggunaan kembali `match_dynamic_product_context()`.
+- Penerusan `snapshot.product_names` dari Chat Service
+  ke Sales Service.
+- Early return sebelum sales-summary request untuk
+  unsupported atau unclear scope.
+
+Date validation dari IR47-12/13 tetap diprioritaskan
+sebelum sales scope validation.
+
+#### Sales Scope Behavior
+
+| Condition | Behavior |
+|---|---|
+| Supported daily aggregate sales | Fetch sales summary for the resolved date |
+| Known unsupported filter | Return `SCOPE_UNSUPPORTED` |
+| Unknown or unclear scope | Return `SCOPE_UNCLEAR` |
+| Unsupported period | Preserve existing period response |
+| Invalid or unclear date | Preserve existing date response |
+| Dynamic product mentioned | Reject detected product-specific sales filter |
+| Product catalog unavailable | Preserve conservative scope validation |
+
+Contoh pertanyaan aggregate yang didukung:
+
+- `berapa omzet pada tanggal 5 desember`
+- `sudah berapa omzet hari ini`
+- `omzet kemarin gimana`
+- `berapa omzet yang masuk hari ini`
+- `total omzet seluruh produk hari ini`
+
+Permintaan berdasarkan filter yang terdeteksi,
+seperti QRIS, tunai, channel penjualan, shift,
+produk, dan kategori, tetap tidak menghasilkan
+angka total seluruh penjualan.
+
+Respons untuk cakupan yang belum jelas:
+
+> Cakupan omzet yang dimaksud belum jelas.
+> Silakan tanyakan total omzet toko untuk hari ini,
+> kemarin, atau satu tanggal tertentu.
+
+Unsupported dan unclear scope merupakan validasi
+kemampuan Sales Service, bukan keputusan
+`out_of_scope` dari guardrail AI-09.
+
+Pada tested Chat Service scenarios, metadata
+`intent="cek_omzet"`, `source="database"`,
+dan `fallback=False` tetap dipertahankan.
+
+Stock snapshot yang sudah diperoleh digunakan
+kembali tanpa menambah catalog request.
+
+Rejected sales scope dapat tetap memiliki
+stock-summary request untuk classification context,
+tetapi tidak melakukan sales-summary request
+maupun SOP generation.
+
+#### Regression Verification
+
+| Verification | Result |
+|---|---|
+| Targeted Sales Service regression | 38/38 PASS |
+| Chat Service integration | 12/12 PASS |
+| Complete F47-07 regression | 50/50 PASS |
+| Full Sales Service regression | 172/172 PASS |
+| Full Chat Service regression | 113/113 PASS |
+| Combined Sales and Chat regression | 285/285 PASS |
+| Full permitted AI Service regression | 687/687 PASS |
+| Full regression duration | 12.91 seconds |
+| Failed, error, and skipped tests | 0 |
+| Dependency warnings | 1 |
+| Protected file integrity | 6/6 PASS |
+| Independent re-review | Pending |
+
+#### Training-only Coverage Evaluation
+
+Evaluasi menggunakan 144 sampel `cek_omzet`
+dari 560 data pada `intent_train.csv`.
+
+| Metric | Baseline | Candidate |
+|---|---:|---:|
+| Supported samples | 17 | 21 |
+| Supported coverage | 11.81% | 14.58% |
+| Scope unsupported | 81 | 31 |
+| Scope unclear | 0 | 46 |
+| Date unclear | 30 | 30 |
+| Period unsupported | 16 | 16 |
+
+Coverage meningkat sebesar 2.78 percentage points.
+
+Empat pertanyaan aggregate yang sebelumnya ditolak
+berhasil diterima dengan tanggal yang sesuai.
+
+Tidak terdapat newly rejected samples maupun
+perubahan tanggal pada sampel yang tetap diterima.
+
+Seluruh 21 accepted samples memiliki tanggal yang
+sesuai dan tepat satu sales-summary request.
+
+Tidak terdapat sales-summary request pada
+123 rejected candidate samples dalam evaluasi.
+
+Evaluasi menggunakan simulated backend,
+fixed business date 2026-12-14, dan kondisi
+dynamic catalog unavailable.
+
+Coverage tersebut bukan classifier accuracy,
+AI-09 false rejection rate, atau estimasi
+generalisasi pada production traffic.
+
+#### Remaining Limitations
+
+- Temporal abbreviations belum sepenuhnya didukung.
+- Informal sales vocabulary masih terbatas.
+- Bahasa Sunda dan Jawa Serang masih memerlukan
+  normalisasi tambahan pada date dan scope parser.
+- Ambiguitas nama produk yang bertumpang tindih
+  dengan kosakata aggregate masih mungkin terjadi.
+- Weekly, monthly, product, payment, channel, dan
+  shift-specific sales aggregation belum didukung.
+- Actual guardrail acceptance dan live-backend
+  acceptance belum diverifikasi melalui evaluasi ini.
+
+Tidak dilakukan perubahan model E13, dataset,
+konfigurasi guardrail AI-09, public API schema,
+backend contract, atau generation providers.
+
+Official AI-09 blind evaluation tetap HOLD.
+
+Implementasi F47-07 siap diajukan untuk independent
+re-review setelah dokumentasi dan commit selesai.
+
+Detailed implementation and QA evidence:
+[AI-06 QA Report](../docs/testing/AI-06/README.md#26-follow-up-review--f47-07-sales-scope-over-rejection).
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.

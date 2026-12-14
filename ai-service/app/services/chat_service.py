@@ -70,7 +70,15 @@ class ChatService:
                 raise StockDataUnavailable("Data stok backend tidak tersedia") from stock_error
             answer = build_stock_answer(request.text, snapshot)
         elif intent == "cek_omzet":
-            answer = await answer_sales(request.text, self._backend_client)
+            answer = await answer_sales(
+                request.text,
+                self._backend_client,
+                product_names=(
+                    snapshot.product_names
+                    if snapshot is not None
+                    else None
+                ),
+            )
         elif intent == "tanya_sop":
             sop = await self._sop_service.answer(request.text)
             return ChatResponse(
