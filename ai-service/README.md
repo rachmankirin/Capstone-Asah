@@ -4237,16 +4237,20 @@ Chat runtime yang belum tersedia menggunakan kode
 HTTP 500 merupakan error default FastAPI dan belum
 dideklarasikan secara eksplisit pada OpenAPI checkpoint ini.
 
-C2, C3, dan arah mapping C4 telah disepakati bersama
-Full Stack melalui review PR #47 pada 13 Desember 2026.
+C2 dan C3 telah disepakati bersama Full Stack melalui
+review PR #47 pada 13 Desember 2026. Penyelarasan C4
+pada 14 Desember mengikuti implementasi PR #61
+dan rekomendasi ketua.
 
 - C2: `/predict-intent` tetap classifier-only.
   Guardrail hanya diterapkan pada `/chat`.
 - C3: confidence wajib hadir dan null khusus OOS.
   Empat intent valid termasuk keluhan tetap numerik.
-- C4: 503 BACKEND_UNAVAILABLE menjadi 502 AI_BACKEND_UNAVAILABLE.
-  503 CHAT_UNAVAILABLE serta timeout/network failure
-  menjadi 503 AI_UNAVAILABLE pada backend.
+- C4: 503 BACKEND_UNAVAILABLE dan 503 CHAT_UNAVAILABLE
+  sama-sama dipetakan menjadi 503 AI_UNAVAILABLE pada backend,
+  termasuk timeout/network failure.
+  Error autentikasi dan 5xx lain tetap 502 AI_ERROR.
+  Structured error AI Service tetap dibedakan berdasarkan penyebab.
 
 Implementasi C3 dan OpenAPI telah diperbarui.
 Mapping backend ditangani terpisah oleh FS melalui PR #61.
@@ -4329,7 +4333,7 @@ Pekerjaan yang masih diperlukan:
 - Integrasi guardrail aktual AI-09.
 - Integrasi RAG provider aktual AI-07.
 - Integrasi generation failover AI-08.
-- Verifikasi integrasi mapping C4 bersama Full Stack.
+- Konfirmasi final mapping C4 dan verifikasi integrasi bersama Full Stack.
 - Independent re-review kontrak dan implementasi terbaru.
 - Verifikasi budget generation 20 detik.
 - Verifikasi latency jalur database di bawah 5 detik.
@@ -5158,7 +5162,7 @@ Detailed evidence:
 - Perbandingan terkontrol antar kandidat SLM belum dilakukan.
 - Model embedding belum dievaluasi menggunakan SOP asli.
 - Model E13 telah diintegrasikan melalui `/predict-intent` pada AI-05 dan pipeline `/chat` pada AI-06. Integrasi guardrail aktual masih diperlukan.
-- Endpoint `/chat` telah tersedia dan lulus automated testing. Kontrak C2-C4 telah disepakati; integrasi dependency aktual, independent re-review, standard CI, dan acceptance testing masih diperlukan.
+- Endpoint `/chat` telah tersedia dan lulus automated testing. Kontrak C2-C3 telah disepakati dan C4 diselaraskan dengan PR #61; konfirmasi final FS, integrasi dependency aktual, independent re-review, standard CI, dan acceptance testing masih diperlukan.
 - Konektivitas Ollama dari AI service online belum diuji.
 - Classifier E13 telah menyelesaikan configuration lock dan final intent testing pada AI-04. Keterbatasan hasil evaluasi resmi tetap dipertahankan.
 - Recall keluhan sebesar 100% diperoleh dari 35 sampel validation.

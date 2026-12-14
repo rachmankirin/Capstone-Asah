@@ -678,8 +678,7 @@ Detail evaluasi dan keterbatasan model tersedia pada [AI Service README](../ai-s
 | 429 | RATE_LIMITED | Terlalu banyak permintaan login/refresh/ubah password dari satu IP (rate limit 20 permintaan per 15 menit) |
 | 422 | (bawaan Pydantic) | Input tidak valid di AI service, mis. teks kosong atau lebih dari 2000 karakter; backend memetakannya menjadi `VALIDATION_ERROR` |
 | 502 | AI_ERROR | AI Service membalas error autentikasi 401 atau 503, error 5xx lainnya yang tidak dipetakan secara khusus, JSON rusak, atau respons tidak sesuai kontrak |
-| 502 | AI_BACKEND_UNAVAILABLE | AI Service mengembalikan 503 BACKEND_UNAVAILABLE pada /chat |
-| 503 | AI_UNAVAILABLE | AI service tidak bisa dihubungi, timeout/network failure, atau mengembalikan 503 CHAT_UNAVAILABLE pada /chat |
+| 503 | AI_UNAVAILABLE | AI service tidak bisa dihubungi, timeout/network failure, atau mengembalikan 503 dengan detail.code BACKEND_UNAVAILABLE atau CHAT_UNAVAILABLE pada /chat |
 
 **Kontrak error `/chat` (C4, review PR #47):**
 
@@ -688,11 +687,15 @@ AI Service mengembalikan error layanan terstruktur dengan
 
 | Kondisi | HTTP AI Service | detail.code | Mapping backend |
 | --- | --- | --- | --- |
-| Data internal backend yang diperlukan tidak tersedia | 503 | BACKEND_UNAVAILABLE | 502 AI_BACKEND_UNAVAILABLE |
+| Data internal backend yang diperlukan tidak tersedia | 503 | BACKEND_UNAVAILABLE | 503 AI_UNAVAILABLE |
 | Chat runtime atau keputusan guardrail tidak tersedia | 503 | CHAT_UNAVAILABLE | 503 AI_UNAVAILABLE |
 | Timeout/network failure backend ke AI Service | Tidak ada respons yang dapat digunakan | - | 503 AI_UNAVAILABLE |
 
-Mapping disepakati Ulya dan Fawwaz pada 13 Desember 2026.
+Mapping awal dibahas Ulya dan Fawwaz pada 13 Desember 2026 melalui review PR #47.
+Penyelarasan 14 Desember 2026 mengikuti implementasi PR #61 dan rekomendasi ketua:
+kedua kode layanan terstruktur pada /chat dipetakan menjadi 503 AI_UNAVAILABLE.
+Konfirmasi final bersama FS dan acceptance lintas service masih diperlukan.
+Error autentikasi dan 5xx lain yang tidak dipetakan secara khusus tetap menjadi 502 AI_ERROR.
 Error terstruktur AI Service telah diimplementasikan.
 Implementasi mapping backend ditangani FS melalui PR #61.
 Kompatibilitas AI-10, UI FS-12, dan acceptance lintas service
@@ -709,7 +712,7 @@ masih perlu diverifikasi.
 | Total budget generation di AI Service | 20 detik | Gemini 8 + Ollama 8 + retrieval/overhead 4; saat budget habis → `200` `fallback: true` |
 
 - **Jalur database**: Stock Service dan Sales Service menggunakan deadline internal maksimal 2 detik per request tanpa retry. Jalur non-generation menargetkan latency di bawah 5 detik; pencapaian aktual harus diverifikasi melalui acceptance testing.
-- **Jalur generation** (`tanya_sop`): backend timeout 25 detik lebih besar daripada budget generation 20 detik agar fallback memiliki kesempatan sampai sebelum backend memutus request. Mapping `503 AI_UNAVAILABLE` mengikuti C4, termasuk `CHAT_UNAVAILABLE`, timeout, dan network failure. Latency aktual masih perlu diverifikasi.
+- **Jalur generation** (`tanya_sop`): backend timeout 25 detik lebih besar daripada budget generation 20 detik agar fallback memiliki kesempatan sampai sebelum backend memutus request. Mapping `503 AI_UNAVAILABLE` mengikuti C4, termasuk `BACKEND_UNAVAILABLE`, `CHAT_UNAVAILABLE`, timeout, dan network failure. Latency aktual masih perlu diverifikasi.
 - Backend **tidak** melakukan retry otomatis pada `/chat` agar `chat_logs` tidak tercatat ganda. Bila nanti ditambahkan, wajib memakai idempotency key (`client_ref`).
 - Kegagalan generation yang ditangani menghasilkan failover atau fallback. Gemini gagal dapat dilanjutkan ke Ollama; jika Ollama berhasil, `fallback: false`. Kedua engine gagal, budget habis, terminal provider timeout, atau RAG provider tidak tersedia menghasilkan HTTP 200 dengan `source: fallback` dan `fallback: true`. Unexpected provider errors tidak disamarkan sebagai fallback. Target `/predict-intent` tetap < 2 detik dan jalur stok/omzet < 5 detik.
 - Untuk `cek_stok_potongan` dan `cek_omzet`, kegagalan endpoint internal yang diperlukan bukan fallback generation. AI tidak boleh mengarang angka dan mengembalikan error terstruktur sesuai C4. Kegagalan katalog tidak otomatis menyebabkan OOS.
@@ -721,7 +724,7 @@ masih perlu diverifikasi.
 | C1 | Timeout dan budget generation | **Disepakati FS dan AI, 28 Nov:** jalur database < 5 detik (internal 2 detik, tanpa retry timeout, jawaban pakai template); generation Gemini 8 + Ollama 8 + retrieval/overhead 4 = budget 20 detik; backend 25 detik | Ulya + Fawwaz | selesai |
 | C2 | Guardrail di `/predict-intent` | **Disepakati:** Raditya pada 9 Des 2026 melalui PR #40; Ulya dan Fawwaz pada 13 Des 2026 melalui review PR #47. `/predict-intent` tetap classifier-only; guardrail hanya pada `/chat`. Evaluasi guardrail aktual dilanjutkan pada AI-09. | Ulya + Fawwaz | keputusan selesai |
 | C3 | `confidence` untuk jawaban non-model | **Disepakati Ulya dan Fawwaz, 13 Des 2026:** `confidence` wajib hadir; `null` khusus `out_of_scope`, numerik 0-1 untuk empat intent valid termasuk keluhan. Implementasi dan OpenAPI diperbarui pada 14 Des 2026. | Ulya + Fawwaz | keputusan selesai |
-| C4 | Respons `/chat` saat endpoint internal gagal | **Disepakati Ulya dan Fawwaz, 13 Des 2026:** `503 BACKEND_UNAVAILABLE` menjadi `502 AI_BACKEND_UNAVAILABLE`; `503 CHAT_UNAVAILABLE` serta timeout/network failure menjadi `503 AI_UNAVAILABLE`. Mapping backend ditangani FS melalui PR #61; acceptance lintas service masih diperlukan. | Ulya + Fawwaz | keputusan selesai; integrasi pending |
+| C4 | Respons `/chat` saat endpoint internal gagal | **Penyelarasan 14 Des 2026:** mengikuti implementasi PR #61 dan rekomendasi ketua, `503 BACKEND_UNAVAILABLE` dan `503 CHAT_UNAVAILABLE` sama-sama dipetakan menjadi `503 AI_UNAVAILABLE`, termasuk timeout/network failure. Error autentikasi dan 5xx lain tetap `502 AI_ERROR`. Konfirmasi final FS dan acceptance lintas service masih diperlukan. | Ulya + Fawwaz | mapping diselaraskan; konfirmasi FS dan integrasi pending |
 | C5 | Sinkron/asinkron sentimen | **Disepakati Ulya (AI) dan Fawwaz (FS), 10 Des 2026:** alur sinkron; backend menyimpan review terlebih dahulu, lalu memanggil `/analyze-sentiment` dan memperbarui `sentiment` serta `confidence` pada review yang sama. Jika analisis gagal, review tetap tersimpan dengan nilai sentimen dan confidence `null`, disertai `analisis_gagal`. Frontend menampilkan pesan gagal memuat. | Ulya + Fawwaz | selesai |
 | C6 | Bentuk `/health`, status HTTP, dan kebijakan akses | **Disepakati Ulya (AI) dan Fawwaz (FS) melalui WhatsApp:** `GET /health` menggunakan Bearer `AI_SERVICE_TOKEN`; `GET /` tetap public untuk deployment health probe. Format `{status, gemini, slm, model, version}` dengan status engine `up`, `down`, atau `unknown`. HTTP `200` untuk health check yang berhasil diselesaikan, termasuk ketika kedua engine down; `401` untuk token request tidak tersedia atau tidak valid; `503` jika konfigurasi token server tidak tersedia. Service token tidak diteruskan ke frontend. Implementasi dan pengujian lokal telah selesai. | Ulya + Fawwaz | Disepakati; konfirmasi pada PR #43 pending |
 | C7 | Review DS untuk `chat_logs` dan `reviews` | Disepakati DS dilibatkan; jadwal dan daftar field yang wajib belum ditetapkan | Ketua + DS | sebelum DS-04 |
