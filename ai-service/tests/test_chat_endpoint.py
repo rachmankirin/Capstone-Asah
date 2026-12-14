@@ -41,12 +41,16 @@ def endpoint(monkeypatch):
 ])
 def test_chat_success(endpoint, intent, source, fallback, answer):
     client, service, _ = endpoint
-    expected = ChatResponse(intent=intent, confidence=0.980123, answer=answer,
+    confidence = None if intent == "out_of_scope" else 0.980123
+    expected = ChatResponse(intent=intent, confidence=confidence, answer=answer,
                             source=source, fallback=fallback)
     service.answer.return_value = expected
     response = client.post("/chat", json=PAYLOAD, headers=HEADERS)
     assert response.status_code == 200
     assert response.json() == expected.model_dump()
+    assert response.json()["confidence"] == (
+        None if intent == "out_of_scope" else 0.9801
+    )
     assert set(response.json()) == {"intent", "confidence", "answer", "source", "fallback"}
     service.answer.assert_awaited_once()
     payload = service.answer.await_args.args[0]
@@ -133,3 +137,28 @@ def test_openapi_contract(endpoint):
     assert {"200", "401", "422", "503"} <= set(operation["responses"])
     assert operation["requestBody"]["content"]["application/json"]["schema"]["$ref"].endswith("/ChatRequest")
     assert operation["responses"]["200"]["content"]["application/json"]["schema"]["$ref"].endswith("/ChatResponse")
+
+
+def test_c3_openapi_confidence_required_and_nullable(endpoint):
+    client, _, _ = endpoint
+
+    schema = client.get("/openapi.json").json()
+    chat_response = schema["components"]["schemas"]["ChatResponse"]
+
+    assert "confidence" in chat_response["required"]
+
+    confidence = chat_response["properties"]["confidence"]
+    alternatives = confidence["anyOf"]
+
+    assert any(
+        item.get("type") == "null"
+        for item in alternatives
+    )
+
+    numeric = next(
+        item for item in alternatives
+        if item.get("type") == "number"
+    )
+
+    assert numeric["minimum"] == 0.0
+    assert numeric["maximum"] == 1.0

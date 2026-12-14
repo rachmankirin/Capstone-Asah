@@ -53,7 +53,8 @@ class ChatService:
             request.text,
             product_names=snapshot.product_names if snapshot is not None else None,
         )
-        # Use raw classifier confidence; ChatResponse handles rounding.
+        # Preserve raw classifier confidence for supported intents.
+        # OOS responses do not expose classifier confidence.
         confidence = result.confidence
         intent = result.routing_intent
         if result.accepted is None:
@@ -61,7 +62,7 @@ class ChatService:
         if result.accepted is False:
             if intent != "out_of_scope":
                 raise RuntimeError("Inconsistent guardrail rejection")
-            return build_out_of_scope_response(confidence)
+            return build_out_of_scope_response()
         if result.accepted is not True or intent != result.predicted_intent:
             raise RuntimeError("Inconsistent classification result")
 

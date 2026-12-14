@@ -35,11 +35,18 @@ from app.services.static_response_service import (
 def test_static_response_contract(
     builder, intent, expected_answer, confidence, expected_confidence
 ):
-    response = builder(confidence)
+    response = (
+        builder()
+        if intent == "out_of_scope"
+        else builder(confidence)
+    )
     assert isinstance(response, ChatResponse)
     assert response.model_dump() == {
         "intent": intent,
-        "confidence": expected_confidence,
+        "confidence": (
+            None if intent == "out_of_scope"
+            else expected_confidence
+        ),
         "answer": expected_answer,
         "source": intent,
         "fallback": False,
@@ -47,14 +54,11 @@ def test_static_response_contract(
 
 
 @pytest.mark.parametrize(
-    "builder", [build_complaint_response, build_out_of_scope_response]
-)
-@pytest.mark.parametrize(
     "confidence", [-0.1, 1.1, float("nan"), float("inf"), -float("inf"), True, "0.5", None]
 )
-def test_invalid_confidence_rejected(builder, confidence):
+def test_invalid_confidence_rejected(confidence):
     with pytest.raises(ValidationError):
-        builder(confidence)
+        build_complaint_response(confidence)
 
 
 def test_complaint_does_not_claim_persistence_completed():
@@ -64,6 +68,11 @@ def test_complaint_does_not_claim_persistence_completed():
 
 
 def test_out_of_scope_describes_supported_topics():
-    answer = build_out_of_scope_response(0.25).answer
+    answer = build_out_of_scope_response().answer
     for topic in ("stok", "omzet per tanggal", "SOP toko", "keluhan operasional"):
         assert topic in answer
+
+
+def test_c3_oos_builder_rejects_classifier_argument():
+    with pytest.raises(TypeError):
+        build_out_of_scope_response(0.95)

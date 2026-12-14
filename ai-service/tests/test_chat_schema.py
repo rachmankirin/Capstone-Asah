@@ -153,7 +153,7 @@ def test_valid_chat_response_routes(
 
     response = ChatResponse(
         intent=intent,
-        confidence=0.912345,
+        confidence=None if intent == "out_of_scope" else 0.912345,
         answer="Jawaban simulasi.",
         source=source,
         fallback=fallback,
@@ -165,7 +165,8 @@ def test_valid_chat_response_routes(
 
     assert response.fallback is fallback
 
-    assert response.confidence == 0.9123
+    expected = None if intent == "out_of_scope" else 0.9123
+    assert response.confidence == expected
 
 
 @pytest.mark.parametrize(
@@ -347,7 +348,7 @@ def test_inconsistent_routing_response(
 
         ChatResponse(
             intent=intent,
-            confidence=0.90,
+            confidence=None if intent == "out_of_scope" else 0.90,
             answer="Jawaban simulasi.",
             source=source,
             fallback=fallback,
@@ -408,3 +409,81 @@ def test_chat_request_contract():
         "text": "Berapa omzet hari ini?",
         "user_role": "owner",
     }
+
+
+# ============================================================
+# AI-06 - C3 Confidence Contract
+# ============================================================
+
+
+@pytest.mark.parametrize(
+    "confidence",
+    [0.0, 0.39, 0.980123, 1.0],
+)
+def test_c3_oos_rejects_numeric_confidence(confidence):
+    payload = valid_response_data()
+    payload.update(
+        intent="out_of_scope",
+        source="out_of_scope",
+        confidence=confidence,
+    )
+
+    with pytest.raises(ValidationError):
+        ChatResponse.model_validate(payload)
+
+
+@pytest.mark.parametrize(
+    "intent,source,fallback",
+    [
+        ("cek_stok_potongan", "database", False),
+        ("cek_omzet", "database", False),
+        ("tanya_sop", "rag", False),
+        ("tanya_sop", "fallback", True),
+        ("keluhan", "keluhan", False),
+    ],
+)
+def test_c3_valid_intents_reject_null(
+    intent, source, fallback,
+):
+    payload = valid_response_data()
+    payload.update(
+        intent=intent,
+        source=source,
+        fallback=fallback,
+        confidence=None,
+    )
+
+    with pytest.raises(ValidationError):
+        ChatResponse.model_validate(payload)
+
+
+def test_c3_oos_serializes_explicit_null():
+    import json
+
+    payload = valid_response_data()
+    payload.update(
+        intent="out_of_scope",
+        source="out_of_scope",
+        confidence=None,
+    )
+
+    response = ChatResponse.model_validate(payload)
+
+    body = json.loads(response.model_dump_json())
+
+    assert "confidence" in body
+    assert body["confidence"] is None
+    assert body == payload
+
+
+def test_c3_oos_confidence_is_required():
+    payload = valid_response_data()
+    payload.update(
+        intent="out_of_scope",
+        source="out_of_scope",
+    )
+
+    payload.pop("confidence")
+
+    with pytest.raises(ValidationError):
+        ChatResponse.model_validate(payload)

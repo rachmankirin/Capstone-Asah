@@ -7184,3 +7184,61 @@ One OpenTelemetry deprecation warning was reported.
 No classifier retraining, guardrail tuning, dataset modification,
 or API schema changes were performed.
 Official AI-09 blind evaluation remains on HOLD.
+
+## 29. Follow-up Review - C3 Confidence Contract
+
+- Date: 14 December 2026.
+- PR: #47.
+- Baseline commit: `5c13fab`.
+- Implementation and testing: Ulya.
+- Environment: Windows, Python 3.11.9, pytest 9.2.0.
+
+### Implementation
+
+- Make ChatResponse confidence required and nullable.
+- Require null confidence exclusively for out_of_scope.
+- Preserve numeric validation and rounding for supported intents.
+- Remove the confidence parameter from the OOS response builder.
+- Preserve raw classifier confidence supplied to the guardrail.
+- Synchronize stored OpenAPI with runtime OpenAPI.
+- Preserve the classifier-only /predict-intent contract.
+
+### Verification
+
+| Test | Result |
+|---|---|
+| Initial RED | 21 failed, 187 passed (expected) |
+| Focused GREEN | 208/208 PASS |
+| Classifier regression | 86/86 PASS |
+| Initial full regression | 735 passed, 2 failed |
+| Runtime assertion follow-up | 22/22 PASS |
+| Final full permitted regression | 737/737 PASS |
+| Final duration | 13.80 seconds |
+| Regression exit code | 0 |
+| E13 SHA-256 | MATCH |
+| Training dataset SHA-256 | MATCH |
+| Stored OpenAPI consistency | PASS |
+| Unrelated OpenAPI semantic changes | NONE |
+| Git whitespace check | PASS |
+
+The initial full regression identified two runtime test assertions
+that still expected numeric confidence for OOS responses.
+Both assertions were updated to enforce the C3 contract without
+additional production code changes.
+
+The final regression used the same 16-module permitted suite,
+with plugin autoload and conftest discovery disabled.
+One existing OpenTelemetry deprecation warning was reported.
+
+### Limitations and Follow-up
+
+- OpenAPI represents the nullable numeric type; conditional
+  intent-confidence consistency is enforced by model validation.
+- Standard CI, independent re-review, actual guardrail acceptance,
+  and live-backend acceptance remain pending.
+- System design and decision documentation are handled in the
+  contract documentation follow-up.
+
+No classifier retraining, guardrail tuning, or dataset
+modification was performed.
+Official AI-09 blind evaluation remains on HOLD.

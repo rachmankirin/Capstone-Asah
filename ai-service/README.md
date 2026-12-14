@@ -5063,6 +5063,23 @@ remain limitations.
 
 Detailed evidence: [AI-06 QA Report](../docs/testing/AI-06/README.md#28-follow-up-review---f47-08-multi-product-matching).
 
+### AI-06 Review Follow-up - C3 Confidence Contract
+
+The `/chat` response requires a `confidence` field.
+Supported intents retain numeric classifier confidence in the
+range 0 to 1, rounded to four decimal places. Explicit guardrail
+rejection returns `intent=out_of_scope` with `confidence=null`.
+
+The `/predict-intent` contract and raw confidence supplied to
+the guardrail remain unchanged. Guardrail unavailability remains
+a service error, not an out-of-scope response.
+
+Verification: 737/737 full permitted regression tests passed.
+Stored OpenAPI matches runtime OpenAPI. E13 and training dataset
+hashes match.
+
+Detailed evidence: [AI-06 QA Report](../docs/testing/AI-06/README.md#29-follow-up-review---c3-confidence-contract).
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.

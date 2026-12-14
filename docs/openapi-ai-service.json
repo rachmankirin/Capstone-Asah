@@ -268,13 +268,21 @@
             ]
           },
           "confidence": {
-            "type": "number",
-            "maximum": 1.0,
-            "minimum": 0.0,
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Confidence",
-            "description": "Confidence klasifikasi intent pada skala 0 sampai 1. Dibulatkan menjadi maksimal empat angka desimal pada response API.",
+            "description": "Confidence klasifikasi intent pada skala 0 sampai 1 untuk empat intent yang didukung. Dibulatkan menjadi maksimal empat angka desimal pada response API. Bernilai null khusus untuk intent out_of_scope.",
             "examples": [
-              0.9801
+              0.9801,
+              null
             ]
           },
           "answer": {

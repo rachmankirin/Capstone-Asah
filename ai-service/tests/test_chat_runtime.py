@@ -187,7 +187,7 @@ def test_main_with_injected_dependencies(deps, monkeypatch, intent, text, accept
             body = response.json()
             assert body["intent"] == (intent if accepted else "out_of_scope")
             assert body["source"] == source and body["fallback"] is False
-            assert body["confidence"] == 0.9801
+            assert body["confidence"] == (0.9801 if accepted else None)
             assert answer in body["answer"]
         assert len(deps.clients) == 1
         assert len(deps.calls) == (4 if intent == "cek_omzet" else 2)
@@ -332,7 +332,7 @@ def test_f47_03_http_without_rag_provider(
         )
 
         assert body["intent"] == expected_intent
-        assert body["confidence"] == 0.9801
+        assert body["confidence"] == (0.9801 if accepted else None)
         assert body["source"] == source
         assert body["fallback"] is fallback
 

@@ -26,11 +26,11 @@ def build_complaint_response(confidence: float) -> ChatResponse:
     )
 
 
-def build_out_of_scope_response(confidence: float) -> ChatResponse:
+def build_out_of_scope_response() -> ChatResponse:
     """Respond to an explicit guardrail rejection, not a service failure."""
     return ChatResponse(
         intent="out_of_scope",
-        confidence=confidence,
+        confidence=None,
         answer=OUT_OF_SCOPE_ANSWER,
         source="out_of_scope",
         fallback=False,

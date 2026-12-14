@@ -68,17 +68,18 @@ class ChatResponse(BaseModel):
         examples=["cek_stok_potongan"],
     )
 
-    confidence: float = Field(
+    confidence: float | None = Field(
         strict=True,
         ge=0.0,
         le=1.0,
         allow_inf_nan=False,
         description=(
-            "Confidence klasifikasi intent pada skala 0 sampai 1. "
-            "Dibulatkan menjadi maksimal empat angka desimal "
-            "pada response API."
+            "Confidence klasifikasi intent pada skala 0 sampai 1 "
+            "untuk empat intent yang didukung. Dibulatkan menjadi "
+            "maksimal empat angka desimal pada response API. "
+            "Bernilai null khusus untuk intent out_of_scope."
         ),
-        examples=[0.9801],
+        examples=[0.9801, None],
     )
 
     answer: Annotated[
@@ -113,15 +114,28 @@ class ChatResponse(BaseModel):
     @classmethod
     def round_confidence(
         cls,
-        confidence: float,
-    ) -> float:
-        """Round confidence at the API response boundary."""
+        confidence: float | None,
+    ) -> float | None:
+        """Round numeric confidence and preserve explicit null."""
+
+        if confidence is None:
+            return None
 
         return round(confidence, 4)
 
     @model_validator(mode="after")
     def validate_routing_consistency(self) -> Self:
-        """Ensure intent, source, and fallback are consistent."""
+        """Ensure intent, confidence, source, and fallback are consistent."""
+
+        if self.intent == "out_of_scope":
+            if self.confidence is not None:
+                raise ValueError(
+                    "Out-of-scope confidence must be null."
+                )
+        elif self.confidence is None:
+            raise ValueError(
+                "Supported intents require numeric confidence."
+            )
 
         expected_sources = {
             "cek_stok_potongan": "database",

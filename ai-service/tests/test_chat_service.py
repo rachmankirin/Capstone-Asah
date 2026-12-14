@@ -127,7 +127,7 @@ def test_rejected_guardrail_routes_only_to_oos(stock_payload, predicted):
                                                        accepted=False, confidence=0.38996))
     assert result.intent == result.source == "out_of_scope"
     assert result.answer == OUT_OF_SCOPE_ANSWER and result.fallback is False
-    assert result.confidence == 0.39
+    assert result.confidence is None
     assert len(calls) == 1
     provider.answer.assert_not_awaited()
 
@@ -164,6 +164,7 @@ def test_nonstock_can_proceed_if_guardrail_explicitly_accepts(stock_payload, pre
 def test_explicit_rejection_with_missing_catalog(stock_payload):
     result, calls, guardrail, provider = asyncio.run(run_chat(stock_payload, "cuaca?", "keluhan", accepted=False, stock_status=503))
     assert result.intent == "out_of_scope"
+    assert result.confidence is None
     assert guardrail.evaluate.call_args.kwargs["product_names"] is None
     assert len(calls) == 1
     provider.answer.assert_not_awaited()
