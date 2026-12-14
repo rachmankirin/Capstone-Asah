@@ -76,7 +76,7 @@ Status per 14 Des 2026:
 | Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: draf SOP v0 tersedia (menunggu konfirmasi Mas Fawad), pipeline RAG, endpoint `/chat`, dan panel owner sedang direview dan belum tersambung |
 | Sentiment analysis ulasan | Tambahan | AI | Berjalan: model T09 selesai, endpoint `/analyze-sentiment` sedang direview, tampilan di halaman laporan menyusul |
 | Dasbor analisis interaktif | Tambahan | DS | Selesai (dasbor Streamlit lokal siap; deploy URL menyusul) |
-| Prediksi kebutuhan stok harian | Tambahan | DS | Selesai (model Ridge dievaluasi di data dummy; hasil prediksi tersedia untuk 1–7 Des, integrasi web menyusul) |
+| Prediksi kebutuhan stok harian | Tambahan | DS | Selesai (model Ridge dievaluasi di data dummy; hasil prediksi tersedia untuk 1–31 Des, integrasi web menyusul) |
 | Peringatan stok menipis | Tambahan | FS | Selesai; nilai batas minimum menunggu Mas Fawad |
 | Payment gateway (QR) | Tambahan | FS | Berjalan: pembayaran QR dicatat dan dikonfirmasi manual; QR otomatis sesuai nominal belum |
 
@@ -579,7 +579,7 @@ Log pengujian lengkap: [TODO tautan].
 | Item | Dipakai untuk | Sumber / lisensi |
 | --- | --- | --- |
 | Rekapitulasi stok & penjualan 22 Nov 2026 | Acuan primer simulasi seed (`DS-03`), EDA (`DS-07`), & model prediksi (`DS-08`) | Data primer UMKM Madani Fried Chicken (internal, tanpa PII) |
-| Dataset teks intent, OOS, & sentimen (`DS-05`, `DS-06`) | Pelatihan & evaluasi classifier chatbot (`AI-04`, `AI-09`, `AI-10`) | Kurasi manual & semi-sintetis tim DS & AI (MIT / internal tim) |
+| Dataset teks intent, OOS, & sentimen (`DS-05`, `DS-06`) | Pelatihan & evaluasi classifier chatbot (`AI-04`, `AI-09`, `AI-10`) | Kurasi manual & semi-sintetis tim DS & AI (internal tim) |
 | Python (`pandas`, `numpy`, `scikit-learn`) | Data wrangling, EDA, validasi pipeline, & model prediksi Ridge/RF/GBR | PSF / BSD-3-Clause |
 | `matplotlib`, `seaborn`, `streamlit` | Visualisasi grafik EDA/evaluasi & dasbor analitik interaktif (`DS-09`) | PSF / BSD-3-Clause / Apache-2.0 |
 | `psycopg` (`psycopg[binary]`) | Koneksi opsional dasbor Streamlit ke PostgreSQL/Supabase (`DS_DATABASE_URL`) | LGPL-3.0 |
