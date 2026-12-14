@@ -7,7 +7,7 @@ Diuji 13–14 Desember 2026 di macOS, Python 3.11, di atas AI-06 (#47 `c0e3391`)
 | Bagian | Perintah | Hasil |
 | --- | --- | --- |
 | AI service | `python -m pytest` | 726 lulus (637 sebelumnya + 89 baru) |
-| Backend | `npm run typecheck && npm test` | 66 lulus |
+| Backend | `npm run typecheck && npm test` | 67 lulus |
 | Frontend | `npx tsc -b && npx eslint src && npx vite build` | Lulus |
 
 `test_every_option_leads_to_an_answer` mengirim ulang teks setiap pilihan ke classifier E13 dan penyusun jawaban. Semua pilihan terjawab dan tidak ada yang ditanya balik lagi.
@@ -27,6 +27,8 @@ Dijalankan di salinan lokal bersama guardrail #42 (`35be4a1`), dengan katalog 44
 | --- | --- |
 | SALES-03 (Meiza, 13 Des): pilihan untuk "omzet qris minggu ini" menghilangkan filter QRIS | Permintaan dengan filter yang dikenali tidak diberi pilihan; label pilihan menyebut "Total omzet" |
 | Typo produk dengan beberapa lokasi tidak ditanya balik (Meiza, 13 Des) | Daftar lokasi dibaca sebagai satu permintaan, dan semua lokasinya dipertahankan |
+| Panjang `label` belum dibatasi di backend (Fawwaz, 14 Des) | Batas 120 karakter, sama dengan skema AI service |
+| Penjelasan field `clarification` ambigu (Fawwaz, 14 Des) | Perilaku AI service dan backend ditulis terpisah di system-design dan OpenAPI |
 
 Filter dikenali dari daftar kata dan katalog produk. Filter di luar daftar, misalnya nama cabang, masih bisa mendapat pilihan, tetapi labelnya tetap menyebut "Total omzet".
 

@@ -59,6 +59,14 @@ describe('clarification (AI-13: chatbot bertanya balik)', () => {
     (value) => expect(parseClarification(value)).toBeNull(),
   );
 
+  it('membuang pilihan yang label atau teksnya melebihi batas AI service', () => {
+    const atLimit = { label: 'a'.repeat(120), text: 'b'.repeat(2000) };
+    const result = parseClarification({
+      options: [{ ...option, label: 'a'.repeat(121) }, { ...option, text: 'b'.repeat(2001) }, atLimit],
+    });
+    expect(result).toEqual({ options: [atLimit] });
+  });
+
   it('membatasi jumlah pilihan dan membuang field asing', () => {
     const result = parseClarification({ options: Array(8).fill({ ...option, url: 'https://contoh.test' }) });
     expect(result?.options).toHaveLength(5);

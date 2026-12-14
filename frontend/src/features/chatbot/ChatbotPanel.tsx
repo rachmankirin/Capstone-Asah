@@ -267,9 +267,9 @@ export default function ChatbotPanel({ onClose }: { onClose: () => void }) {
               </div>
               {index === entries.length - 1 && entry.options && entry.options.length > 0 && (
                 <div role="group" aria-label="Pilihan jawaban" className="mr-7 flex flex-wrap gap-2">
-                  {entry.options.map((option) => (
+                  {entry.options.map((option, optionIndex) => (
                     <button
-                      key={option.text}
+                      key={`${optionIndex}-${option.text}`}
                       type="button"
                       disabled={busy || loading}
                       onClick={() => void send(option.text)}

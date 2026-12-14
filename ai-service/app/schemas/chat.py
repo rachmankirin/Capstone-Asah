@@ -146,7 +146,8 @@ class ChatResponse(BaseModel):
         exclude_if=lambda value: value is None,
         description=(
             "Pilihan jawaban ketika chatbot bertanya balik. "
-            "Tidak disertakan pada jawaban biasa. "
+            "AI service tidak menyertakan field ini pada jawaban biasa; "
+            "backend mengubahnya menjadi null untuk frontend. "
             "Hanya untuk intent stok dan omzet."
         ),
     )

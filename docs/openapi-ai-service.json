@@ -229,7 +229,7 @@
                 "type": "null"
               }
             ],
-            "description": "Pilihan jawaban ketika chatbot bertanya balik. Tidak disertakan pada jawaban biasa. Hanya untuk intent stok dan omzet."
+            "description": "Pilihan jawaban ketika chatbot bertanya balik. AI service tidak menyertakan field ini pada jawaban biasa; backend mengubahnya menjadi null untuk frontend. Hanya untuk intent stok dan omzet."
           }
         },
         "type": "object",

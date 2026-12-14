@@ -18,7 +18,10 @@ export interface Clarification {
   options: ClarificationOption[];
 }
 
+// Batas yang sama dengan skema AI service.
 const MAX_CLARIFICATION_OPTIONS = 5;
+const MAX_LABEL_LENGTH = 120;
+const MAX_TEXT_LENGTH = 2000;
 
 // AI-13: pilihan saat chatbot bertanya balik. Jawaban utama tetap berguna tanpa
 // pilihan, jadi bentuk yang tidak sah diabaikan (null), bukan dijadikan error.
@@ -29,8 +32,8 @@ export function parseClarification(value: unknown): Clarification | null {
     .filter((option): option is ClarificationOption => {
       const o = option as { label?: unknown; text?: unknown } | null;
       return (
-        typeof o?.label === 'string' && o.label.trim().length > 0 &&
-        typeof o.text === 'string' && o.text.trim().length > 0 && o.text.length <= 2000
+        typeof o?.label === 'string' && o.label.trim().length > 0 && o.label.length <= MAX_LABEL_LENGTH &&
+        typeof o.text === 'string' && o.text.trim().length > 0 && o.text.length <= MAX_TEXT_LENGTH
       );
     })
     .slice(0, MAX_CLARIFICATION_OPTIONS)
