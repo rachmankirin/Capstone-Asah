@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { logsQuery } from '../src/routes/chat.js';
 import { forecastQuery } from '../src/routes/forecasts.js';
 import { salesSummaryQuery } from '../src/routes/internal.js';
 import { dailyQuery, rangeQuery } from '../src/routes/reports.js';
@@ -31,14 +32,16 @@ describe('default tanggal WIB dihitung saat validasi', () => {
     expect(rangeQuery.validate({}).value.to).toBe('2026-12-15');
   });
 
-  it('reviews dan stock: from/to mengikuti pergantian hari', () => {
+  it('reviews, stock, dan chat-logs: from/to mengikuti pergantian hari', () => {
     at(LATE_NIGHT);
     expect(listQuery.validate({}).value.from).toBe('2026-12-14');
     expect(movementsQuery.validate({}).value.to).toBe('2026-12-14');
+    expect(logsQuery.validate({}).value.from).toBe('2026-12-14');
 
     at(AFTER_MIDNIGHT);
     expect(listQuery.validate({}).value.from).toBe('2026-12-15');
     expect(movementsQuery.validate({}).value.to).toBe('2026-12-15');
+    expect(logsQuery.validate({}).value.from).toBe('2026-12-15');
   });
 
   it('internal dan forecasts: date mengikuti pergantian hari', () => {
