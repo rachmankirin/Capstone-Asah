@@ -469,7 +469,7 @@ Respons `200`: `{ "intent": "cek_stok_potongan", "confidence": 0.92 }`
 | 422 | Request gagal validasi Pydantic |
 | 503 | Konfigurasi `AI_SERVICE_TOKEN` pada server tidak tersedia |
 
-Perilaku respons autentikasi `401` dan `503` perlu dikonfirmasi dalam review kontrak bersama FS.
+Perilaku respons autentikasi `401` dan `503` mengikuti keputusan review kontrak AI-05 (PR #40) bersama Raditya (Full Stack). Respons tersebut berasal dari AI Service dan dipetakan oleh backend menjadi `502 AI_ERROR` sesuai kontrak komunikasi antar-service. `503 AI_UNAVAILABLE` pada backend digunakan apabila AI Service tidak dapat dihubungi atau mengalami timeout.
 
 Spesifikasi OpenAPI aktual tersedia di
 [openapi-ai-service.json](openapi-ai-service.json)
@@ -514,8 +514,89 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 
 - `text` wajib, di-trim, 1–2000 karakter setelah trim; kosong → `422`.
 - `label`: `positif` | `negatif`; label `netral` belum ada karena enum database baru dua nilai.
-- Alur: backend menyimpan `reviews` lebih dulu, lalu memanggil endpoint ini. Bila AI gagal, review tetap tersimpan dengan `sentiment = null` dan dapat dicoba ulang.
-- Sinkron/asinkron dan cara update `sentiment` masih terbuka (C5).
+
+- **Keputusan C5 (disepakati Ulya dan Fawwaz, 10 Desember 2026):** analisis sentimen menggunakan alur sinkron.
+- Backend menyimpan review ke tabel `reviews` terlebih dahulu, kemudian memanggil `POST /analyze-sentiment` dan menunggu hasil analisis.
+- Jika analisis berhasil, backend memperbarui `sentiment` dan `confidence` pada review yang telah disimpan.
+- Jika analisis gagal, review tetap tersimpan dengan `sentiment = null` dan `confidence = null`. Respons backend menyertakan informasi `analisis_gagal`.
+- Frontend menampilkan pesan "Gagal memuat" apabila analisis sentimen gagal.
+- Implementasi saat ini belum menyediakan retry otomatis maupun mekanisme analisis ulang terhadap review yang sama. Pengiriman ulang melalui `POST /reviews` merupakan pembuatan review baru, bukan retry terhadap review sebelumnya.
+- Mekanisme retry khusus tidak menjadi bagian dari lingkup integrasi saat ini dan dapat dibahas terpisah apabila diperlukan.
+
+**Keterbatasan dan kebijakan penggunaan model sentimen T09**
+
+Berdasarkan keputusan ketua/DS pada 10 Desember 2026 (PR #41), model T09 dipertahankan sebagai baseline integrasi sentiment analysis.
+
+**1. Hasil Evaluasi Model**
+
+| Metrik | Final Test Resmi | Diagnostic Testing |
+| --- | ---: | ---: |
+| Total sampel | 48 | 8 |
+| Accuracy | 87.50% | 37.50% |
+| Macro-F1 | 87.48% | Tidak dilaporkan |
+| Negative recall | 83.33% | 0.00% |
+| Positive recall | 91.67% | 100.00% |
+
+Diagnostic testing menggunakan sampel manual tambahan dan bukan pengganti final test resmi.
+
+**2. Keterbatasan Model**
+
+- Belum konsisten dalam memahami negasi.
+- Kesulitan mengklasifikasikan ulasan pendek dan informal.
+- Belum optimal dalam menangani sentimen campuran.
+- Beberapa keluhan eksplisit terkait kualitas produk dan pelayanan masih diprediksi positif.
+- Model terindikasi mempelajari korelasi karakter yang kurang representatif terhadap makna sentimen.
+- Confidence model belum dikalibrasi.
+
+Contoh kesalahan prediksi: "Pelayanannya buruk dan sangat lama" diklasifikasikan sebagai positif dengan confidence 78.59%.
+
+**3. Kebijakan Penggunaan Operasional**
+
+- T09 digunakan sebagai baseline untuk integrasi `POST /analyze-sentiment`.
+- T09 digunakan untuk pengujian alur ulasan end-to-end.
+- Hasil analisis sentimen dapat ditampilkan untuk kebutuhan integrasi dan demonstrasi sistem.
+- **Label sentimen pada dashboard owner belum boleh digunakan sebagai dasar pengambilan keputusan operasional** sampai tersedia kandidat model baru yang telah dievaluasi secara memadai.
+- Confidence tidak boleh dianggap sebagai jaminan kebenaran prediksi model.
+
+**4. Tindak Lanjut Pengembangan**
+
+Perbaikan kualitas model dilanjutkan melalui kandidat T10 sebagai tugas terpisah bersama tim AI dan DS, meliputi:
+
+- Penambahan data ulasan pendek, informal, negasi, dan keluhan eksplisit.
+- Eksplorasi kombinasi fitur word n-gram dan character n-gram.
+- Pemilihan kandidat menggunakan train dan development data.
+- Evaluasi akhir menggunakan test set independen baru.
+
+**5. Konsistensi Kontrak dan Artefak**
+
+- Artefak resmi model T09 tetap dipertahankan.
+- Configuration lock dan model manifest tidak diubah.
+- Tidak dilakukan retraining maupun pengulangan final test T09.
+- Kontrak request dan response `POST /analyze-sentiment` tetap dipertahankan.
+- Keputusan C5 mengenai analisis sentimen sinkron dan penanganan kegagalan tetap berlaku.
+
+Detail evaluasi dan keterbatasan model tersedia pada [AI Service README](../ai-service/README.md).
+
+**Implementasi endpoint sentimen (AI-10):**
+
+- Autentikasi menggunakan header `Authorization: Bearer <AI_SERVICE_TOKEN>`.
+- Request divalidasi menggunakan Pydantic.
+- Confidence diperoleh dari probabilitas kelas hasil prediksi model.
+- Token tidak valid atau tidak tersedia pada request menghasilkan HTTP 401, mengikuti shared authentication AI-05.
+- Input tidak valid menghasilkan HTTP 422.
+- Kegagalan inference atau output model tidak valid menghasilkan HTTP 500.
+- Model tidak tersedia, gagal dimuat, atau gagal dalam pemeriksaan integritas menghasilkan HTTP 503.
+- Konfigurasi `AI_SERVICE_TOKEN` pada server yang tidak tersedia juga menghasilkan HTTP 503, mengikuti shared authentication AI-05.
+- Respons autentikasi HTTP 401 dan 503 mengikuti keputusan kontrak AI-05 bersama Raditya (Full Stack) pada PR #40, bukan keputusan autentikasi baru pada AI-10.
+- AI Service tidak mengakses database secara langsung.
+- Model tidak melakukan fitting ulang saat inference.
+- Mekanisme penyimpanan dan pembaruan review di backend mengikuti alur C5. AI Service hanya mengembalikan label dan confidence, tanpa mengelola ID review atau melakukan operasi database.
+- Kegagalan AI pada alur review tidak boleh menghapus review yang sudah tersimpan. Penanganan hasil analisis gagal mengikuti C5.
+- Implementasi endpoint dan error handling telah diuji menggunakan mock model dan artefak T09 asli.
+- Model T09 menggunakan lazy loading dengan verifikasi SHA-256 sebelum deserialisasi artefak model dan caching service.
+- Combined runtime verification E13 dan T09 telah dilakukan melalui temporary model path menuju worktree review PR #41. Hasil prediksi langsung model dan respons HTTP menunjukkan agreement 8/8 pada diagnostic samples.
+- Artefak resmi T09 sudah ada di `main` sejak PR #41 dan dimuat lewat default model path. Pengujian end-to-end bersama backend dan dashboard owner belum diselesaikan.
+- T09 dipertahankan sebagai baseline integrasi dan demonstrasi sesuai keputusan ketua/DS pada PR #41. Label sentimen pada dashboard owner belum boleh digunakan sebagai dasar pengambilan keputusan operasional.
 
 **Format respons backend**
 
@@ -587,7 +668,7 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 | 409 | PRODUCT_HAS_HISTORY | Menghapus produk, atau mengubah `kategori`/`track_stock`-nya, padahal produk itu sudah punya riwayat transaksi/stok (`database-schema.md` §5.2) |
 | 429 | RATE_LIMITED | Terlalu banyak permintaan login/refresh/ubah password dari satu IP (rate limit 20 permintaan per 15 menit) |
 | 422 | (bawaan Pydantic) | Input tidak valid di AI service, mis. teks kosong atau lebih dari 2000 karakter; backend memetakannya menjadi `VALIDATION_ERROR` |
-| 502 | AI_ERROR | AI Service membalas 5xx, JSON rusak, atau respons tidak sesuai kontrak |
+| 502 | AI_ERROR | AI Service membalas error autentikasi 401 atau 503, error 5xx lainnya, JSON rusak, atau respons tidak sesuai kontrak |
 | 503 | AI_UNAVAILABLE | AI service tidak bisa dihubungi atau timeout; frontend menampilkan pesan jelas |
 
 **Timeout dan retry (usulan awal, diuji ulang):**
@@ -614,7 +695,7 @@ Respons `200`: `{ "label": "positif", "confidence": 0.97 }`
 | C2 | Guardrail di `/predict-intent` | **Usulan AI, 9 Des 2026:** implementasi AI-05 saat ini bersifat classifier-only dengan empat label intent dan confidence. Guardrail `out_of_scope` diusulkan tetap pada `/chat` dan dikembangkan pada AI-09. Keputusan belum final, menunggu konfirmasi FS (Fawwaz dan Raditya). | Ulya | sebelum AI-05 (pending review) |
 | C3 | `confidence` untuk jawaban non-model | Apakah disimpan untuk semua respons atau `null` untuk `out_of_scope`/`keluhan` | Ulya + Fawwaz | sebelum FS-10 |
 | C4 | Respons `/chat` saat endpoint internal gagal | Bentuk respons dan kode error belum ditetapkan; AI tidak boleh mengarang angka | Ulya + Fawwaz | sebelum AI-06 |
-| C5 | Sinkron/asinkron sentimen | Usulan backend simpan review lalu panggil `/analyze-sentiment`; mekanisme update `sentiment` belum final | Ulya + Fawwaz | sebelum AI-10 |
+| C5 | Sinkron/asinkron sentimen | **Disepakati Ulya (AI) dan Fawwaz (FS), 10 Des 2026:** alur sinkron; backend menyimpan review terlebih dahulu, lalu memanggil `/analyze-sentiment` dan memperbarui `sentiment` serta `confidence` pada review yang sama. Jika analisis gagal, review tetap tersimpan dengan nilai sentimen dan confidence `null`, disertai `analisis_gagal`. Frontend menampilkan pesan gagal memuat. | Ulya + Fawwaz | selesai |
 | C6 | Bentuk `/health`, status HTTP, dan kebijakan akses | **Usulan AI, 10 Des 2026:** `GET /health` menggunakan Bearer `AI_SERVICE_TOKEN`; `GET /` tetap terbuka untuk deployment health probe. Format `{status, gemini, slm, model, version}` dengan HTTP `200` pada health check yang berhasil diselesaikan; HTTP `401` untuk token request tidak valid atau tidak tersedia dan `503` untuk konfigurasi token server yang tidak tersedia. Implementasi dan pengujian lokal telah selesai, menunggu konfirmasi FS. | Ulya + Fawwaz | Pending konfirmasi FS |
 | C7 | Review DS untuk `chat_logs` dan `reviews` | Disepakati DS dilibatkan; jadwal dan daftar field yang wajib belum ditetapkan | Ketua + DS | sebelum DS-04 |
 
