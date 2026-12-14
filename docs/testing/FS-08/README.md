@@ -142,3 +142,19 @@ Screenshot tidak menampilkan token atau kredensial. Kartu ringkasan menunjukkan 
 - Query rekonsiliasi tidak menulis atau mengubah data dan tidak menjalankan migrasi.
 - Tes backend menggunakan fixture/mock; tes tersebut bukan pengganti rekonsiliasi database testing.
 - Screenshot membuktikan tampilan, bukan interaksi lengkap semua kontrol. Hasil klik/filter/unduh CSV perlu dicatat terpisah bila diuji.
+
+## Dashboard ringkasan per role
+
+Dashboard halaman awal diuji visual pada viewport **375 × 812** dengan API mock (bukan data demo/produksi) untuk memastikan layout, hierarki, dan state data tampil benar.
+
+| Role | File | Hasil |
+| --- | --- | --- |
+| Owner | `dashboard-owner-375.png` | Omzet, transaksi, kerugian, stok menipis, produk terlaris |
+| Kasir | `dashboard-kasir-375.png` | Status toko, transaksi selesai, omzet, perlu tindakan, stok etalase |
+| Staf dapur | `dashboard-staf_dapur-375.png` | Ayam freezer/etalase, stok menipis, bahan perkedel |
+
+Catatan pengujian:
+- API yang dimock: `/store/current`, `/reports/daily`, `/stock`, `/transactions`, `/stock/production-balance`, `/stock/production-allocations`.
+- Tidak ada mutasi database pada smoke test ini.
+- Data pada screenshot adalah data contoh untuk verifikasi tampilan, bukan angka demo.
+- Validasi kode: `npx tsc -b`, `npx eslint src`, dan `npx vite build` lulus.
