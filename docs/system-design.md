@@ -35,7 +35,7 @@ Versi dan pilihan cadangan mengikuti Project Plan revisi (19 Nov) bagian D; hany
 | Backend | Express.js + Joi (keputusan D1) | — | FS |
 | Database & auth | Supabase (PostgreSQL + Supabase Auth) | Firebase | FS |
 | Hosting frontend | Vercel (Hobby), satu project Vite dari `frontend/` | Netlify | FS |
-| Hosting backend | Vercel Functions (Hobby), satu project Express dari `backend/` dengan catch-all `api/v1/[...path].ts` | Render/Fly/Cloud Run | FS |
+| Hosting backend | Vercel Functions (Hobby), satu project Express dari `backend/` dengan `api/index.ts` dan rewrite di `vercel.json` | Render/Fly/Cloud Run | FS |
 | AI service | FastAPI, Python 3.11, validasi Pydantic, Swagger di /docs | Flask | AI |
 | Generation (utama) | Gemini API (Google); kuota gratis terbatas | Ollama SLM | AI |
 | SLM cadangan | Ollama: Qwen3 4B (utama), Llama 3.2 3B, Gemma 2 2B; batas RAM laptop ~12 GB | Model kandidat lain yang lolos evaluasi | AI |

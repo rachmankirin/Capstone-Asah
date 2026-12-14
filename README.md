@@ -160,7 +160,7 @@ Aplikasi demo di-deploy di Vercel sebagai **dua project dari satu repo**:
 
 | Project | Root Directory | Isi |
 | --- | --- | --- |
-| `madani-backend` | `backend` | Express 5 dijalankan sebagai Vercel Functions; `backend/api/v1/[...path].ts` menangkap seluruh request `/api/v1/*` dengan `maxDuration` 60 detik |
+| `madani-backend` | `backend` | Express 5 dijalankan sebagai Vercel Functions; `backend/api/index.ts` menangani seluruh request `/api/v1/*` lewat rewrite `backend/vercel.json` yang membawa path asli di query `original`, dengan `maxDuration` 60 detik |
 | `madani-pos` | `frontend` | React + Vite (SPA); `frontend/vercel.json` mem-proxy `/api/*` ke domain backend agar cookie refresh HttpOnly tetap same-origin |
 
 **URL produksi:** frontend https://madani-pos-madanipos.vercel.app · backend https://madani-backend-madanipos.vercel.app/api/v1
