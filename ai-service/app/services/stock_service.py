@@ -307,7 +307,7 @@ def _split_stock_requests(
     cursor = 0
 
     for separator in re.finditer(
-        r"\b(?:dan|sama|atau)\b",
+        r",|\b(?:dan|sama|atau)\b",
         text,
     ):
         start, end = separator.span()
@@ -526,6 +526,113 @@ def _unavailable_package_line(row: PackageStock) -> str:
     )
 
 
+def _split_implicit_stock_request(
+    text: str,
+    snapshot: StockSnapshot,
+) -> list[str]:
+    """Split unambiguous product lists using the active catalog.
+
+    Preserve existing exact names, category requests, explicit
+    package scope, location scope, and unknown qualifiers.
+    """
+
+    if _contains(text, "paket"):
+        return [text]
+
+    if _requested_locations(text):
+        return [text]
+
+    if any(
+        _contains(text, alias)
+        for category, aliases in CATEGORY_ALIASES.items()
+        if category != "paket"
+        for alias in aliases
+    ):
+        return [text]
+
+    regular_names = {
+        normalize_product_context(row.product_name)
+        for row in snapshot.items
+    }
+
+    regular_names.update(
+        normalize_product_context(row.product_name)
+        for row in snapshot.unavailable_products
+    )
+
+    words = tuple(_requested_stock_words(text))
+
+    if len(words) < 2:
+        return [text]
+
+    phrase = " ".join(words)
+
+    # Keep complete catalog names and aliases intact.
+    if match_dynamic_product_context(
+        text,
+        list(regular_names),
+    ):
+        exact_names = match_dynamic_product_context(
+            phrase,
+            list(regular_names),
+        )
+
+        if any(
+            phrase in build_product_variants(name)
+            for name in exact_names
+        ):
+            return [text]
+
+    # Build full and contiguous partial phrases from the
+    # dynamic catalog, never from hard-coded product names.
+    phrases: set[tuple[str, ...]] = set()
+
+    for name in regular_names:
+        for variant in build_product_variants(name):
+            tokens = tuple(re.findall(r"\w+", variant))
+
+            for start in range(len(tokens)):
+                for end in range(start + 1, len(tokens) + 1):
+                    candidate = tokens[start:end]
+
+                    if candidate:
+                        phrases.add(candidate)
+
+    # Preserve any valid single-product partial phrase.
+    if words in phrases:
+        return [text]
+
+    # Longest-first matching. Accept a split only when
+    # every requested word is covered by the catalog.
+    ordered_phrases = sorted(
+        phrases,
+        key=lambda value: (-len(value), value),
+    )
+
+    parts: list[str] = []
+    cursor = 0
+
+    while cursor < len(words):
+        selected = next(
+            (
+                candidate
+                for candidate in ordered_phrases
+                if words[
+                    cursor:cursor + len(candidate)
+                ] == candidate
+            ),
+            None,
+        )
+
+        if selected is None:
+            return [text]
+
+        parts.append(" ".join(selected))
+        cursor += len(selected)
+
+    return parts if len(parts) > 1 else [text]
+
+
 def build_stock_answer(
     text: str,
     snapshot: StockSnapshot,
@@ -536,10 +643,19 @@ def build_stock_answer(
 
     locations = _requested_locations(normalized)
 
-    requests = _split_stock_requests(
+    explicit_requests = _split_stock_requests(
         normalized,
         snapshot.product_names,
     )
+
+    requests = [
+        part
+        for request in explicit_requests
+        for part in _split_implicit_stock_request(
+            request,
+            snapshot,
+        )
+    ]
 
     matched: set[str] = set()
     categories: set[str] = set()

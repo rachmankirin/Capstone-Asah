@@ -7129,3 +7129,58 @@ No official AI-09 blind evaluation was performed.
 
 No classifier retraining, guardrail tuning, dataset modification,
 or API schema changes were performed.
+
+## 28. Follow-up Review - F47-08 Multi-product Matching
+
+- Date: 14 December 2026.
+- PR: #47.
+- Baseline commit: `8b4c269`.
+- Implementation and testing: Ulya.
+- Environment: Windows, Python 3.11.9, pytest 9.2.0.
+
+### Implementation
+
+- Support commas alongside existing conjunction separators.
+- Protect catalog names containing commas or conjunctions.
+- Resolve implicit product lists using dynamic catalog phrases,
+  existing aliases, and longest-first matching.
+- Preserve F47-04 isolation and existing package priority in
+  the tested scenarios.
+
+Production changes: `app/services/stock_service.py`.
+Regression tests: `tests/test_stock_service.py`.
+
+### Verification
+
+| Test | Result |
+|---|---|
+| Initial RED | 6 failed, 4 passed (expected) |
+| Initial GREEN | 10/10 PASS |
+| Initial combined regression | 233/233 PASS |
+| Additional edge cases | 8/8 PASS |
+| Complete F47-08 regression | 18/18 PASS |
+| Full permitted regression | 732/732 PASS |
+| Duration | 15.63 seconds |
+| Regression exit code | 0 |
+| E13 SHA-256 | MATCH |
+| Training dataset SHA-256 | MATCH |
+| Git whitespace check | PASS |
+
+Testing used synthetic stock snapshots and the same 16-module
+permitted regression suite as the previous review follow-up,
+with plugin autoload and conftest discovery disabled.
+One OpenTelemetry deprecation warning was reported.
+
+### Limitations
+
+- Longest-first parsing does not exhaustively resolve every
+  possible catalog segmentation.
+- Unsupported implicit scopes and unknown qualifiers can fall
+  back to existing matching behavior, which may omit parts
+  of an ambiguous request.
+- Actual guardrail acceptance, live-backend acceptance,
+  independent re-review, and standard CI remain pending.
+
+No classifier retraining, guardrail tuning, dataset modification,
+or API schema changes were performed.
+Official AI-09 blind evaluation remains on HOLD.

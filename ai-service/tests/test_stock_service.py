@@ -1765,3 +1765,344 @@ def test_f47_09_edge_exact_package_preserved(
     assert "Paket Hemat Paha Bawah" not in answer
     assert "freezer tersisa" not in answer
     assert "etalase tersisa" not in answer
+
+
+# ============================================================
+# AI-06 - F47-08 Multi-product Matching
+# ============================================================
+
+
+@pytest.fixture
+def f47_08_snapshot(f47_stock_matching_snapshot):
+    payload = {
+        "success": True,
+        "data": {
+            "as_of": f47_stock_matching_snapshot.as_of,
+            "business_date": f47_stock_matching_snapshot.business_date,
+            "items": [
+                row.model_dump()
+                for row in f47_stock_matching_snapshot.items
+            ],
+            "paket_availability": [
+                row.model_dump()
+                for row in f47_stock_matching_snapshot.paket_availability
+            ],
+        },
+    }
+
+    payload["data"]["items"].extend([
+        stock_item(
+            "f47-sayap",
+            "Sayap",
+            "potongan_ayam",
+            "freezer",
+            14,
+            "potong",
+        ),
+        stock_item(
+            "f47-sayap",
+            "Sayap",
+            "potongan_ayam",
+            "etalase",
+            5,
+            "potong",
+        ),
+    ])
+
+    return parse_stock_summary(payload)
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "stok paha, dada, sayap",
+        "stok paha, dada dan sayap",
+    ],
+)
+def test_f47_08_comma_separated_products(
+    f47_08_snapshot,
+    question,
+):
+    answer = build_stock_answer(
+        question,
+        f47_08_snapshot,
+    )
+
+    for name in (
+        "Paha Atas",
+        "Paha Bawah",
+        "Dada Atas",
+        "Dada Bawah",
+        "Sayap",
+    ):
+        assert name + " di freezer tersisa" in answer
+
+    assert "Nugget" not in answer
+    assert "Paket" not in answer
+    assert "tidak ditemukan" not in answer
+    assert "belum terdaftar" not in answer
+
+
+def test_f47_08_comma_known_and_unknown(
+    f47_08_snapshot,
+):
+    answer = build_stock_answer(
+        "paha atas, minyak goreng sisa berapa",
+        f47_08_snapshot,
+    )
+
+    assert "Paha Atas di freezer tersisa 12 potong" in answer
+    assert "minyak goreng" in answer.casefold()
+    assert "tidak ditemukan" in answer.casefold()
+    assert "Paha Bawah" not in answer
+    assert "Paket" not in answer
+
+
+def test_f47_08_implicit_product_list(
+    f47_08_snapshot,
+):
+    answer = build_stock_answer(
+        "stok dada sayap",
+        f47_08_snapshot,
+    )
+
+    assert "Dada Atas di freezer tersisa 10 potong" in answer
+    assert "Dada Bawah di freezer tersisa 6 potong" in answer
+    assert "Sayap di freezer tersisa 14 potong" in answer
+    assert "Paha Atas" not in answer
+    assert "Paket" not in answer
+    assert "tidak ditemukan" not in answer
+
+
+def test_f47_08_implicit_exact_and_partial(
+    f47_08_snapshot,
+):
+    answer = build_stock_answer(
+        "stok paha atas dada sayap",
+        f47_08_snapshot,
+    )
+
+    assert "Paha Atas di freezer tersisa 12 potong" in answer
+    assert "Dada Atas di freezer tersisa 10 potong" in answer
+    assert "Dada Bawah di freezer tersisa 6 potong" in answer
+    assert "Sayap di freezer tersisa 14 potong" in answer
+    assert "Paha Bawah" not in answer
+    assert "Paket" not in answer
+
+
+def test_f47_08_comma_shared_location(
+    f47_08_snapshot,
+):
+    answer = build_stock_answer(
+        "stok paha, dada, sayap di freezer",
+        f47_08_snapshot,
+    )
+
+    for name in (
+        "Paha Atas",
+        "Paha Bawah",
+        "Dada Atas",
+        "Dada Bawah",
+        "Sayap",
+    ):
+        assert name + " di freezer tersisa" in answer
+
+    assert "etalase" not in answer
+    assert "Paket" not in answer
+
+
+def test_f47_08_exact_name_control(
+    f47_08_snapshot,
+):
+    answer = build_stock_answer(
+        "stok paha atas",
+        f47_08_snapshot,
+    )
+
+    assert "Paha Atas di freezer tersisa 12 potong" in answer
+    assert "Paha Bawah" not in answer
+    assert "Paket" not in answer
+
+
+def test_f47_08_unknown_qualifier_control(
+    f47_08_snapshot,
+):
+    answer = build_stock_answer(
+        "stok paha jumbo",
+        f47_08_snapshot,
+    )
+
+    assert "belum terdaftar" in answer
+    assert "tersisa" not in answer
+
+
+def test_f47_08_package_priority_control(
+    f47_08_snapshot,
+):
+    answer = build_stock_answer(
+        "stok paket dada atas",
+        f47_08_snapshot,
+    )
+
+    assert "Paket Besar Dada Atas tersedia 7 paket" in answer
+    assert "freezer tersisa" not in answer
+    assert "etalase tersisa" not in answer
+
+
+def test_f47_08_conjunction_control(
+    f47_08_snapshot,
+):
+    answer = build_stock_answer(
+        "stok paha atas dan sayap",
+        f47_08_snapshot,
+    )
+
+    assert "Paha Atas di freezer tersisa 12 potong" in answer
+    assert "Sayap di freezer tersisa 14 potong" in answer
+    assert "Paha Bawah" not in answer
+    assert "Paket" not in answer
+
+
+# ============================================================
+# AI-06 - F47-08 Additional Edge Cases
+# ============================================================
+
+
+@pytest.fixture
+def f47_08_comma_name_snapshot(payload):
+    payload["data"]["items"].append(
+        stock_item(
+            "comma-product",
+            "Roti, Keju",
+            "lainnya",
+            "gudang",
+            5,
+            "porsi",
+        )
+    )
+
+    return parse_stock_summary(payload)
+
+
+def test_f47_08_edge_catalog_name_with_comma(
+    f47_08_comma_name_snapshot,
+):
+    answer = build_stock_answer(
+        "stok roti, keju",
+        f47_08_comma_name_snapshot,
+    )
+
+    assert answer == (
+        "Roti, Keju di gudang tersisa 5 porsi."
+    )
+
+
+def test_f47_08_edge_comma_name_and_product(
+    f47_08_comma_name_snapshot,
+):
+    answer = build_stock_answer(
+        "stok roti, keju, nugget",
+        f47_08_comma_name_snapshot,
+    )
+
+    assert "Roti, Keju di gudang tersisa 5 porsi" in answer
+    assert "Nugget di gudang tersisa 7 porsi" in answer
+    assert "tidak ditemukan" not in answer
+    assert "Paha Atas" not in answer
+    assert "Paket" not in answer
+
+
+def test_f47_08_edge_implicit_alias(
+    f47_08_snapshot,
+):
+    answer = build_stock_answer(
+        "stok pahas dada sayap",
+        f47_08_snapshot,
+    )
+
+    assert "Paha Atas di freezer tersisa 12 potong" in answer
+    assert "Dada Atas di freezer tersisa 10 potong" in answer
+    assert "Dada Bawah di freezer tersisa 6 potong" in answer
+    assert "Sayap di freezer tersisa 14 potong" in answer
+    assert "Paha Bawah" not in answer
+    assert "Paket" not in answer
+
+
+def test_f47_08_edge_implicit_multiple_partial(
+    f47_08_snapshot,
+):
+    answer = build_stock_answer(
+        "stok paha dada",
+        f47_08_snapshot,
+    )
+
+    for name in (
+        "Paha Atas",
+        "Paha Bawah",
+        "Dada Atas",
+        "Dada Bawah",
+    ):
+        assert name + " di freezer tersisa" in answer
+
+    assert "Sayap" not in answer
+    assert "Nugget" not in answer
+    assert "Paket" not in answer
+
+
+def test_f47_08_edge_conflicting_locations(
+    f47_08_snapshot,
+):
+    answer = build_stock_answer(
+        "stok paha di freezer, dada di etalase",
+        f47_08_snapshot,
+    )
+
+    assert "Lokasi stok yang diminta belum jelas" in answer
+    assert "tersisa" not in answer
+
+
+def test_f47_08_edge_unknown_qualifier(
+    f47_08_snapshot,
+):
+    answer = build_stock_answer(
+        "stok sayap, paha jumbo",
+        f47_08_snapshot,
+    )
+
+    assert "Sayap di freezer tersisa 14 potong" in answer
+    assert "paha jumbo" in answer.casefold()
+    assert "tidak ditemukan" in answer.casefold()
+    assert "Paha Atas" not in answer
+    assert "Paha Bawah" not in answer
+
+
+def test_f47_08_edge_isolated_implicit_product(
+    f47_04_payload,
+):
+    snapshot = parse_stock_summary(f47_04_payload)
+
+    answer = build_stock_answer(
+        "stok paha nugget",
+        snapshot,
+    )
+
+    assert "Data stok Paha Atas belum tersedia" in answer
+    assert "Nugget di gudang tersisa 7 porsi" in answer
+    assert "Paha Atas di freezer tersisa" not in answer
+    assert "Paha Atas di gudang tersisa" not in answer
+    assert "Paket" not in answer
+
+
+def test_f47_08_edge_comma_package_and_regular(
+    f47_08_snapshot,
+):
+    answer = build_stock_answer(
+        "stok nugget, paket dada atas",
+        f47_08_snapshot,
+    )
+
+    assert "Nugget di gudang tersisa 7 porsi" in answer
+    assert "Paket Besar Dada Atas tersedia 7 paket" in answer
+    assert "Dada Atas di freezer tersisa" not in answer
+    assert "Dada Atas di etalase tersisa" not in answer
+    assert "Paket Hemat Dada Bawah" not in answer

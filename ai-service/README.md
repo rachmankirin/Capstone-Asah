@@ -5047,6 +5047,22 @@ Multi-product parsing improvements are handled separately in F47-08.
 
 Detailed evidence: [AI-06 QA Report](../docs/testing/AI-06/README.md#27-follow-up-review---remaining-f47-01-and-f47-09).
 
+### AI-06 Review Follow-up - F47-08 Multi-product Matching
+
+Stock requests now support comma-separated product lists and
+catalog-based implicit product lists without explicit separators.
+Existing exact names, aliases, package scope, and F47-04 isolation
+remain protected in the tested scenarios.
+
+Verification: 18/18 new regression tests and 732/732 full permitted
+regression tests passed. E13 and training dataset hashes match.
+
+Implicit parsing uses longest-first matching. Ambiguous segmentation,
+unrecognized qualifiers, and complex location or category scopes
+remain limitations.
+
+Detailed evidence: [AI-06 QA Report](../docs/testing/AI-06/README.md#28-follow-up-review---f47-08-multi-product-matching).
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.
