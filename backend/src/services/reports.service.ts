@@ -1,4 +1,5 @@
 import { AppError } from '../lib/errors.js';
+import { fetchAllPages } from '../lib/pagination.js';
 import { supabaseAdmin } from '../lib/supabase.js';
 
 export interface HourlyRow {
@@ -73,26 +74,31 @@ export async function dailyReport(date: string, includeDummy: boolean) {
   };
 }
 
+async function hourlyRows(
+  view: 'v_hourly_sales' | 'v_hourly_frying',
+  from: string,
+  to: string,
+  includeDummy: boolean,
+): Promise<Record<string, unknown>[]> {
+  return fetchAllPages<Record<string, unknown>>((start, end) => {
+    let query = supabaseAdmin()
+      .from(view)
+      .select('*')
+      .gte('tanggal', from)
+      .lte('tanggal', to)
+      .order('tanggal')
+      .order('jam')
+      .order('product_id');
+    query = applyDummyFilter(query, includeDummy);
+    return query.range(start, end);
+  });
+}
+
 export async function hourlyReport(from: string, to: string, includeDummy: boolean) {
-  let salesQuery = supabaseAdmin()
-    .from('v_hourly_sales')
-    .select('*')
-    .gte('tanggal', from)
-    .lte('tanggal', to);
-  salesQuery = applyDummyFilter(salesQuery, includeDummy);
-  const { data: sales, error: salesErr } = await salesQuery;
-  if (salesErr) throw salesErr;
+  const sales = await hourlyRows('v_hourly_sales', from, to, includeDummy);
+  const frying = await hourlyRows('v_hourly_frying', from, to, includeDummy);
 
-  let fryingQuery = supabaseAdmin()
-    .from('v_hourly_frying')
-    .select('*')
-    .gte('tanggal', from)
-    .lte('tanggal', to);
-  fryingQuery = applyDummyFilter(fryingQuery, includeDummy);
-  const { data: frying, error: fryingErr } = await fryingQuery;
-  if (fryingErr) throw fryingErr;
-
-  return { dari: from, sampai: to, penjualan_per_jam: sales ?? [], penggorengan_per_jam: frying ?? [] };
+  return { dari: from, sampai: to, penjualan_per_jam: sales, penggorengan_per_jam: frying };
 }
 
 export async function lossesReport(from: string, to: string, includeDummy: boolean) {
