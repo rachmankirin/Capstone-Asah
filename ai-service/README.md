@@ -1162,17 +1162,18 @@ data analysis (EDA), preprocessing, feature extraction,
 eksperimen model, hyperparameter tuning, final evaluation,
 model export, dan artifact verification.
 
-Status pengembangan per 10 Desember 2026:
+Status pengembangan per 14 Desember 2026:
 
 - Model development T09: selesai.
 - Final model evaluation: selesai.
 - Model export dan artifact verification: selesai.
-- Model Pull Request: #41, pending final review dan merge.
+- Model Pull Request: #41, sudah merge pada 13 Desember 2026.
 - Independent model verification: selesai.
 - Model T09: diterima sebagai baseline oleh ketua/DS.
 - Integrasi endpoint `/analyze-sentiment`: dikembangkan
   melalui PR #44.
-- Konfirmasi tertulis keputusan C5: pending Full Stack.
+- Konfirmasi tertulis keputusan C5: selesai (Fawwaz, review PR #41,
+  13 Desember 2026).
 - Integrasi dashboard owner: belum diverifikasi end-to-end.
 - Penggunaan label sentimen untuk pengambilan keputusan
   operasional: belum diperbolehkan.
@@ -1802,9 +1803,9 @@ analisis terhadap review sebelumnya.
 Mekanisme retry khusus berada di luar lingkup
 implementasi saat ini.
 
-Keputusan C5 telah disepakati, tetapi implementasi
-endpoint sentiment analysis, integrasi dengan backend,
-dan pengujian end-to-end masih perlu diselesaikan.
+Keputusan C5 telah disepakati dan endpoint sentiment analysis
+diimplementasikan melalui PR #44. Pengujian end-to-end dari
+penyimpanan review sampai dashboard owner masih perlu diselesaikan.
 
 Referensi kontrak:
 
@@ -2822,14 +2823,16 @@ pelanggan pada dashboard owner.
 Manual samples bersifat terbatas dan bukan
 pengganti final test resmi model T09.
 
-Temuan memerlukan koordinasi bersama pengembang
-model melalui PR #41 sebelum finalisasi.
+Temuan telah didokumentasikan pada PR #41. Sesuai keputusan
+ketua/DS, T09 dipertahankan sebagai baseline dan perbaikannya
+dilanjutkan melalui T10.
 
 Tidak dilakukan retraining, perubahan artefak,
 atau pengulangan final test.
 
-Integrasi resmi melalui default model path
-masih menunggu merge PR #41.
+Pengujian di atas memakai temporary model path. Setelah PR #41
+merge, integrasi melalui default model path diverifikasi pada
+14 Desember 2026 (QA Report AI-10 bagian 22).
 
 ### Continuous Integration
 
@@ -3034,7 +3037,7 @@ Model loader menggunakan lazy loading dan `lru_cache(maxsize=1)`.
 
 Model dimuat saat endpoint sentimen pertama kali memerlukan inference. Default model path adalah `ai-service/models/sentiment_model.joblib`.
 
-Pengujian artefak T09 asli sebelumnya menggunakan temporary model path menuju worktree review PR #41. Verifikasi default model path masih menunggu merge artefak resmi.
+Pengujian artefak T09 asli sebelumnya menggunakan temporary model path menuju worktree review PR #41. Setelah PR #41 merge, default model path diverifikasi pada 14 Desember 2026 (commit `1f9af6c`).
 
 Artefak diverifikasi menggunakan SHA-256 sebelum
 dideserialisasi melalui `BytesIO`.
@@ -3168,8 +3171,9 @@ Pengujian dilakukan pada worktree review terpisah.
 
 Prediction agreement tidak sama dengan akurasi model.
 
-Pengujian resmi pada branch hasil sinkronisasi
-masih menunggu merge artefak T09 dari PR #41.
+Setelah artefak T09 masuk melalui PR #41, pengujian diulang
+pada branch ini dengan default model path pada 14 Desember 2026.
+Hasilnya ada di QA Report AI-10 bagian 22.
 
 ### OpenAPI Specification
 
@@ -3212,7 +3216,7 @@ Remove-Item Env:AI_SERVICE_TOKEN -ErrorAction SilentlyContinue
 
 | Component | Status |
 | --- | --- |
-| Sentiment model T09 | Completed on PR #41 |
+| Sentiment model T09 | Merged (PR #41) |
 | Sentiment endpoint | Implemented |
 | Model loader and SHA-256 verification | PASS |
 | AI-05 synchronization | Completed |
@@ -3229,17 +3233,17 @@ Remove-Item Env:AI_SERVICE_TOKEN -ErrorAction SilentlyContinue
 | T10 model improvement | Separate AI and DS task |
 | Sequential cache verification | PASS |
 | Model failure isolation | PASS |
-| GitHub Actions CI | PASS on b5d94f1 |
+| GitHub Actions CI | PASS on 1f9af6c |
 | Endpoint Pull Request | Draft PR #44 |
-| Official T09 model integration | PENDING |
-| Default model path verification | PENDING |
-| Final Swagger testing | PENDING |
-| Latency testing | PENDING |
-| Decision C5 | Synchronous; written FS confirmation pending |
+| Official T09 model integration | PASS on 1f9af6c |
+| Default model path verification | PASS on 1f9af6c |
+| Final endpoint testing (HTTP) | PASS; manual Swagger UI run not repeated |
+| Latency testing | Local only; deployment pending |
+| Decision C5 | Synchronous; confirmed by FS (13 Dec 2026) |
 | Retry and duplicate prevention | Separate FS follow-up |
-| Backend integration | PENDING |
+| Backend integration | `aiClient.ts` call verified locally; review storage E2E pending |
 | Owner dashboard integration | PENDING |
-| Final independent review | PENDING |
+| Final independent review | Technical review PASS (Ulya, 1f9af6c); formal approval pending |
 | Pull Request merge | PENDING |
 
 
@@ -3261,8 +3265,8 @@ Alur integrasi menggunakan analisis sentimen sinkron:
 AI Service tidak menyimpan review atau mengelola ID review.
 
 Keputusan C5 mengikuti koordinasi Ulya dan Fawwaz
-pada 10 Desember 2026. Konfirmasi tertulis Full Stack
-masih perlu dipastikan pada review terkait.
+pada 10 Desember 2026. Fawwaz mengonfirmasi C5 secara tertulis pada
+review PR #41 tanggal 13 Desember 2026.
 
 Retry menggunakan ID review yang sudah tersimpan
 merupakan usulan tindak lanjut Full Stack.
@@ -3323,15 +3327,14 @@ Tidak dilakukan retraining atau perubahan artefak T09.
 - Manual samples bukan pengganti final test resmi
   dan tidak representatif terhadap populasi ulasan.
 - Prediction agreement bukan pengukuran akurasi model.
-- Pengujian T09 menggunakan temporary model path
-  menuju worktree review PR #41.
-- Integrasi melalui default model path belum diuji.
+- Combined runtime testing 10 Desember 2026 menggunakan temporary
+  model path. Default model path diuji terpisah pada 14 Desember 2026.
 - Sequential caching belum membuktikan perilaku
   model loading pada concurrent cold-start requests.
-- Latency inference, deployment, dan pengujian
+- Latency baru diukur secara lokal. Deployment dan pengujian
   concurrent requests belum diverifikasi.
 - Backend dan dashboard owner belum diuji end-to-end.
-- C5 menggunakan mekanisme sinkron sesuai hasil koordinasi Ulya dan Fawwaz pada 10 Desember 2026. Konfirmasi tertulis Full Stack masih perlu dipastikan.
+- C5 menggunakan mekanisme sinkron sesuai hasil koordinasi Ulya dan Fawwaz pada 10 Desember 2026. Fawwaz mengonfirmasi C5 secara tertulis pada review PR #41 tanggal 13 Desember 2026.
 - Mekanisme retry dan pencegahan duplikasi review belum menjadi keputusan final.
 
 Detail temuan dan hasil pengujian tersedia pada

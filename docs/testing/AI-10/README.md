@@ -11,15 +11,15 @@
 | Component | Sentiment API Integration |
 | Tester | Meiza Zafira Angraini |
 | Model Developer | Ulya Sara |
-| Testing Date | 9–10 Desember 2026 |
+| Testing Date | 9–10 Desember 2026; default model path 14 Desember 2026 |
 | Branch | `ai/AI-10-endpoint-sentiment` |
 | Model | T09 |
 | Implementation Checkpoint | `a193c58` |
-| Testing Status | Post-merge regression and combined runtime passed |
+| Testing Status | Regression, combined runtime, and default model path passed |
 | Endpoint Pull Request | #44 — Draft |
-| CI Status | PASS on b5d94f1 |
-| Additional Model Findings | Pending review on PR #41 |
-| Official Model Integration | Pending PR #41 merge |
+| CI Status | PASS on 1f9af6c |
+| Additional Model Findings | Documented; T09 retained as baseline (PR #41) |
+| Official Model Integration | PASS on 1f9af6c |
 | Overall Status | In Progress |
 
 ## 2. Tujuan Pengujian
@@ -394,8 +394,8 @@ output model dengan SentimentService dan API.
 
 Agreement 10/10 bukan berarti akurasi klasifikasi 100%.
 
-Pengujian pada worktree tersebut belum menggantikan
-pengujian artefak resmi pada branch hasil sinkronisasi.
+Pengujian artefak resmi pada branch ini dilakukan terpisah
+pada 14 Desember 2026 (bagian 22).
 
 ## 15. AI-05 Integration
 
@@ -567,8 +567,9 @@ Result: 7/7 checks passed.
 HTTP 503 merupakan hasil yang diharapkan pada
 pengujian awal karena artefak T09 belum tersedia.
 
-Final Swagger testing menggunakan artefak resmi
-pada branch hasil sinkronisasi masih pending.
+Setelah artefak resmi tersedia, endpoint diuji ulang lewat HTTP
+pada 14 Desember 2026 (bagian 22). Pemeriksaan manual lewat
+Swagger UI tidak diulang.
 
 ## 18. Error Handling Verification
 
@@ -864,8 +865,8 @@ FastAPI application pada skenario yang diuji.
 Keberhasilan integrasi teknis tidak menghilangkan
 keterbatasan kualitas klasifikasi model T09.
 
-Integrasi resmi melalui default model path masih
-menunggu merge artefak T09 dari PR #41.
+Pengujian ini memakai temporary model path. Integrasi melalui
+default model path diverifikasi setelah PR #41 merge (bagian 22).
 
 
 ## 21. Backend Integration and Decision C5
@@ -892,12 +893,12 @@ Frontend menampilkan pesan "Gagal memuat".
 | Synchronous or asynchronous processing | Synchronous |
 | Sentiment update mechanism | Update the same review |
 | Retry mechanism | Separate FS follow-up; pending decision |
-| Backend error mapping | Documented; runtime integration verification pending |
+| Backend error mapping | Documented; empty text mapped to `VALIDATION_ERROR` verified locally |
 | Owner dashboard integration | PENDING |
 
 Keputusan C5 mengikuti koordinasi Ulya dan Fawwaz pada 10 Desember 2026.
 
-Konfirmasi tertulis Full Stack masih perlu dipastikan.
+Fawwaz mengonfirmasi C5 secara tertulis pada review PR #41 tanggal 13 Desember 2026.
 
 Pengiriman ulang melalui POST /reviews dapat membuat record review baru. Retry menggunakan ID review yang sama dan pencegahan duplikasi merupakan tindak lanjut Full Stack, bukan perubahan kontrak endpoint AI-10.
 
@@ -906,21 +907,38 @@ atau pembaruan database secara langsung.
 
 ## 22. Official Model Integration
 
-Pada pemeriksaan upstream terakhir, PR #41
-belum merged dan artefak T09 belum tersedia
-di upstream/main.
+PR #41 sudah merge ke `main` pada 13 Desember 2026, sehingga
+artefak T09 resmi tersedia di `ai-service/models/`.
+
+Verifikasi dilakukan oleh Abdur Rachman pada 14 Desember 2026
+terhadap commit `1f9af6c` (macOS, Python 3.11, uvicorn lokal,
+default model path). Ulya melakukan independent review terpisah
+pada commit yang sama (Windows, Python 3.11.9): technical review PASS.
 
 | Verification | Status |
 | --- | --- |
-| Official T09 model artifact in upstream | PENDING |
-| Official artifact fingerprint on integration branch | PENDING |
-| Official loader using default path | PENDING |
-| Real positive sentiment inference | PENDING |
-| Real negative sentiment inference | PENDING |
-| Real model HTTP 200 response | PENDING |
-| Combined E13 and T09 runtime testing | PASS with temporary path; default path pending |
-| Cold and warm inference latency | PENDING |
-| Final Swagger testing | PENDING |
+| Official T09 model artifact in upstream | PASS |
+| Official artifact fingerprint on integration branch | PASS (`41bf560c…15be3d`) |
+| Official loader using default path | PASS |
+| Real positive sentiment inference | PASS |
+| Real negative sentiment inference | PASS |
+| Real model HTTP 200 response | PASS |
+| E13 and T09 on one server, default path | PASS |
+| Invalid input (empty, 2001 characters, non-text, malformed JSON) | HTTP 422 |
+| Missing or invalid token | HTTP 401 |
+| Backend `aiClient.ts` call to the endpoint | PASS |
+| Full regression | 215 passed |
+| OpenAPI matches application | PASS |
+| First request latency (includes model loading) | 18 ms |
+| Warm latency, 50 local requests | Median 0.9 ms, p95 1.1 ms |
+| Manual Swagger UI run with official model | Not repeated; endpoint tested over HTTP |
+
+Latency di atas hanya pengukuran lokal, bukan performa deployment.
+
+Dari delapan contoh manual baru pada pengujian ini, enam
+diklasifikasikan benar. Dua contoh negatif diprediksi positif:
+"Rasanya tidak enak" dan "Pesanan saya salah dan tidak diganti".
+Ini sesuai keterbatasan T09 pada negasi dan bukan evaluasi resmi model.
 
 Independent model compatibility sebelumnya
 telah berhasil pada worktree terpisah.
@@ -932,10 +950,10 @@ atau pengulangan final test model T09.
 
 | Acceptance Criteria | Status |
 | --- | --- |
-| Model sentiment classification dua kelas | Completed on PR #41 |
+| Model sentiment classification dua kelas | Merged (PR #41) |
 | Endpoint POST /analyze-sentiment | Implemented |
 | F1-score data uji terdokumentasi | Completed in branch documentation |
-| Official model endpoint integration | PENDING |
+| Official model endpoint integration | PASS on 1f9af6c |
 | Sentiment result displayed on owner dashboard | PENDING |
 
 AI-10 belum dianggap selesai secara keseluruhan
@@ -973,17 +991,16 @@ owner berhasil diverifikasi.
 - Temuan klasifikasi negatif telah didokumentasikan dalam review PR #41. T09 dipertahankan sebagai baseline sesuai keputusan ketua/DS.
 - Label sentimen pada dashboard owner belum boleh digunakan sebagai dasar keputusan operasional.
 - Perbaikan model melalui T10 menjadi tugas terpisah bersama AI dan Data Science.
-- Pengujian kompatibilitas T09 menggunakan worktree
-  terpisah dan penyesuaian model path sementara.
-- Official model integration melalui default path
-  masih menunggu PR #41.
+- Pengujian kompatibilitas 10 Desember 2026 menggunakan worktree
+  terpisah dan model path sementara. Default model path
+  diverifikasi pada 14 Desember 2026.
 - Concurrent request testing belum dilakukan.
 - Sequential cache testing belum membuktikan
   single loading pada concurrent cold-start requests.
-- Latency inference model asli belum diukur.
+- Latency inference model asli baru diukur secara lokal.
 - Pengujian deployment belum dilakukan.
 - Backend dan dashboard owner belum diuji end-to-end.
-- Mekanisme sinkron C5 telah dikoordinasikan. Konfirmasi tertulis Full Stack masih perlu dipastikan.
+- Mekanisme sinkron C5 telah disepakati. Fawwaz mengonfirmasi C5 secara tertulis pada review PR #41 tanggal 13 Desember 2026.
 
 
 
@@ -991,7 +1008,7 @@ owner berhasil diverifikasi.
 
 | Component | Status |
 | --- | --- |
-| Sentiment model development | Completed on PR #41 |
+| Sentiment model development | Merged (PR #41) |
 | Independent model review | PASS |
 | Sentiment schema | Completed |
 | Sentiment service | Completed |
@@ -1002,7 +1019,7 @@ owner berhasil diverifikasi.
 | Full regression testing | 215 passed |
 | Committed OpenAPI verification | PASS |
 | OpenAPI matches application | PASS |
-| GitHub Actions CI | PASS on b5d94f1 |
+| GitHub Actions CI | PASS on 1f9af6c |
 | Combined API runtime verification | PASS using temporary T09 path |
 | E13 manual correctness | 4/4 |
 | T09 successful HTTP inference | 8/8 |
@@ -1015,15 +1032,15 @@ owner berhasil diverifikasi.
 | Missing model failure isolation | PASS |
 | Model artifact integrity | PASS |
 | Application lifecycle cleanup | PASS |
-| Official T09 artifact integration | PENDING |
-| Final Swagger testing | PENDING |
-| Latency testing | PENDING |
-| C5 decision | Synchronous; written FS confirmation pending |
+| Official T09 artifact integration | PASS on 1f9af6c |
+| Final endpoint testing (HTTP) | PASS; manual Swagger UI run not repeated |
+| Latency testing | Local only; deployment pending |
+| C5 decision | Synchronous; confirmed by FS (13 Dec 2026) |
 | Retry and duplicate prevention | Separate FS follow-up |
-| Backend integration | PENDING |
+| Backend integration | `aiClient.ts` call verified locally; review storage E2E pending |
 | Owner dashboard integration | PENDING |
 | Endpoint Pull Request | Draft PR #44 |
-| Final independent review | PENDING |
+| Final independent review | Technical review PASS (Ulya, 1f9af6c); formal approval pending |
 | Pull Request merge | PENDING |
 
 
@@ -1040,7 +1057,7 @@ Post-merge regression testing menghasilkan
 215 passed, 0 failed, dan 1 DeprecationWarning.
 
 GitHub Actions pada PR #44 berhasil melewati
-job ai-service dan CI lulus pada commit `b5d94f1`.
+job ai-service dan CI lulus pada commit `b5d94f1` dan `1f9af6c`.
 
 Committed OpenAPI berhasil diverifikasi dan sesuai
 dengan spesifikasi aplikasi.
@@ -1071,9 +1088,9 @@ Manual correctness pada contoh tersebut adalah
 
 Negative recall pada contoh manual adalah 0/5.
 
-Temuan tersebut perlu ditindaklanjuti bersama
-pengembang model melalui PR #41 dan tidak
-disamakan dengan kegagalan integrasi endpoint.
+Temuan tersebut ditindaklanjuti melalui T10 sebagai
+tugas terpisah dan tidak disamakan dengan kegagalan
+integrasi endpoint.
 
 Pengujian manual tidak menggantikan final test
 resmi model T09.
@@ -1081,11 +1098,10 @@ resmi model T09.
 Model E13 dan T09 tidak dilatih ulang atau diubah
 selama proses integrasi.
 
-Penyelesaian AI-10 masih memerlukan integrasi
-artefak resmi T09 melalui default model path,
-koordinasi temuan klasifikasi, final Swagger testing,
-latency testing, keputusan C5, pengujian backend
-dan dashboard owner, serta review tim.
+Integrasi artefak resmi T09 melalui default model path
+sudah diverifikasi pada 14 Desember 2026. Penyelesaian AI-10
+masih memerlukan pengujian backend sampai dashboard owner
+dan persetujuan review tim.
 
 Status AI-10: In Progress — Draft PR #44.
 
@@ -1167,7 +1183,7 @@ disertai analisis_gagal.
 
 Frontend menampilkan pesan gagal memuat.
 
-Konfirmasi tertulis Full Stack masih perlu dipastikan.
+Fawwaz mengonfirmasi C5 secara tertulis pada review PR #41 tanggal 13 Desember 2026.
 
 Retry menggunakan review ID yang sama dan
 pencegahan duplikasi merupakan tindak lanjut FS.
@@ -1215,20 +1231,20 @@ final test model T09.
 | HTTP error attribution | Updated |
 | Real model loader documentation | Updated |
 | C5 endpoint documentation | Updated |
-| Written FS confirmation | Pending |
+| Written FS confirmation | Completed (Fawwaz, PR #41, 13 Dec 2026) |
 | T09 usage restriction | Documented |
 | T10 follow-up | Documented |
-| Official T09 integration | Pending PR #41 merge |
-| Default model path verification | Pending |
-| Final OpenAPI verification | Pending |
-| Final Swagger testing | Pending |
-| Latency testing | Pending |
+| Official T09 integration | PASS on 1f9af6c |
+| Default model path verification | PASS on 1f9af6c |
+| Final OpenAPI verification | PASS on 1f9af6c |
+| Final endpoint testing (HTTP) | PASS; manual Swagger UI run not repeated |
+| Latency testing | Local only; deployment pending |
 | Backend and dashboard E2E | Pending |
-| Final independent review | Pending |
+| Final independent review | Technical review PASS (Ulya); formal approval pending |
 
 Riwayat pengujian sebelumnya dipertahankan.
 
-Bagian ini mencatat status revisi sebelum sinkronisasi
-artefak model T09 dari upstream/main.
+Status di atas diperbarui pada 14 Desember 2026 setelah
+artefak model T09 dari upstream/main masuk ke branch ini.
 
 AI-10 belum dinyatakan selesai secara keseluruhan.
