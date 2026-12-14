@@ -2,7 +2,7 @@
   "task": "AI-09",
   "project": "Madani POS & Stok",
   "team": "A26-CS177",
-  "status": "protocol_agreed_pending_lock",
+  "status": "configuration_locked",
   "created_at": "2026-12-10T16:28:55.173921+00:00",
   "references": {
     "intent_model_pr": 21,
@@ -142,16 +142,16 @@
     "model_retrained": false,
     "validation_tuning": false,
     "validation_independent": false,
-    "configuration_locked": false,
+    "configuration_locked": true,
     "final_test_executed": false,
     "historical_heldout_text_exposure": true,
     "heldout_text_used_for_r4b_rule_selection": false,
     "reviewer_probes_used_in_r4b_selection": false,
     "fresh_blind_evaluation_recommended": true,
     "evaluation_protocol_agreed": true,
-    "validation_execution_status": "hold",
-    "configuration_lock_status": "pending_pre_lock_verification",
-    "final_execution_status": "hold"
+    "validation_execution_status": "pending_lock_commit_and_push",
+    "configuration_lock_status": "locked",
+    "final_execution_status": "not_executed"
   },
   "environment_details": {
     "Python_full_version": "3.11.9",
@@ -363,7 +363,7 @@
     "implementation_fingerprints": "Candidate preflight",
     "fresh_blind_dataset": "Raw bytes SHA-256",
     "fresh_blind_protocol": "Raw bytes SHA-256",
-    "fresh_blind_commitment_policy_status": "DS_commitments_received_protocol_review_pending"
+    "fresh_blind_commitment_policy_status": "DS_commitments_confirmed_protocol_approved"
   },
   "pipeline_parity": {
     "status": "passed",
@@ -402,7 +402,7 @@
     "raw_guardrail_input_preserved": true,
     "simulated_final_evaluation_test": "passed",
     "preflight_before_final_manifest_update": "passed",
-    "final_execution_status": "hold",
+    "final_execution_status": "not_executed",
     "extended_configuration_lock_verification": true,
     "validation_prerequisite_verification": true,
     "historical_oos_prerequisite_verification": true,
@@ -420,7 +420,7 @@
     "synthetic_blind_execution_wrapper": "passed",
     "cross_stage_timestamp_verification": "synthetic_blind_wrapper_passed",
     "actual_blind_cli_enabled": true,
-    "actual_blind_execution_readiness": "hold_pending_review_and_configuration_lock",
+    "actual_blind_execution_readiness": "pending_validation_historical_oos_and_dataset_release",
     "verification_scope": "Full automated regression; official blind orchestration verified with synthetic fixtures. Actual blind evaluation not executed.",
     "official_blind_composition_validation": true,
     "official_blind_id_validation": true,
@@ -434,7 +434,7 @@
     "official_blind_execution_wrapper": "synthetic_orchestration_tests_passed",
     "actual_blind_cli_requires_explicit_opt_in": true
   },
-  "updated_at": "2026-12-13",
+  "updated_at": "2026-12-14",
   "evaluation_protocol_agreement": {
     "agreement_date": "2026-12-11",
     "status": "agreed",
@@ -480,10 +480,11 @@
       ],
       "prepared_without_viewing_intent_evidence": true,
       "release_after_configuration_lock": true,
-      "acceptance_criteria_status": "pending_from_DS",
-      "metric_definition_status": "pending_from_DS",
-      "dataset_status": "held_by_DS_until_lock",
-      "evaluation_executed": false
+      "acceptance_criteria_status": "agreed",
+      "metric_definition_status": "agreed",
+      "dataset_status": "held_by_DS_pending_validation_and_historical_oos",
+      "evaluation_executed": false,
+      "release_after_validation_and_historical_oos": true
     }
   },
   "independent_review_r4b": {
@@ -516,7 +517,7 @@
     "final_test_executed": false
   },
   "dataset_reference_metadata": {
-    "status": "git_metadata_verified_not_execution_locked",
+    "status": "dataset_commitments_locked",
     "ds05_commit": "237e3d1afc522b3534f97412db64f8b53d57a273",
     "ds11_commit": "55850aac7f3aa28dc13186504b5b9977c54a12bd",
     "ds05_git_blobs": {
@@ -524,9 +525,9 @@
       "data-science/datasets/oos_val.csv": "f2f7ee08389413d96fadef84b8d431d606de89e3",
       "data-science/datasets/oos_test.csv": "d9c7fe49dd8087ea573b7cead840c4e1a74d054a"
     },
-    "historical_oos_sha256_status": "provided_by_DS_pending_lock_verification",
-    "blind_dataset_sha256_status": "provided_by_DS_dataset_not_received",
-    "blind_protocol_sha256_status": "committed_fingerprint_verified_review_pending",
+    "historical_oos_sha256_status": "DS_commitment_approved_pending_execution_verification",
+    "blind_dataset_sha256_status": "DS_commitment_approved_dataset_not_received",
+    "blind_protocol_sha256_status": "approved_and_fingerprint_verified",
     "historical_oos_sha256": "4d44df3583ae3454eff1ad7e7f5600f3eb227476b951624e72dfef46148d8bd7",
     "blind_dataset_sha256": "10ed68c19710e89ca6adf60bc18e3216ed32716e78864ef958e9adbc17f5ff0f",
     "blind_protocol_sha256": "2bbe908602b8b071a164abb107a83e0f40558150accb9c19c940035a7192abe2"
@@ -583,5 +584,25 @@
     "actual_blind_evaluation_executed": false,
     "post_evaluation_tuning_allowed": false,
     "evaluation_retry_allowed": false
+  },
+  "configuration_lock_approval": {
+    "reviewer": "Abdur Rachman",
+    "reviewer_role": "Team leader and Data Science",
+    "approval_reference": "https://github.com/rachmankirin/Capstone-Asah/pull/42",
+    "approval_date": "2026-12-14",
+    "approval_recorded_at": "2026-12-14T16:35:34.724498+00:00",
+    "reviewed_evaluator_commit": "35be4a1457d7b38860a28770d0d78fade49ede74",
+    "reviewed_protocol_commit": "efee60c0239b717cd625cce051811eb386e41eda",
+    "approved_for_configuration_lock": true,
+    "merge_approved": false,
+    "reviewer_full_regression_passed": 515,
+    "reviewer_platform": "macOS",
+    "reviewer_candidate_preflight": "passed",
+    "dataset_structure_review_reported": true,
+    "blind_inference_executed_by_reviewer": false,
+    "commit_and_push_lock_before_validation": true,
+    "rebase_or_merge_before_blind_completion_allowed": false,
+    "failure_marker_removal_allowed": false,
+    "post_lock_tuning_allowed": false
   }
 }
