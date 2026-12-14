@@ -73,6 +73,13 @@ def snapshot():
     return parse_stock_summary(make_payload())
 
 
+NAMES = parse_stock_summary(make_payload()).product_names
+
+
+def ask_sales(text, today=TODAY, names=NAMES):
+    return clarify_sales(text, today, names)
+
+
 def labels(result):
     return [option.label for option in result[1].options]
 
@@ -131,6 +138,33 @@ def test_requested_location_is_kept(snapshot):
     assert clarification.options[0].text == "Berapa stok Paha Atas di freezer?"
 
 
+@pytest.mark.parametrize("text", [
+    "stok phaa atas di freezer dan etalase", "stok phaa atas di freezer sama etalase",
+    "stok phaa atas freezer etalase",
+])
+def test_several_locations_are_one_product(snapshot, text):
+    _, clarification = clarify_stock(text, snapshot)
+    assert [option.text for option in clarification.options] == [
+        "Berapa stok Paha Atas di etalase dan freezer?",
+    ]
+
+
+@pytest.mark.parametrize("text", ["stok di freezer dan etalase", "stok phaa atas dan nuget"])
+def test_locations_only_and_product_lists_are_not_asked(snapshot, text):
+    assert clarify_stock(text, snapshot) is None
+
+
+def test_product_with_invalid_location_never_gets_a_number():
+    payload = make_payload()
+    for row in payload["data"]["items"]:
+        if row["product_name"] == "Nugget":
+            row["location"] = "freezer"
+    isolated = parse_stock_summary(payload)
+    _, clarification = clarify_stock("stok nuget", isolated)
+    answer = build_stock_answer(clarification.options[0].text, isolated)
+    assert "Data stok Nugget belum tersedia" in answer and "tersisa" not in answer
+
+
 @pytest.mark.parametrize("text,today,expected", [
     ("omzet tanggal 5", TODAY, ["5 Desember 2026", "5 November 2026"]),
     ("omzet tgl 13", TODAY, ["13 Desember 2026", "13 November 2026"]),
@@ -139,29 +173,55 @@ def test_requested_location_is_kept(snapshot):
     ("omzet tanggal 5", date(2027, 1, 3), ["5 Desember 2026", "5 November 2026"]),
 ])
 def test_missing_month_asks_back(text, today, expected):
-    result = clarify_sales(text, today)
+    result = ask_sales(text, today)
     assert labels(result) == expected
 
 
 @pytest.mark.parametrize("text", ["omzet minggu ini", "omzet bulan ini"])
 def test_unsupported_period_offers_days(text):
-    question, clarification = clarify_sales(text, TODAY)
+    question, clarification = ask_sales(text)
     assert question == PERIOD_UNSUPPORTED
     assert [option.text for option in clarification.options] == [
-        "Berapa omzet hari ini?", "Berapa omzet kemarin?",
+        "Berapa total omzet hari ini?", "Berapa total omzet kemarin?",
     ]
 
 
 @pytest.mark.parametrize("text,expected", [
-    ("omzet tanggal 3 november kemarin", ["Omzet 3 November 2026"]),
-    ("omzet 1 november sampai 3 november", ["Omzet 1 November 2026", "Omzet 3 November 2026"]),
+    ("omzet tanggal 3 november kemarin", ["Total omzet 3 November 2026"]),
+    ("omzet 1 november sampai 3 november", ["Total omzet 1 November 2026", "Total omzet 3 November 2026"]),
 ])
 def test_named_dates_are_offered(text, expected):
-    assert labels(clarify_sales(text, TODAY)) == expected
+    assert labels(ask_sales(text)) == expected
+
+
+@pytest.mark.parametrize("text", [
+    "omzet qris minggu ini", "omzet tunai bulan ini", "omzet cash minggu ini",
+    "omzet ojol minggu ini", "omzet gofood bulan ini", "omzet go-food bulan ini",
+    "omzet grabfood bulan ini", "omzet shopeefood minggu ini", "omset wa minggu ini",
+    "omzet shift malam kemarin", "omzet kasir minggu ini", "omzet jam 5 sampai 7",
+    "omzet paha atas minggu ini", "omzet paha minggu ini", "omzet nugget bulan ini",
+    "omzet minuman bulan ini", "omzet paket minggu ini",
+    "omzet qris 3 november kemarin", "omzet paha atas 3 november kemarin",
+])
+def test_sales_filter_is_not_dropped(text):
+    """SALES-03: never offer the daily total for a filtered request."""
+    assert ask_sales(text) is None
+
+
+@pytest.mark.parametrize("text", [
+    "Berapa total omzet bulan November ini?", "Omzet bulan ini sudah tembus berapa juta?",
+    "omset minggu kmrn brp", "Hasil jualan hari Minggu kemarin berapa?",
+])
+def test_unfiltered_period_still_offers_days(text):
+    assert labels(ask_sales(text)) == ["Total omzet hari ini", "Total omzet kemarin"]
+
+
+def test_unsupported_period_without_catalog_is_not_asked():
+    assert ask_sales("omzet minggu ini", names=None) is None
 
 
 def test_future_named_date_is_not_offered():
-    assert clarify_sales("omzet sampai 25 desember 2026", TODAY) is None
+    assert ask_sales("omzet sampai 25 desember 2026") is None
 
 
 @pytest.mark.parametrize("text", [
@@ -171,13 +231,13 @@ def test_future_named_date_is_not_offered():
     "omzet qris tanggal 5", "omzet paha atas tanggal 5",
 ])
 def test_other_sales_questions_are_not_asked(text):
-    assert clarify_sales(text, TODAY) is None
+    assert ask_sales(text) is None
 
 
 ASKING = [
     "cek stok dong", "stok phaa atas", "stok phaa atas di freezer", "stok tebel",
     "dada ayam masih ada?", "stok paket dada", "omzet tanggal 5", "omzet minggu ini",
-    "omzet tanggal 3 november kemarin",
+    "omzet tanggal 3 november kemarin", "stok phaa atas di freezer dan etalase",
 ]
 
 
@@ -190,13 +250,13 @@ def intent_service():
 def test_every_option_leads_to_an_answer(snapshot, intent_service, text):
     """No option may be misrouted, unanswered, or asked back again."""
     stock = clarify_stock(text, snapshot) if "omzet" not in text else None
-    _, clarification = stock or clarify_sales(text, TODAY)
+    _, clarification = stock or ask_sales(text)
     expected = "cek_omzet" if "omzet" in text else "cek_stok_potongan"
 
     for option in clarification.options:
         assert intent_service.predict(option.text)[0] == expected
         if expected == "cek_omzet":
-            assert clarify_sales(option.text, TODAY) is None
+            assert ask_sales(option.text) is None
             assert resolve_sales_period(option.text, today=TODAY).business_date
         else:
             assert clarify_stock(option.text, snapshot) is None
@@ -245,6 +305,13 @@ def test_chat_returns_clarification(monkeypatch):
 
     result, calls = ask("omzet tanggal 5", "cek_omzet")
     assert result.answer == "Tanggal 5 bulan apa?"
+    assert not any(path.endswith("sales-summary") for path in calls)
+
+
+def test_chat_keeps_unsupported_filter_explanation():
+    result, calls = ask("omzet qris minggu ini", "cek_omzet")
+    assert result.answer == PERIOD_UNSUPPORTED
+    assert result.clarification is None
     assert not any(path.endswith("sales-summary") for path in calls)
 
 

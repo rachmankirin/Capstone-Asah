@@ -77,7 +77,10 @@ class ChatService:
                 answer = build_stock_answer(request.text, snapshot)
         elif intent == "cek_omzet":
             today = wib_today()
-            clarified = clarify_sales(request.text, today)
+            clarified = clarify_sales(
+                request.text, today,
+                snapshot.product_names if snapshot is not None else None,
+            )
             if clarified is None:
                 answer = await answer_sales(
                     request.text, self._backend_client, today=today,

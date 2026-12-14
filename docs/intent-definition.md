@@ -315,9 +315,9 @@ Chatbot bertanya balik **hanya jika belum bisa memberi jawaban yang berguna**. P
 | Kondisi | Contoh | Pilihan yang ditawarkan |
 | --- | --- | --- |
 | Stok tanpa produk, kategori, lokasi, atau kata "semua", dan daftarnya lebih dari 10 baris | cek stok dong | Ayam di freezer, ayam di etalase, minuman, paket, semua produk (hanya yang ada di katalog) |
-| Nama produk tidak cocok, tetapi semua kata produknya mirip dengan nama di katalog | stok phaa atas | Maksimal 5 nama produk yang mirip; lokasi yang disebut dipertahankan |
+| Nama produk tidak cocok, tetapi semua kata produknya mirip dengan nama di katalog | stok phaa atas | Maksimal 5 nama produk yang mirip; semua lokasi yang disebut dipertahankan |
 | Omzet menyebut tanggal tanpa bulan | omzet tanggal 5 | Dua tanggal terdekat yang sudah lewat |
-| Periode omzet belum didukung | omzet minggu ini | Tanggal yang disebut dalam pesan; jika tidak ada, hari ini dan kemarin |
+| Periode omzet belum didukung | omzet minggu ini | Total omzet pada tanggal yang disebut dalam pesan; jika tidak ada, hari ini dan kemarin |
 
 **Ketentuan:**
 
@@ -325,7 +325,7 @@ Chatbot bertanya balik **hanya jika belum bisa memberi jawaban yang berguna**. P
 - Setiap pilihan wajib bisa dijawab dan tidak boleh memicu pertanyaan balik lagi.
 - Produk yang tidak mirip dengan katalog (mis. "stok minyak goreng") tidak diberi saran.
 - Pertanyaan yang sudah bisa dijawab (mis. "stok paha", "omzet") tetap langsung dijawab.
-- Filter omzet yang belum didukung tidak boleh dibuang diam-diam. "Omzet QRIS tanggal 5" tidak ditawari pilihan tanggal.
+- Filter omzet yang belum didukung tidak boleh dibuang diam-diam. Permintaan per metode bayar, kanal, shift/jam, kasir, kategori, atau produk (mis. "omzet QRIS minggu ini") tidak ditawari pilihan tanggal. Jika katalog tidak tersedia, pilihan untuk periode yang belum didukung juga tidak ditawarkan.
 - Pesan yang ditolak guardrail tetap `out_of_scope` dan tidak pernah ditanya balik.
 - Jawaban yang diketik sendiri, misalnya "yang atas", belum didukung karena membutuhkan konteks percakapan.
 

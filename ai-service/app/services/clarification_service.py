@@ -25,6 +25,7 @@ from app.services.sales_service import (
     resolve_sales_period,
 )
 from app.services.stock_service import (
+    CATEGORY_ALIASES,
     StockSnapshot,
     _category_words,
     _requested_locations,
@@ -42,6 +43,14 @@ WORD_SIMILARITY = 0.75
 
 ALL_STOCK_PATTERN = re.compile(r"\b(?:semua|semuanya|seluruh|seluruhnya|total)\b")
 DAY_ONLY_PATTERN = re.compile(r"\b(?:tanggal|tgl)\s+(?P<day>\d{1,2})\b(?!\s*[/-])")
+
+# Sales are only available as a daily total. Offering a date for one of these
+# requests would silently replace a partial figure with the total (SALES-03).
+SALES_FILTER_PATTERN = re.compile(
+    r"\b(?:qris|tunai|cash|transfer|debit|kredit|edc|"
+    r"ojol|go\W?food|gojek|grab\w*|shopee\w*|wa|whatsapp|online|offline|"
+    r"kasir|shift|jam|pagi|siang|sore|malam)\b"
+)
 
 BROAD_STOCK_QUESTION = "Mau cek stok yang mana?"
 PRODUCT_QUESTION = "Produk mana yang dimaksud?"
@@ -125,6 +134,13 @@ def clarify_stock(
     normalized = normalize_product_context(text)
     requests = _split_stock_requests(normalized, snapshot.product_names)
 
+    # "di freezer dan etalase" lists locations of one product, not two products.
+    requests = [
+        request
+        for request in requests
+        if _requested_stock_words(request) or not _requested_locations(request)
+    ]
+
     # Lists of products are answered, or partly answered, by the stock service.
     if len(requests) != 1:
         return None
@@ -147,8 +163,8 @@ def clarify_stock(
             options=_broad_stock_options(snapshot)
         )
 
-    # Keep a requested location, so choosing a name does not widen the question.
-    location = f" di {next(iter(locations))}" if len(locations) == 1 else ""
+    # Keep requested locations, so choosing a name does not widen the question.
+    location = f" di {' dan '.join(sorted(locations))}" if locations else ""
     options = []
     for name in _similar_products(requests[0], snapshot):
         question = f"Berapa stok {name}{location}?"
@@ -187,8 +203,29 @@ def _recent_dates(day: int, today: date, count: int = 2) -> list[date]:
     return found
 
 
-def clarify_sales(text: str, today: date) -> tuple[str, Clarification] | None:
-    """Return a question and its options, or None when sales can be answered."""
+def _has_sales_filter(text: str, product_names: list[str]) -> bool:
+    """Detect a request for part of the sales, such as QRIS or one product."""
+    product_words = {
+        word
+        for name in (*product_names, *sum(CATEGORY_ALIASES.values(), ()))
+        for word in re.findall(r"\w+", normalize_product_context(name))
+    }
+    return (
+        SALES_FILTER_PATTERN.search(text) is not None
+        or not product_words.isdisjoint(re.findall(r"[^\W\d]+", text))
+    )
+
+
+def clarify_sales(
+    text: str,
+    today: date,
+    product_names: list[str] | None,
+) -> tuple[str, Clarification] | None:
+    """Return a question and its options, or None when sales can be answered.
+
+    Without a catalog, product filters cannot be recognized, so unsupported
+    periods get the plain explanation instead of options.
+    """
     period = resolve_sales_period(text, today=today)
     if period.business_date is not None:
         return None
@@ -196,6 +233,9 @@ def clarify_sales(text: str, today: date) -> tuple[str, Clarification] | None:
     normalized = normalize_product_context(text)
 
     if period.answer == PERIOD_UNSUPPORTED:
+        if product_names is None or _has_sales_filter(normalized, product_names):
+            return None
+
         # "3 November kemarin" already names a day, so offer that day.
         named = [
             resolve_sales_period(match.group(), today=today).business_date
@@ -203,13 +243,13 @@ def clarify_sales(text: str, today: date) -> tuple[str, Clarification] | None:
         ]
         if named:
             options = [
-                _option(f"Omzet {label}", f"Berapa omzet tanggal {label}?")
+                _option(f"Total omzet {label}", f"Berapa total omzet tanggal {label}?")
                 for label in dict.fromkeys(_date_label(d) for d in named if d)
             ][:MAX_CLARIFICATION_OPTIONS]
         else:
             options = [
-                _option("Omzet hari ini", "Berapa omzet hari ini?"),
-                _option("Omzet kemarin", "Berapa omzet kemarin?"),
+                _option("Total omzet hari ini", "Berapa total omzet hari ini?"),
+                _option("Total omzet kemarin", "Berapa total omzet kemarin?"),
             ]
         if not options:
             return None
