@@ -3158,7 +3158,9 @@ Usulan C2 telah disetujui Raditya (FS) pada
 poin 3: `/predict-intent` tetap classifier-only
 dan guardrail `out_of_scope` diterapkan pada `/chat`.
 
-Finalisasi C2 masih menunggu konfirmasi Fawwaz.
+Fawwaz mengonfirmasi keputusan C2 pada 13 Desember 2026
+melalui review PR #47. `/predict-intent` tetap classifier-only
+dan guardrail hanya diterapkan pada `/chat`.
 
 Integrasi routing, pengambilan data backend,
 retrieval SOP, generation, dan final OOS testing
@@ -4218,7 +4220,7 @@ Endpoint menggunakan shared authentication AI-05.
 | 503 | Backend atau keputusan guardrail unavailable |
 | 500 | Internal error tidak terduga |
 
-Pemetaan error sementara untuk kegagalan backend:
+Respons error AI Service untuk kegagalan backend (C4):
 
 ```json
 {
@@ -4235,16 +4237,23 @@ Chat runtime yang belum tersedia menggunakan kode
 HTTP 500 merupakan error default FastAPI dan belum
 dideklarasikan secara eksplisit pada OpenAPI checkpoint ini.
 
-Pemetaan C4 masih bersifat sementara dan memerlukan
-konfirmasi Full Stack. Bentuk error authentication dan
-validation mengikuti implementasi FastAPI yang tersedia.
+C2, C3, dan arah mapping C4 telah disepakati bersama
+Full Stack melalui review PR #47 pada 13 Desember 2026.
 
-C2 telah disetujui Raditya (FS) pada 9 Desember 2026
-melalui PR #40 dan masih menunggu konfirmasi Fawwaz.
+- C2: `/predict-intent` tetap classifier-only.
+  Guardrail hanya diterapkan pada `/chat`.
+- C3: confidence wajib hadir dan null khusus OOS.
+  Empat intent valid termasuk keluhan tetap numerik.
+- C4: 503 BACKEND_UNAVAILABLE menjadi 502 AI_BACKEND_UNAVAILABLE.
+  503 CHAT_UNAVAILABLE serta timeout/network failure
+  menjadi 503 AI_UNAVAILABLE pada backend.
 
-C3 masih menunggu konfirmasi Full Stack.
-Confidence classifier saat ini dipertahankan untuk
-respons keluhan dan out_of_scope.
+Implementasi C3 dan OpenAPI telah diperbarui.
+Mapping backend ditangani terpisah oleh FS melalui PR #61.
+Acceptance lintas service masih diperlukan.
+Authentication dan validation tetap mengikuti kontrak FastAPI.
+
+Rincian: [System Design](../docs/system-design.md).
 
 ### Automated Testing
 
@@ -4320,8 +4329,8 @@ Pekerjaan yang masih diperlukan:
 - Integrasi guardrail aktual AI-09.
 - Integrasi RAG provider aktual AI-07.
 - Integrasi generation failover AI-08.
-- Finalisasi C2 bersama Fawwaz; Raditya telah menyetujui usulan C2 pada 9 Desember 2026 melalui PR #40.
-- Konfirmasi keputusan C3 dan C4 bersama Full Stack.
+- Verifikasi integrasi mapping C4 bersama Full Stack.
+- Independent re-review kontrak dan implementasi terbaru.
 - Verifikasi budget generation 20 detik.
 - Verifikasi latency jalur database di bawah 5 detik.
 - Pengujian endpoint internal backend aktual.
@@ -4373,7 +4382,7 @@ Structural validation, negative quantity rejection, duplicate detection, and pro
 
 The current internal stock summary does not expose complete package composition. As a conservative temporary policy, package availability is withheld when any product is isolated.
 
-This package policy remains subject to reviewer and Full Stack confirmation.
+This conservative package policy was accepted in the PR #47 review. Actual backend acceptance and separate FS data-consistency follow-up remain pending.
 
 | Verification | Result |
 | --- | --- |
@@ -4436,12 +4445,13 @@ Testing used synthetic stock snapshots and existing automated
 regression fixtures. No new live-backend or actual guardrail
 acceptance testing was performed for these additional queries.
 
-Complex natural-language qualifiers, negation, implicit product
-lists, and independent per-product location parsing remain outside
-the supported scope of this follow-up.
+At this historical checkpoint, complex qualifiers, negation,
+implicit product lists, and independent per-product locations
+remained outside the supported scope. Limited implicit list
+support was subsequently added in F47-08.
 
 The conservative package availability policy introduced in F47-04
-remains unchanged and is subject to reviewer confirmation.
+remains unchanged. Its principle was accepted in the subsequent PR #47 review.
 
 Detailed implementation and QA evidence:
 [AI-06 QA Report](../docs/testing/AI-06/README.md#21-follow-up-independent-review--additional-stock-matching).
@@ -5101,7 +5111,7 @@ Detailed evidence: [AI-06 QA Report](../docs/testing/AI-06/README.md#29-follow-u
 - Perbandingan terkontrol antar kandidat SLM belum dilakukan.
 - Model embedding belum dievaluasi menggunakan SOP asli.
 - Model E13 telah diintegrasikan melalui `/predict-intent` pada AI-05 dan pipeline `/chat` pada AI-06. Integrasi guardrail aktual masih diperlukan.
-- Endpoint `/chat` telah tersedia dan lulus automated testing. Finalisasi kontrak, dependency aktual, dan acceptance testing masih diperlukan.
+- Endpoint `/chat` telah tersedia dan lulus automated testing. Kontrak C2-C4 telah disepakati; integrasi dependency aktual, independent re-review, standard CI, dan acceptance testing masih diperlukan.
 - Konektivitas Ollama dari AI service online belum diuji.
 - Classifier E13 telah menyelesaikan configuration lock dan final intent testing pada AI-04. Keterbatasan hasil evaluasi resmi tetap dipertahankan.
 - Recall keluhan sebesar 100% diperoleh dari 35 sampel validation.
@@ -5124,14 +5134,14 @@ Detailed evidence: [AI-06 QA Report](../docs/testing/AI-06/README.md#29-follow-u
 - Shared Backend Client dan Dynamic Product Context baru diverifikasi melalui unit testing dan mock HTTP testing.
 - Mapping sinonim produk masih terbatas pada contoh dokumentasi.
 - Stock dan Sales Service telah menggunakan application-level deadline 2 detik per internal request tanpa retry. Latency keseluruhan chatbot belum diverifikasi.
-- Validasi environment, lifecycle client, dan pemetaan error sementara telah diimplementasikan pada AI-06. Integrasi backend aktual dan finalisasi C4 masih diperlukan.
+- Validasi environment, lifecycle client, dan error terstruktur C4 telah diimplementasikan. Mapping backend oleh FS dan acceptance lintas service masih diperlukan.
 - Kegagalan akses backend harus dibedakan dari produk tidak terdaftar dan pesan out-of-scope.
 - Reproduksi notebook telah berhasil, tetapi belum diuji pada environment deployment yang bersih.
 - Configuration lock dan final intent testing telah selesai tanpa tuning ulang berdasarkan hasil testing.
 - Kedua target yang belum terpenuhi diterima oleh ketua (DS) sebagai keterbatasan; tidak ada tuning setelah final test.
 - Export resmi classifier E13 telah selesai dan artefak telah diverifikasi identik dengan checkpoint yang dievaluasi.
 - Integrasi endpoint `/predict-intent` dan pengujian latency lokal telah dilakukan pada AI-05. Performa pada environment deployment, cold start, dan concurrent requests belum diverifikasi.
-- Finalisasi keputusan C2 masih menunggu konfirmasi Fawwaz. Raditya (FS) telah menyetujui usulan C2 pada 9 Desember 2026 melalui PR #40.
+- C2 telah disepakati Raditya pada 9 Desember 2026 dan Fawwaz pada 13 Desember 2026. Evaluasi guardrail aktual tetap merupakan pekerjaan AI-09.
 - Batas maksimum body request 1 MB masih berupa usulan kontrak dan belum diterapkan pada endpoint AI-05.
 - Perbaikan performa keluhan akan dievaluasi menggunakan data baru pada tahapan pengembangan berikutnya, bukan dengan tuning terhadap intent testing set yang telah digunakan.
 - Failover otomatis Gemini ke Ollama telah diimplementasikan
