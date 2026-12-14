@@ -93,17 +93,20 @@ diuji secara lokal.
 | Pemeriksaan AI-08 | Hasil |
 | --- | --- |
 | Ollama Error Handling | 18/18 passed |
-| Failover Service | 19/19 passed |
+| Failover Service | 28/28 passed |
+| Generation Validator | 9/9 passed |
+| AI-07 Cross-branch Compatibility | 6/6 passed |
+| AI-07 Adapter Regression | 25/25 passed |
 | Health Service | 18/18 passed |
 | Health Endpoint | 17/17 passed |
-| Full Regression Testing | 183/183 passed |
+| Full Regression Testing | 192/192 passed |
 | Swagger Authentication and Regression Testing | 5/5 PASS |
 | Actual Gemini Generation | Passed |
 | Actual Ollama Failover | Passed pada uji ulang |
 | Dual Engine Failure | Passed |
 | Warm Model Testing | 5/5 passed |
 | OpenAPI Specification | Updated |
-| Finalisasi Kontrak C6 | Implemented and tested, pending FS confirmation |
+| Finalisasi Kontrak C6 | Agreed via WhatsApp; PR confirmation pending |
 | Integrasi /chat | Pending |
 | End-to-End Acceptance Testing | Pending |
 
@@ -578,8 +581,12 @@ autentikasi Bearer service token telah diimplementasikan
 dan diverifikasi secara lokal menggunakan mekanisme
 autentikasi bersama dari AI-05.
 
-Konfirmasi resmi Full Stack terhadap kebijakan akses
-C6 masih diperlukan sebelum finalisasi keputusan.
+Kebijakan akses C6 telah disepakati oleh Ulya (AI)
+dan Fawwaz (FS) melalui koordinasi WhatsApp.
+
+Kesepakatan didokumentasikan pada 14 Desember 2026.
+Konfirmasi pada thread PR #43 tetap diperlukan
+sebagai dokumentasi persetujuan tim.
 
 Spesifikasi OpenAPI aktual tersedia pada:
 
@@ -3213,6 +3220,66 @@ tambahan field pada kontrak response POST /chat.
 | Gemini gagal, Ollama berhasil | ollama | rag | False |
 | Kedua engine gagal | None | fallback | True |
 
+### Validator-aware Generation
+
+Revisi 14 Desember 2026 menambahkan parameter `validator`
+opsional pada `generate_with_failover()` untuk mendukung
+grounding pada pipeline RAG AI-07.
+
+```python
+result = await generate_with_failover(
+    prompt,
+    validator=validator,
+)
+```
+
+Validator dijalankan terhadap setiap kandidat jawaban provider
+yang valid dan tidak kosong sebelum hasil generation diterima.
+
+| Validation Result | Behavior |
+| --- | --- |
+| No validator | Preserve existing behavior |
+| Grounded answer | Accept candidate |
+| Valid unavailable (`None`) | Accept candidate |
+| `ValueError` | Reject candidate and try next provider |
+| Both candidates rejected | Return static fallback |
+| Unexpected validator exception | Propagate to caller |
+| Cancellation | Propagate to caller |
+
+Nilai return validator tidak digunakan sebagai boolean.
+Respons `None` merupakan hasil valid ketika informasi SOP
+tidak tersedia.
+
+Static fallback tidak diperiksa menggunakan grounding validator.
+
+Implementasi mempertahankan urutan Gemini → Ollama → static
+fallback, konfigurasi timeout, struktur `GenerationResult`,
+dan kompatibilitas pemanggilan sebelumnya.
+
+Tidak terdapat perubahan kontrak HTTP maupun dependency baru.
+
+#### Validator Verification
+
+| Verification | Result |
+| --- | --- |
+| Validator regression | 9/9 PASS |
+| Failover regression | 28/28 PASS |
+| Full regression | 192/192 PASS |
+| AI-07 cross-branch integration | 6/6 PASS |
+| AI-07 adapter regression | 25/25 PASS |
+| OpenAPI consistency | MATCH |
+
+Compatibility testing menggunakan implementasi grounding,
+generation adapter, RAG service, dan RAG provider AI-07
+pada commit `89ffc4b`.
+
+Retrieval dan external generation menggunakan mock.
+Pengujian provider aktual dan integrasi `/chat` end-to-end
+tetap menjadi tindak lanjut.
+
+Detail pengujian tersedia pada
+[QA Report AI-08](../docs/testing/AI-08/README.md).
+
 ### Penanganan Error
 
 Failover Service menangani kegagalan provider,
@@ -3390,6 +3457,11 @@ Bukti pengujian:
 
 [Swagger Health Check AI-08](../docs/testing/AI-08/AI-08-health-swagger-success.jpeg)
 
+> **Historical evidence:** Screenshot ini merupakan hasil
+> pengujian sebelum implementasi autentikasi C6.
+> Bukti pengujian authenticated health check terbaru tersedia
+> pada [QA Report AI-08](../docs/testing/AI-08/README.md).
+
 ### Actual Authentication and Regression Testing
 
 Pengujian aktual dilakukan pada 10 Desember 2026
@@ -3561,10 +3633,14 @@ automatic warm-up pada startup AI Service.
 | Health check menolak request tanpa token valid | PASS |
 | Root endpoint tanpa token | PASS |
 | Health endpoint automated testing | 17/17 PASS |
-| Full regression testing | 183/183 PASS |
+| Full regression testing | 192/192 PASS |
+| Validator regression | 9/9 PASS |
+| Failover regression | 28/28 PASS |
+| AI-07 cross-branch compatibility | 6/6 PASS |
+| AI-07 adapter regression | 25/25 PASS |
 | Actual Swagger testing | 5/5 PASS |
 | OpenAPI specification | Updated |
-| Finalisasi kontrak C6 | Implemented and tested, pending FS confirmation |
+| Finalisasi kontrak C6 | Agreed via WhatsApp; PR confirmation pending |
 | Integrasi Failover Service ke /chat | Pending AI-06 dan AI-07 |
 | Budget generation 20 detik end-to-end | Pending |
 | Pengujian end-to-end bersama Full Stack | Pending |
@@ -4035,8 +4111,15 @@ QA Report AI-10.
   generation dalam budget timeout.
 - Autentikasi Bearer service token pada endpoint `/health`
   telah diimplementasikan dan diuji secara lokal.
-- Konfirmasi resmi Full Stack terhadap kebijakan akses
-  C6 masih diperlukan.
+- Kebijakan akses C6 telah disepakati melalui koordinasi
+  WhatsApp antara Ulya dan Fawwaz. Konfirmasi pada PR #43
+  masih diperlukan sebagai dokumentasi persetujuan tim.
+- Generation validator telah diverifikasi menggunakan kode
+  grounding dan adapter AI-07 dengan mock provider.
+  Integrasi menggunakan provider aktual belum diuji
+  secara end-to-end.
+- Kebijakan propagasi unexpected validator exception
+  masih memerlukan review bersama pengembang AI-07.
 - Pengujian autentikasi pada environment deployment
   production dan concurrent requests belum dilakukan.
 - Root endpoint tetap terbuka sebagai pemeriksaan dasar

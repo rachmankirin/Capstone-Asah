@@ -96,6 +96,7 @@ Resolusi konflik mempertahankan:
 | Implementasi awal AI-08 | 124 | 0 |
 | Setelah rebase dengan AI-05 | 176 | 0 |
 | Setelah implementasi autentikasi C6 | 183 | 0 |
+| Setelah implementasi generation validator | 192 | 0 |
 
 ### 6.2. Final Regression Testing
 
@@ -521,13 +522,17 @@ Re-review terhadap revisi terbaru masih diperlukan.
 | Health check dengan token valid | PASS |
 | Health check menolak token tidak valid | PASS |
 | Root endpoint tetap terbuka | PASS |
-| Full regression testing | 183/183 PASS |
+| Full regression testing | 192/192 PASS |
+| Validator regression | 9/9 PASS |
+| Failover regression | 28/28 PASS |
+| AI-07 cross-branch compatibility | 6/6 PASS |
+| AI-07 adapter regression | 25/25 PASS |
 | Actual Swagger testing | 5/5 PASS |
 | Integrasi failover ke `/chat` | Pending AI-06 dan AI-07 |
 | Budget generation 20 detik end-to-end | Pending |
 | Pengujian dengan proses Ollama dihentikan | Pending |
 | Pengujian end-to-end bersama FS-12 | Pending |
-| Finalisasi kontrak C6 | Pending konfirmasi FS |
+| Finalisasi kontrak C6 | Agreed via WhatsApp; PR confirmation pending |
 | CI dan final reviewer approval | Pending |
 
 AI-08 belum memenuhi seluruh acceptance criteria
@@ -549,14 +554,25 @@ end-to-end pada tahap ini.
   automated testing.
 - Integrasi backend dan frontend aktual belum diverifikasi.
 - Autentikasi C6 telah diimplementasikan dan diuji
-  secara lokal, tetapi masih menunggu konfirmasi FS.
+  secara lokal. Kebijakan akses telah disepakati oleh
+  Ulya (AI) dan Fawwaz (FS) melalui WhatsApp.
+  Konfirmasi pada PR #43 masih diperlukan sebagai
+  dokumentasi persetujuan tim.
+- Compatibility testing generation validator dengan AI-07
+  menggunakan mock retrieval dan generation provider.
+- Kebijakan propagasi unexpected validator exception
+  masih memerlukan review bersama pengembang AI-07.
 
 ## 16. Tindak Lanjut
 
 | Pekerjaan | PIC | Status |
 | --- | --- | --- |
-| Konfirmasi kebijakan akses C6 | Ulya dan Fawwaz | Pending |
-| Finalisasi dokumentasi C6 | Ulya | Pending konfirmasi FS |
+| Kesepakatan kebijakan akses C6 | Ulya dan Fawwaz | Completed via WhatsApp |
+| Finalisasi dokumentasi C6 | Ulya | Completed |
+| Konfirmasi C6 pada PR #43 | Fawwaz | Pending |
+| Generation validator | Ulya | Completed |
+| AI-07 compatibility testing | Ulya | PASS |
+| Validator contract review | Ulya dan Meiza | Pending |
 | Integrasi Failover Service ke chatbot | Tim AI | Pending |
 | Application timeout 20 detik pada pipeline chatbot | Tim AI | Pending |
 | Verifikasi failover dengan Ollama dihentikan | Ulya dan Fawwaz | Pending |
@@ -574,7 +590,11 @@ testing, dan actual Swagger testing.
 
 Hasil pengujian terbaru menunjukkan:
 
-- Full regression testing: 183/183 PASS.
+- Full regression testing: 192/192 PASS.
+- Validator regression: 9/9 PASS.
+- Failover regression: 28/28 PASS.
+- AI-07 cross-branch compatibility: 6/6 PASS.
+- AI-07 adapter regression: 25/25 PASS.
 - Health endpoint testing: 17/17 PASS.
 - Actual Swagger testing: 5/5 PASS.
 - Warm model testing: 5/5 PASS.
@@ -586,6 +606,112 @@ Hasil pengujian terbaru menunjukkan:
 Mekanisme failover Gemini ke Ollama dan static fallback
 tetap dipertahankan setelah sinkronisasi dengan AI-05.
 
-Penyelesaian resmi AI-08 masih memerlukan finalisasi
-keputusan C6, integrasi chatbot, acceptance testing,
-review tim, dan merge oleh ketua.
+Kebijakan C6 telah disepakati oleh Ulya (AI) dan Fawwaz
+(FS) melalui koordinasi WhatsApp dan didokumentasikan
+pada 14 Desember 2026.
+
+Penyelesaian resmi AI-08 masih memerlukan konfirmasi C6
+pada PR #43, integrasi chatbot, acceptance testing,
+sinkronisasi repository, review tim, dan merge oleh ketua.
+
+## 18. Validator-aware Generation Verification
+
+### 18.1. Testing Information
+
+| Component | Value |
+| --- | --- |
+| Testing date | 14 December 2026 |
+| Tester | Ulya Sara |
+| Operating system | Windows |
+| Python | 3.11.9 |
+| pytest | 9.2.0 |
+| AI-08 baseline | `582a8ee` |
+| AI-07 snapshot | `89ffc4b` |
+| Environment | Isolated Git worktree |
+| Development method | RED–GREEN regression testing |
+
+Pengujian dilakukan untuk memastikan generation failover
+AI-08 mendukung grounding validator AI-07 tanpa mengubah
+kontrak HTTP dan perilaku pemanggilan sebelumnya.
+
+### 18.2. Regression Testing
+
+| Verification | Passed | Failed |
+| --- | ---: | ---: |
+| Baseline full regression | 183 | 0 |
+| RED validator testing | 0 | 9 (expected) |
+| GREEN validator testing | 9 | 0 |
+| Complete failover regression | 28 | 0 |
+| Final full regression | 192 | 0 |
+
+Final full regression selesai dalam 6.71 detik dengan
+satu DeprecationWarning OpenTelemetry.
+
+### 18.3. Validator Scenarios
+
+| ID | Scenario | Result |
+| --- | --- | --- |
+| VAL-01 | Gemini candidate accepted | PASS |
+| VAL-02 | Valid unavailable response | PASS |
+| VAL-03 | Gemini rejected, Ollama accepted | PASS |
+| VAL-04 | Both candidates rejected | PASS |
+| VAL-05 | Skip validator for invalid provider output | PASS |
+| VAL-06 | Non-callable validator rejected | PASS |
+| VAL-07 | Cancellation propagation | PASS |
+| VAL-08 | Unexpected validator exception propagation | PASS |
+| VAL-09 | Gemini timeout and Ollama rejection | PASS |
+
+Validator menerima kandidat ketika callback selesai tanpa
+exception, termasuk ketika callback mengembalikan `None`.
+
+`ValueError` memicu failover ke provider berikutnya.
+Unexpected exceptions dan cancellation diteruskan ke caller.
+Static fallback tidak diperiksa menggunakan grounding validator.
+
+### 18.4. AI-07 Cross-branch Compatibility
+
+Pengujian menggunakan grounding service, generation adapter,
+RAG service, dan RAG provider asli AI-07 pada commit `89ffc4b`
+serta revisi lokal Failover Service AI-08.
+
+Pengujian dilakukan pada temporary workspace tanpa merge
+antar-branch.
+
+| ID | Scenario | Selected Engine | Result |
+| --- | --- | --- | --- |
+| INT-01 | Gemini grounded answer | Gemini | PASS |
+| INT-02 | Gemini valid unavailable | Gemini | PASS |
+| INT-03 | Gemini invalid JSON | Ollama | PASS |
+| INT-04 | Gemini invalid evidence, Ollama unavailable | Ollama | PASS |
+| INT-05 | Both candidates rejected | None (static fallback) | PASS |
+| INT-06 | Gemini timeout, Ollama grounded answer | Ollama | PASS |
+
+| Verification | Result |
+| --- | --- |
+| Cross-branch integration | 6/6 PASS |
+| Complete adapter regression | 25/25 PASS |
+| Temporary workspace cleanup | PASS |
+| Post-integration full regression | 192/192 PASS |
+| OpenAPI consistency | MATCH |
+| Git whitespace check | PASS |
+
+Adapter regression mencakup 19 existing tests AI-07 dan
+enam integration tests tambahan. Pengujian sementara ini
+tidak termasuk dalam 192 permanent regression tests AI-08.
+
+### 18.5. Limitations and Conclusion
+
+- Retrieval dan external generation menggunakan mock.
+- Integrasi Gemini, Ollama, dan ChromaDB aktual pada pipeline
+  RAG belum diuji secara end-to-end.
+- Kebijakan unexpected validator exception masih memerlukan
+  review bersama pengembang AI-07.
+- Kontrak HTTP, konfigurasi timeout, model, dataset,
+  dan dependency tidak berubah.
+
+Generation validator berhasil melewati seluruh regression
+tests dan compatibility testing AI-07 pada skenario yang diuji.
+
+Final acceptance tetap menunggu integrasi `/chat`,
+pengujian bersama FS-12, sinkronisasi repository,
+CI, dan review tim.

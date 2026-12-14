@@ -2,7 +2,7 @@
 
 import logging
 from dataclasses import dataclass
-from typing import Literal
+from typing import Callable, Literal
 
 from app.services import gemini_service, ollama_service
 
@@ -28,11 +28,27 @@ class GenerationResult:
 
 async def generate_with_failover(
     prompt: str,
+    *,
+    validator: Callable[[str], object] | None = None,
 ) -> GenerationResult:
-    """Try Gemini, then Ollama, then a static fallback response."""
+    """Try Gemini, then Ollama, then a static fallback response.
+
+    An optional synchronous validator checks each non-empty
+    generation candidate before it is accepted.
+
+    The validator's return value is intentionally ignored.
+    Returning None can represent a valid unavailable response.
+    A ValueError rejects the candidate and continues failover.
+
+    Unexpected validator exceptions and cancellation propagate
+    to the caller. The static fallback is never validated.
+    """
 
     if not isinstance(prompt, str) or not prompt.strip():
         raise ValueError("Prompt tidak boleh kosong")
+
+    if validator is not None and not callable(validator):
+        raise TypeError("validator must be callable")
 
     providers = (
         (
@@ -57,13 +73,6 @@ async def generate_with_failover(
                     "Respons generation tidak valid"
                 )
 
-            return GenerationResult(
-                answer=answer.strip(),
-                source="rag",
-                fallback=False,
-                engine=engine,
-            )
-
         except Exception as exc:
             # Isolate provider failures without logging
             # prompts, credentials, or raw error details.
@@ -72,6 +81,30 @@ async def generate_with_failover(
                 engine,
                 type(exc).__name__,
             )
+            continue
+
+        answer = answer.strip()
+
+        if validator is not None:
+            try:
+                validator(answer)
+
+            except ValueError as exc:
+                # Reject invalid generation candidates without
+                # exposing generated content or error details.
+                logger.warning(
+                    "Generation provider %s rejected by validator (%s)",
+                    engine,
+                    type(exc).__name__,
+                )
+                continue
+
+        return GenerationResult(
+            answer=answer,
+            source="rag",
+            fallback=False,
+            engine=engine,
+        )
 
     logger.warning(
         "All generation providers failed; using fallback"

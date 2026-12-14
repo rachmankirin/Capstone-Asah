@@ -244,3 +244,201 @@ def test_ollama_cancellation_propagates(
 
     gemini.assert_awaited_once_with(PROMPT)
     ollama.assert_awaited_once_with(PROMPT)
+
+# Validator-aware generation regression tests.
+
+
+@pytest.mark.parametrize(
+    "validated",
+    [object(), None],
+    ids=["grounded_answer", "unavailable"],
+)
+def test_validator_accepts_gemini(mock_providers, validated):
+    gemini, ollama = mock_providers
+    gemini.return_value = "  Jawaban Gemini  "
+    calls = []
+
+    def validator(answer):
+        calls.append(answer)
+        return validated
+
+    result = asyncio.run(
+        failover_service.generate_with_failover(
+            PROMPT,
+            validator=validator,
+        )
+    )
+
+    assert result.answer == "Jawaban Gemini"
+    assert result.source == "rag"
+    assert result.fallback is False
+    assert result.engine == "gemini"
+    assert calls == ["Jawaban Gemini"]
+
+    gemini.assert_awaited_once_with(PROMPT)
+    ollama.assert_not_awaited()
+
+
+def test_validator_rejects_gemini_accepts_ollama(mock_providers):
+    gemini, ollama = mock_providers
+    calls = []
+
+    def validator(answer):
+        calls.append(answer)
+
+        if answer == "Jawaban Gemini":
+            raise ValueError("Invalid grounded answer")
+
+        return object()
+
+    result = asyncio.run(
+        failover_service.generate_with_failover(
+            PROMPT,
+            validator=validator,
+        )
+    )
+
+    assert result.answer == "Jawaban Ollama"
+    assert result.source == "rag"
+    assert result.fallback is False
+    assert result.engine == "ollama"
+    assert calls == ["Jawaban Gemini", "Jawaban Ollama"]
+
+    gemini.assert_awaited_once_with(PROMPT)
+    ollama.assert_awaited_once_with(PROMPT)
+
+
+def test_validator_rejects_both_candidates(mock_providers):
+    gemini, ollama = mock_providers
+    calls = []
+
+    def validator(answer):
+        calls.append(answer)
+        raise ValueError("Invalid grounded answer")
+
+    result = asyncio.run(
+        failover_service.generate_with_failover(
+            PROMPT,
+            validator=validator,
+        )
+    )
+
+    assert result.answer == failover_service.FALLBACK_RESPONSE
+    assert result.source == "fallback"
+    assert result.fallback is True
+    assert result.engine is None
+    assert calls == ["Jawaban Gemini", "Jawaban Ollama"]
+
+    gemini.assert_awaited_once_with(PROMPT)
+    ollama.assert_awaited_once_with(PROMPT)
+
+
+def test_validator_skips_invalid_provider_output(mock_providers):
+    gemini, ollama = mock_providers
+    gemini.return_value = "   "
+    calls = []
+
+    def validator(answer):
+        calls.append(answer)
+        return object()
+
+    result = asyncio.run(
+        failover_service.generate_with_failover(
+            PROMPT,
+            validator=validator,
+        )
+    )
+
+    assert result.answer == "Jawaban Ollama"
+    assert result.source == "rag"
+    assert result.fallback is False
+    assert result.engine == "ollama"
+    assert calls == ["Jawaban Ollama"]
+
+    gemini.assert_awaited_once_with(PROMPT)
+    ollama.assert_awaited_once_with(PROMPT)
+
+
+def test_validator_non_callable_rejected(mock_providers):
+    gemini, ollama = mock_providers
+
+    with pytest.raises(
+        TypeError,
+        match="validator must be callable",
+    ):
+        asyncio.run(
+            failover_service.generate_with_failover(
+                PROMPT,
+                validator=123,
+            )
+        )
+
+    gemini.assert_not_awaited()
+    ollama.assert_not_awaited()
+
+
+def test_validator_cancellation_propagates(mock_providers):
+    gemini, ollama = mock_providers
+
+    def validator(answer):
+        raise asyncio.CancelledError()
+
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(
+            failover_service.generate_with_failover(
+                PROMPT,
+                validator=validator,
+            )
+        )
+
+    gemini.assert_awaited_once_with(PROMPT)
+    ollama.assert_not_awaited()
+
+
+def test_validator_unexpected_error_propagates(mock_providers):
+    gemini, ollama = mock_providers
+
+    def validator(answer):
+        raise RuntimeError("Unexpected validator failure")
+
+    with pytest.raises(
+        RuntimeError,
+        match="Unexpected validator failure",
+    ):
+        asyncio.run(
+            failover_service.generate_with_failover(
+                PROMPT,
+                validator=validator,
+            )
+        )
+
+    gemini.assert_awaited_once_with(PROMPT)
+    ollama.assert_not_awaited()
+
+
+def test_validator_ollama_rejected_after_gemini_failure(
+    mock_providers,
+):
+    gemini, ollama = mock_providers
+    gemini.side_effect = TimeoutError("Gemini timeout")
+    calls = []
+
+    def validator(answer):
+        calls.append(answer)
+        raise ValueError("Invalid grounded answer")
+
+    result = asyncio.run(
+        failover_service.generate_with_failover(
+            PROMPT,
+            validator=validator,
+        )
+    )
+
+    assert result.answer == failover_service.FALLBACK_RESPONSE
+    assert result.source == "fallback"
+    assert result.fallback is True
+    assert result.engine is None
+    assert calls == ["Jawaban Ollama"]
+
+    gemini.assert_awaited_once_with(PROMPT)
+    ollama.assert_awaited_once_with(PROMPT)
