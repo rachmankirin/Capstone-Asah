@@ -1,6 +1,8 @@
 
 # QA Report — AI-11 Chatbot Integration
 
+> **Pembaruan 15 Desember 2026:** Bagian 1-23 merupakan laporan historis pengujian awal. Hasil reconciliation terhadap snapshot main terbaru yang diperiksa tersedia pada Bagian 24. Status AI-11 masih In Progress sampai acceptance website selesai.
+
 ## 1. Informasi Pengujian
 
 | Parameter | Keterangan |
@@ -610,3 +612,188 @@ dan pengujian end-to-end setelah routing AI-06
 serta komponen terkait tersedia.
 
 Status AI-11: In Progress.
+
+## 24. Backend Reconciliation - 15 Desember 2026
+
+### 24.1. Review Checkpoint
+
+| Parameter | Value |
+| --- | --- |
+| AI-11 source checkpoint | `7083cc5` |
+| Backend main snapshot | `1ce2cb4` |
+| Operating system | Windows |
+| Node.js | v24.14.0 |
+| Vitest | 5.1.2 |
+| Testing environment | Isolated backend sandbox |
+| Source export | Exact Git blobs |
+| Backend source files verified | 102 |
+| Original AI-11 test files | 2 |
+| Additional existing backend test files | 5 |
+
+Snapshot backend yang diperiksa:
+
+`1ce2cb44dc282325e2eef645d1b704db28215334`
+
+Source AI-11 yang digunakan:
+
+`7083cc57c25c98c0b775cf100fdaa911287c50c3`
+
+Tidak dilakukan perubahan pada kedua integration test AI-11
+selama reconciliation.
+
+### 24.2. Backend Change Review
+
+Sebanyak 11 critical paths dibandingkan.
+Delapan file tidak berubah dan tiga file berubah.
+
+| File | Change | Assessment |
+| --- | --- | --- |
+| `backend/src/config/env.ts` | Default kosong untuk token service opsional | Regression PASS |
+| `backend/src/routes/chat.ts` | Default tanggal dihitung saat validasi melalui `wibToday()` | Regression PASS |
+| `docs/system-design.md` | Pembaruan hosting dan keputusan kontrak | Reviewed |
+
+Implementasi `aiClient.ts`, `chat.service.ts`,
+dan dependency definitions tidak berubah pada
+checkpoint yang dibandingkan.
+
+Perbedaan fingerprint pada percobaan export awal
+disebabkan oleh perbedaan line ending LF/CRLF.
+Recovery menggunakan exact Git blobs berhasil
+mempertahankan fingerprint source tanpa mengubah
+production implementation.
+
+### 24.3. Targeted Regression Results
+
+| Test file | Passed | Failed |
+| --- | ---: | ---: |
+| `ai11-chat-integration.test.ts` | 16 | 0 |
+| `ai11-chat-history.test.ts` | 6 | 0 |
+| `aiClient.test.ts` | 1 | 0 |
+| `env.test.ts` | 3 | 0 |
+| `internalToken.test.ts` | 4 | 0 |
+| `queryDefaults.test.ts` | 3 | 0 |
+| `wib.test.ts` | 4 | 0 |
+| **Total** | **37** | **0** |
+
+- AI-11 targeted regression: 22/22 PASS.
+- Additional existing backend regression: 15/15 PASS.
+- Combined targeted regression: 37/37 PASS.
+- Test files: 7.
+- Failed tests: 0.
+- Pending tests: 0.
+- Vitest exit code: 0 pada kedua eksekusi.
+
+Lima file tambahan merupakan test yang sudah tersedia
+pada backend main, bukan kontribusi test baru AI-11.
+
+Hasil historis full backend regression 79 passed
+tetap dipertahankan pada Bagian 14.
+
+Hasil 37 passed tidak dijumlahkan dengan 79 passed.
+Full backend regression terbaru belum dijalankan.
+
+### 24.4. Route and Environment Coverage
+
+- AI Service belum dikonfigurasi: HTTP 503.
+- Environment configuration menggunakan default yang aman.
+- Optional service tokens memiliki default string kosong.
+- Kredensial Supabase yang tidak tersedia ditolak.
+- Internal server token belum tersedia: HTTP 503.
+- Request tanpa internal token atau dengan token salah: HTTP 401.
+- Request dengan internal token benar diteruskan.
+- Default tanggal mengikuti pergantian hari WIB.
+- Rentang tanggal WIB dikonversi ke UTC dengan benar.
+- Tanggal tidak valid ditolak.
+- Pembatasan tanggal kasir dan owner diuji pada utility.
+
+Pengujian tersebut bukan verifikasi autentikasi
+atau database pada deployment produksi.
+
+### 24.5. Integration Contract Update
+
+- C1: Budget generation 20 detik dan timeout backend
+  25 detik masih menjadi kontrak terdokumentasi.
+  Rekomendasi mentor sekitar 10 detik perlu
+  diverifikasi melalui pengujian end-to-end.
+- C2 dan C3: Implementasi PR #47 menggunakan guardrail
+  pada `/chat` dan confidence `null` untuk OOS.
+  Integrasi final mengikuti hasil review dan merge tim.
+- C4: Generic AI HTTP 503 pada snapshot backend
+  yang diuji masih dipetakan menjadi `502 AI_ERROR`.
+  Mapping structured `CHAT_UNAVAILABLE` dan
+  `BACKEND_UNAVAILABLE` mengikuti penyelesaian PR #61.
+  Regression C4 pada hasil integrasi final masih diperlukan.
+- C5: Analisis sentimen menggunakan alur sinkron.
+  Pengujian review dan sentimen berada di luar
+  scope targeted chatbot regression ini.
+- C6: `GET /health` AI Service menggunakan Bearer
+  service token. Endpoint `GET /` tetap public.
+  Health check tidak membuktikan readiness
+  seluruh pipeline chatbot.
+
+### 24.6. Component Integration Checkpoints
+
+| Component | Reviewed status |
+| --- | --- |
+| AI-05 | Intent classification endpoint merged |
+| AI-06 PR #47 | Independent review terhadap `3182c6b` telah dilakukan |
+| AI-07 PR #48 | RAG implementation dan RAM profile tersedia pada `17941e4` |
+| AI-08 PR #43 | Failover dan health check tersedia di main snapshot |
+| AI-09 PR #42 | Configuration lock `d37b57b`; official validation dan historical OOS selesai, blind acceptance pending |
+| AI-10 PR #44 | Sentiment endpoint tersedia di main snapshot |
+| FS-10 PR #51 | Frontend chatbot telah direview pada snapshot terpisah; acceptance website pending |
+| FS-12 PR #61 | Final C4 integration verification pending |
+
+Status tersebut merupakan checkpoint review,
+bukan konfirmasi bahwa semua PR telah merged
+atau semua komponen sudah terpasang di deployment.
+
+System design mendokumentasikan Vercel untuk frontend
+dan Vercel Functions untuk backend.
+Konfigurasi deployment aktual masih perlu
+dikonfirmasi bersama Full Stack.
+
+### 24.7. Remaining Acceptance Checklist
+
+- [ ] Final wiring guardrail AI-09.
+- [ ] Final wiring RAG provider AI-07 dan failover AI-08.
+- [ ] Verifikasi deployment AI Service dan backend.
+- [ ] Verifikasi konfigurasi service authentication
+      tanpa mengekspos token.
+- [ ] Owner dapat membuka chatbot dan mengirim pertanyaan.
+- [ ] Jawaban stok sesuai halaman stok.
+- [ ] Jawaban omzet sesuai data backend.
+- [ ] Keluhan tercatat pada `chat_logs`.
+- [ ] Jawaban SOP memiliki grounding yang sesuai.
+- [ ] Pertanyaan OOS ditolak secara sopan.
+- [ ] Backend unavailable tidak menghasilkan angka fiktif.
+- [ ] Website menampilkan pesan error yang jelas.
+- [ ] Gemini gagal dan Ollama mengambil alih.
+- [ ] Kedua generation engine gagal dan static fallback tampil.
+- [ ] Riwayat chatbot tetap tersedia setelah reload.
+- [ ] Authorization owner dan validasi input terverifikasi.
+- [ ] Latency end-to-end dicatat dan dibandingkan
+      dengan budget yang disepakati.
+
+Checklist ini melengkapi planned scenarios pada Bagian 18.
+Seluruh skenario live tetap berstatus PENDING.
+
+### 24.8. Reconciliation Conclusion
+
+Backend readiness AI-11 pada checkpoint yang diperiksa
+didukung oleh 37/37 targeted regression tests.
+
+Kedua integration test AI-11 tetap dapat dipertahankan
+tanpa perubahan source.
+
+Pengujian tidak menggunakan AI Service aktual,
+database produksi, atau browser production deployment.
+Tidak dilakukan retraining, official evaluation AI-09,
+atau perubahan configuration lock.
+
+Backend readiness evidence siap diajukan untuk
+review melalui Draft PR.
+
+**Overall AI-11 status: In Progress.**
+
+**Website acceptance: PENDING.**
