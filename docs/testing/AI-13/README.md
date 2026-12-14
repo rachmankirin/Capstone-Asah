@@ -1,20 +1,20 @@
 # AI-13 — Chatbot bertanya balik
 
-Diuji 13–14 Desember 2026 di macOS, Python 3.11, di atas AI-06 (#47 `c0e3391`) dan FS-10 (#51 `7596293`).
+Diuji 13–14 Desember 2026 di macOS, Python 3.11. Angka di bawah adalah hasil uji ulang setelah digabung dengan AI-06 (#47 `3182c6b`), FS-10 (#51 `7596293`), dan `main` per 14 Desember 2026.
 
 ## Uji otomatis
 
 | Bagian | Perintah | Hasil |
 | --- | --- | --- |
-| AI service | `python -m pytest` | 726 lulus (637 sebelumnya + 89 baru) |
-| Backend | `npm run typecheck && npm test` | 67 lulus |
+| AI service | `python -m pytest` | 1.017 lulus (922 dari #47 + 95 AI-13) |
+| Backend | `npm run typecheck && npm test` | 85 lulus |
 | Frontend | `npx tsc -b && npx eslint src && npx vite build` | Lulus |
 
 `test_every_option_leads_to_an_answer` mengirim ulang teks setiap pilihan ke classifier E13 dan penyusun jawaban. Semua pilihan terjawab dan tidak ada yang ditanya balik lagi.
 
 ## Uji dengan guardrail C2-R4B
 
-Dijalankan di salinan lokal bersama guardrail #42 (`35be4a1`), dengan katalog 44 produk dari manifest #42 serta jumlah stok dan kategori contoh. Val dan test set tidak dipakai.
+Dijalankan di salinan lokal bersama guardrail #42 (`d37b57b`), dengan katalog 44 produk dari manifest #42 serta jumlah stok dan kategori contoh. Val dan test set tidak dipakai.
 
 | Data | Hasil |
 | --- | --- |
@@ -29,6 +29,8 @@ Dijalankan di salinan lokal bersama guardrail #42 (`35be4a1`), dengan katalog 44
 | Typo produk dengan beberapa lokasi tidak ditanya balik (Meiza, 13 Des) | Daftar lokasi dibaca sebagai satu permintaan, dan semua lokasinya dipertahankan |
 | Panjang `label` belum dibatasi di backend (Fawwaz, 14 Des) | Batas 120 karakter, sama dengan skema AI service |
 | Penjelasan field `clarification` ambigu (Fawwaz, 14 Des) | Perilaku AI service dan backend ditulis terpisah di system-design dan OpenAPI |
+
+Setelah F47-01, F47-08, dan F47-09 di #47, "dada ayam masih ada?", "stok paket dada", dan "stok paha, dada, sayap" langsung dijawab, jadi tidak lagi ditanya balik.
 
 Filter dikenali dari daftar kata dan katalog produk. Filter di luar daftar, misalnya nama cabang, masih bisa mendapat pilihan, tetapi labelnya tetap menyebut "Total omzet".
 

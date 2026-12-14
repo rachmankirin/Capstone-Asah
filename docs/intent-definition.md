@@ -2,7 +2,7 @@
 
 **Tanggal:** 24 November 2026
 **Tim:** A26-CS177
-**Revisi terbaru:** Versi 1.3 — 13 Desember 2026, aturan bertanya balik (§4.6, AI-13) usulan Abdur (ketua); disetujui Fawwaz dari sisi FS pada 14 Desember 2026, menunggu konfirmasi Ulya.
+**Revisi terbaru:** Versi 1.3 — 13 Desember 2026, aturan bertanya balik (§4.6, AI-13) usulan Abdur (ketua); disetujui Fawwaz (FS) dan Ulya (AI) pada 14 Desember 2026 di PR #53.
 **Revisi sebelumnya:** Versi 1.2 — 8 Desember 2026, berdasarkan review AI-04 (PR #21) dan kesepakatan AI yang dikonfirmasi ketua melalui koordinasi 8 Desember 2026.
 
 ## 1. Tujuan

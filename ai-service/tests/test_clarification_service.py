@@ -107,6 +107,8 @@ def test_short_catalog_is_answered_directly():
 @pytest.mark.parametrize("text", [
     "stok paha", "stok paha atas", "stok di freezer", "stok ayam", "stok minuman",
     "berapa stok semua produk", "total stok", "stok paha dan dada",
+    # Answered by the stock service since F47-01, F47-08, and F47-09.
+    "dada ayam masih ada?", "stok paket dada", "stok paha, dada, sayap",
 ])
 def test_answerable_stock_is_not_asked(snapshot, text):
     assert clarify_stock(text, snapshot) is None
@@ -124,8 +126,8 @@ def test_unrelated_product_gets_no_suggestion(snapshot, text):
     ("stok nuget", ["Nugget"]),
     ("stok perkdel", ["Perkedel"]),
     ("stok tebel", ["Tbl Pet", "Tbl Kaca", "Tbl Pack"]),
-    ("dada ayam masih ada?", ["Dada Atas", "Dada Bawah"]),
-    ("stok paket dada", ["Paket Besar Dada Atas", "Paket Hemat Dada Bawah"]),
+    ("stok ayam sayaap", ["Sayap"]),
+    ("stok paket dadda", ["Paket Besar Dada Atas", "Paket Hemat Dada Bawah"]),
 ])
 def test_similar_products_are_offered(snapshot, text, expected):
     result = clarify_stock(text, snapshot)
@@ -140,7 +142,7 @@ def test_requested_location_is_kept(snapshot):
 
 @pytest.mark.parametrize("text", [
     "stok phaa atas di freezer dan etalase", "stok phaa atas di freezer sama etalase",
-    "stok phaa atas freezer etalase",
+    "stok phaa atas freezer etalase", "stok phaa atas di freezer, etalase",
 ])
 def test_several_locations_are_one_product(snapshot, text):
     _, clarification = clarify_stock(text, snapshot)
@@ -229,6 +231,7 @@ def test_future_named_date_is_not_offered():
     "omzet tanggal 0", "omzet tanggal 5 sama 6", "omzet tanggal 5/13",
     # Filters must not be dropped silently by the offered dates.
     "omzet qris tanggal 5", "omzet paha atas tanggal 5",
+    "omzet tanggal 5 kasir budi", "laba tanggal 5",
 ])
 def test_other_sales_questions_are_not_asked(text):
     assert ask_sales(text) is None
@@ -236,7 +239,7 @@ def test_other_sales_questions_are_not_asked(text):
 
 ASKING = [
     "cek stok dong", "stok phaa atas", "stok phaa atas di freezer", "stok tebel",
-    "dada ayam masih ada?", "stok paket dada", "omzet tanggal 5", "omzet minggu ini",
+    "stok ayam sayaap", "stok paket dadda", "omzet tanggal 5", "omzet minggu ini",
     "omzet tanggal 3 november kemarin", "stok phaa atas di freezer dan etalase",
 ]
 
