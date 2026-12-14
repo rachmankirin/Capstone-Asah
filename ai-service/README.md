@@ -99,7 +99,8 @@ diuji secara lokal.
 | AI-07 Adapter Regression | 25/25 passed |
 | Health Service | 18/18 passed |
 | Health Endpoint | 17/17 passed |
-| Full Regression Testing | 192/192 passed |
+| Combined Full Regression Testing | 296/296 passed |
+| Combined Endpoint Smoke Testing | 10/10 PASS |
 | Swagger Authentication and Regression Testing | 5/5 PASS |
 | Actual Gemini Generation | Passed |
 | Actual Ollama Failover | Passed pada uji ulang |
@@ -3622,6 +3623,36 @@ untuk mengurangi risiko cold start.
 Rekomendasi tersebut belum merupakan implementasi
 automatic warm-up pada startup AI Service.
 
+### Post-Rebase Combined Verification
+
+Sinkronisasi dengan `main` dilakukan setelah PR #44 merge.
+Revisi validator dan dokumentasi C6 diterapkan kembali di
+atas commit sinkronisasi `5623270`.
+
+Pengujian dilakukan pada 14 Desember 2026 terhadap
+technical checkpoint `9cccfb4`.
+
+| Verification | Result |
+| --- | --- |
+| Combined full regression | 296/296 PASS |
+| Failover regression | 28/28 PASS |
+| Combined endpoint smoke testing | 10/10 PASS |
+| Combined OpenAPI consistency | MATCH |
+| E13 and T09 artifact integrity | MATCH |
+| Sequential T09 caching | 1 miss, 1 hit |
+| Application lifespan cleanup | PASS |
+
+Pengujian mencakup endpoint `/`, `/health`,
+`/predict-intent`, dan `/analyze-sentiment` dalam
+satu aplikasi menggunakan artefak E13 dan T09 asli.
+
+Pemeriksaan eksternal Gemini dan Ollama menggunakan mock.
+Hasil ini belum menggantikan acceptance testing pipeline
+`/chat` dengan provider aktual.
+
+Detail pengujian tersedia pada
+[QA Report AI-08](../docs/testing/AI-08/README.md).
+
 ### Status Integrasi AI-08
 
 | Acceptance criteria | Status |
@@ -3633,7 +3664,10 @@ automatic warm-up pada startup AI Service.
 | Health check menolak request tanpa token valid | PASS |
 | Root endpoint tanpa token | PASS |
 | Health endpoint automated testing | 17/17 PASS |
-| Full regression testing | 192/192 PASS |
+| Combined full regression testing | 296/296 PASS |
+| Combined endpoint smoke testing | 10/10 PASS |
+| Combined OpenAPI consistency | MATCH |
+| E13 and T09 artifact integrity | MATCH |
 | Validator regression | 9/9 PASS |
 | Failover regression | 28/28 PASS |
 | AI-07 cross-branch compatibility | 6/6 PASS |

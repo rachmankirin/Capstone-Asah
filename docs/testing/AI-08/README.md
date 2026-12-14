@@ -97,6 +97,7 @@ Resolusi konflik mempertahankan:
 | Setelah rebase dengan AI-05 | 176 | 0 |
 | Setelah implementasi autentikasi C6 | 183 | 0 |
 | Setelah implementasi generation validator | 192 | 0 |
+| Setelah sinkronisasi AI-10 dan rebase validator | 296 | 0 |
 
 ### 6.2. Final Regression Testing
 
@@ -522,7 +523,10 @@ Re-review terhadap revisi terbaru masih diperlukan.
 | Health check dengan token valid | PASS |
 | Health check menolak token tidak valid | PASS |
 | Root endpoint tetap terbuka | PASS |
-| Full regression testing | 192/192 PASS |
+| Combined full regression testing | 296/296 PASS |
+| Combined endpoint smoke testing | 10/10 PASS |
+| Combined OpenAPI consistency | MATCH |
+| E13 and T09 artifact integrity | MATCH |
 | Validator regression | 9/9 PASS |
 | Failover regression | 28/28 PASS |
 | AI-07 cross-branch compatibility | 6/6 PASS |
@@ -590,7 +594,10 @@ testing, dan actual Swagger testing.
 
 Hasil pengujian terbaru menunjukkan:
 
-- Full regression testing: 192/192 PASS.
+- Combined full regression testing: 296/296 PASS.
+- Combined endpoint smoke testing: 10/10 PASS.
+- Combined OpenAPI consistency: MATCH.
+- E13 and T09 artifact integrity: MATCH.
 - Validator regression: 9/9 PASS.
 - Failover regression: 28/28 PASS.
 - AI-07 cross-branch compatibility: 6/6 PASS.
@@ -715,3 +722,88 @@ tests dan compatibility testing AI-07 pada skenario yang diuji.
 Final acceptance tetap menunggu integrasi `/chat`,
 pengujian bersama FS-12, sinkronisasi repository,
 CI, dan review tim.
+
+## 19. Post-Rebase Combined Verification
+
+### 19.1. Testing Information
+
+| Component | Value |
+| --- | --- |
+| Testing date | 14 December 2026 |
+| Tester | Ulya Sara |
+| Operating system | Windows |
+| Python | 3.11.9 |
+| pytest | 9.2.0 |
+| Upstream main | `5d66db6` |
+| Synchronization commit | `5623270` |
+| Previous validator checkpoint | `d40d620` |
+| Post-rebase technical checkpoint | `9cccfb4` |
+
+Konflik pada `system-design.md` dan `open-questions.md`
+diselesaikan dengan mempertahankan keputusan C5 terbaru
+dari main dan dokumentasi kesepakatan C6 melalui WhatsApp.
+
+Production code dan regression tests validator tetap
+identik dengan checkpoint sebelum rebase.
+
+### 19.2. Combined Regression Results
+
+| Verification | Result |
+| --- | --- |
+| Dependency consistency | PASS |
+| Failover regression | 28/28 PASS |
+| Combined full regression | 296/296 PASS |
+| Test failures | 0 |
+| Regression duration | 8.52 seconds |
+| Warnings | 1 DeprecationWarning |
+| Combined OpenAPI consistency | MATCH |
+| Git whitespace check | PASS |
+
+### 19.3. Combined Endpoint Smoke Testing
+
+| ID | Scenario | Actual Result |
+| --- | --- | --- |
+| SM-01 | Public root endpoint | HTTP 200 PASS |
+| SM-02 | Missing service token | HTTP 401 PASS |
+| SM-03 | Invalid service token | HTTP 401 PASS |
+| SM-04 | Authenticated health check | HTTP 200 PASS |
+| SM-05 | Both generation engines down | HTTP 200 PASS |
+| SM-06 | Actual E13 inference | PASS |
+| SM-07 | Actual T09 inference | 2/2 PASS |
+| SM-08 | Missing server token | HTTP 503 PASS |
+| SM-09 | Swagger accessibility | PASS |
+| SM-10 | Combined OpenAPI consistency | MATCH |
+
+Result: 10/10 PASS.
+
+### 19.4. Model and Runtime Verification
+
+| Verification | Result |
+| --- | --- |
+| E13 inference | `cek_omzet`, confidence 0.9669 |
+| T09 positive inference | `positif`, confidence 0.8157 |
+| T09 negative inference | `negatif`, confidence 0.8797 |
+| E13 SHA-256 | MATCH |
+| T09 SHA-256 | MATCH |
+| T09 sequential cache | 1 miss, 1 hit |
+| Application lifespan cleanup | PASS |
+
+Tidak dilakukan retraining, perubahan artefak model,
+atau pengulangan official final test dataset.
+
+### 19.5. Conclusion and Limitations
+
+Sinkronisasi AI-08 dengan AI-05 dan AI-10 berhasil
+melewati seluruh combined regression dan smoke tests
+pada skenario yang diuji.
+
+Pengujian menggunakan FastAPI TestClient, artefak E13
+dan T09 asli, dummy service token, serta mock pemeriksaan
+eksternal Gemini dan Ollama.
+
+Hasil ini membuktikan kompatibilitas lokal pada lingkup
+endpoint yang diuji, bukan acceptance testing deployment
+atau pipeline `/chat` secara end-to-end.
+
+Finalisasi PR tetap memerlukan CI terbaru, konfirmasi
+C6 pada GitHub, dan re-review tim.
