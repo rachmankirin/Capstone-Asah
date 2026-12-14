@@ -75,7 +75,7 @@ Status per 14 Des 2026:
 | Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Selesai; rekomendasi masih baseline dari data dummy |
 | Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: draf SOP v0 tersedia (menunggu konfirmasi Mas Fawad), pipeline RAG, endpoint `/chat`, dan panel owner sedang direview dan belum tersambung |
 | Chatbot bertanya balik dengan tombol pilihan | Tambahan | AI | Berjalan (AI-13): menunggu endpoint chatbot (AI-06) dan panel (FS-10) |
-| Sentiment analysis ulasan | Tambahan | AI | Berjalan: model T09 selesai, endpoint `/analyze-sentiment` sedang direview, tampilan di halaman laporan menyusul |
+| Sentiment analysis ulasan | Tambahan | AI | Berjalan: model T09 dan endpoint `/analyze-sentiment` selesai; tampilan di halaman laporan menyusul |
 | Dasbor analisis interaktif | Tambahan | DS | Selesai (dasbor Streamlit lokal siap; deploy URL menyusul) |
 | Prediksi kebutuhan stok harian | Tambahan | DS | Selesai (model Ridge dievaluasi di data dummy; hasil prediksi tersedia untuk 1–7 Des, integrasi web menyusul) |
 | Peringatan stok menipis | Tambahan | FS | Selesai; nilai batas minimum menunggu Mas Fawad |

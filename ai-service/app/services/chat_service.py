@@ -54,7 +54,8 @@ class ChatService:
             request.text,
             product_names=snapshot.product_names if snapshot is not None else None,
         )
-        # Use raw classifier confidence; ChatResponse handles rounding.
+        # Preserve raw classifier confidence for supported intents.
+        # OOS responses do not expose classifier confidence.
         confidence = result.confidence
         intent = result.routing_intent
         if result.accepted is None:
@@ -62,7 +63,7 @@ class ChatService:
         if result.accepted is False:
             if intent != "out_of_scope":
                 raise RuntimeError("Inconsistent guardrail rejection")
-            return build_out_of_scope_response(confidence)
+            return build_out_of_scope_response()
         if result.accepted is not True or intent != result.predicted_intent:
             raise RuntimeError("Inconsistent classification result")
 
@@ -77,13 +78,16 @@ class ChatService:
                 answer = build_stock_answer(request.text, snapshot)
         elif intent == "cek_omzet":
             today = wib_today()
-            clarified = clarify_sales(
-                request.text, today,
-                snapshot.product_names if snapshot is not None else None,
+            product_names = (
+                snapshot.product_names if snapshot is not None else None
             )
+            clarified = clarify_sales(request.text, today, product_names)
             if clarified is None:
                 answer = await answer_sales(
-                    request.text, self._backend_client, today=today,
+                    request.text,
+                    self._backend_client,
+                    today=today,
+                    product_names=product_names,
                 )
         elif intent == "tanya_sop":
             sop = await self._sop_service.answer(request.text)

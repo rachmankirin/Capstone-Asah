@@ -6691,3 +6691,706 @@ PR #47 tetap berstatus Draft selama remaining
 contract decisions, dependency integration,
 acceptance testing, dan final approval masih
 dalam proses penyelesaian.
+
+## 26. Follow-up Review — F47-07 Sales Scope Over-rejection
+
+### 26.1. Evaluation Identity
+
+| Parameter | Value |
+|---|---|
+| Task | AI-06 |
+| Related PR | #47 |
+| Finding | F47-07 |
+| Implementation and testing | Ulya Sara |
+| Testing date | 14 December 2026 |
+| Branch | ai/AI-06-chat-routing |
+| Baseline commit | c0e33913561bce0f31ba690d6ea74749d69c663b |
+| Python | 3.11.9 |
+| Pytest | 9.2.0 |
+| Environment | Windows |
+| Official AI-09 blind evaluation | HOLD |
+
+### 26.2. Problem Statement
+
+Conservative sales scope validation introduced
+in IR47-14 rejected several valid daily aggregate
+sales questions containing ordinary prepositions,
+informal expressions, and temporal particles.
+
+F47-07 improves aggregate sales acceptance
+while preserving conservative validation of
+unsupported business filters.
+
+### 26.3. Implementation
+
+- Expand aggregate sales vocabulary.
+- Introduce SCOPE_UNCLEAR.
+- Introduce SALES_FILTER_WORDS.
+- Introduce SALES_FILTER_PATTERN.
+- Replace the previous boolean scope helper
+  with _sales_scope_rejection().
+- Preserve date validation priority.
+- Reuse match_dynamic_product_context().
+- Pass stock snapshot product names from
+  Chat Service to Sales Service.
+- Prevent sales-summary requests for rejected scope.
+- Avoid additional catalog requests.
+- Preserve existing ChatResponse metadata.
+
+Modified implementation and test files:
+
+| File | Change |
+|---|---|
+| app/services/sales_service.py | Scope validation |
+| app/services/chat_service.py | Dynamic catalog reuse |
+| tests/test_sales_service.py | 38 regression cases |
+| tests/test_chat_service.py | 12 integration cases |
+
+### 26.4. Response Behavior
+
+| Scenario | Result |
+|---|---|
+| Valid daily aggregate | Fetch daily sales summary |
+| Known unsupported filter | SCOPE_UNSUPPORTED |
+| Unknown scope | SCOPE_UNCLEAR |
+| Unsupported period | PERIOD_UNSUPPORTED |
+| Invalid or future date | Existing date response |
+| Dynamic product filter | SCOPE_UNSUPPORTED |
+| Unknown product without catalog | SCOPE_UNCLEAR |
+
+Examples of supported questions:
+
+- berapa omzet pada tanggal 5 desember
+- sudah berapa omzet hari ini
+- omzet kemarin gimana
+- berapa omzet yang masuk hari ini
+- total omzet seluruh produk hari ini
+
+Neutral clarification:
+
+> Cakupan omzet yang dimaksud belum jelas.
+> Silakan tanyakan total omzet toko untuk hari ini,
+> kemarin, atau satu tanggal tertentu.
+
+Tested response metadata:
+
+- intent: cek_omzet
+- source: database
+- fallback: False
+
+Scope clarification is not an AI-09
+out-of-scope classification decision.
+
+### 26.5. Backend Request Safety
+
+Date validation is performed before
+sales scope validation.
+
+Known filters and unclear scopes return
+before sales-summary retrieval.
+
+The existing stock snapshot is reused
+without additional catalog requests.
+
+Rejected sales requests may still perform
+the existing stock-summary request for
+classification context.
+
+No sales-summary request or SOP generation
+is performed for tested rejected scopes.
+
+### 26.6. Targeted Regression Testing
+
+| Test group | Cases | Result |
+|---|---:|---|
+| Supported daily sales | 6 | PASS |
+| Unsupported or unclear scope | 13 | PASS |
+| Catalog availability | 3 | PASS |
+| Additional scope edge cases | 16 | PASS |
+| Chat Service integration | 12 | PASS |
+| Total | 50 | PASS |
+
+Tests use fixed business dates,
+synthetic backend responses,
+httpx.MockTransport, and simulated
+classifier and guardrail dependencies.
+
+Positive cases verify the requested date
+and exactly one sales-summary request.
+
+Negative cases verify the expected
+response and zero sales-summary requests.
+
+### 26.7. Regression Results
+
+| Test suite | Passed | Failed |
+|---|---:|---:|
+| Targeted Sales Service | 38 | 0 |
+| Chat Service integration | 12 | 0 |
+| Complete F47-07 regression | 50 | 0 |
+| Full Sales Service | 172 | 0 |
+| Full Chat Service | 113 | 0 |
+| Combined Sales and Chat | 285 | 0 |
+| Full permitted AI Service | 687 | 0 |
+
+These test suites overlap.
+Their counts must not be added.
+
+### 26.8. Training-only Evaluation Protocol
+
+| Parameter | Value |
+|---|---|
+| Dataset | data-science/datasets/intent_train.csv |
+| Total training rows | 560 |
+| Selected intent | cek_omzet |
+| Selected samples | 144 |
+| Fixed business date | 2026-12-14 |
+| Backend | HTTP mock transport |
+| Dynamic catalog | Unavailable |
+| Total service evaluations | 288 |
+
+Training dataset SHA-256:
+
+7FF7AA574560E49A683C871374ACCBF172F81936E8D6D36BEB5761B672746374
+
+No validation, test, or official blind dataset
+was used by the coverage evaluation script.
+
+No model retraining or guardrail tuning
+was performed.
+
+### 26.9. Training-only Coverage Results
+
+| Category | Baseline | Candidate |
+|---|---:|---:|
+| Supported | 17 | 21 |
+| Scope unsupported | 81 | 31 |
+| Scope unclear | 0 | 46 |
+| Date unclear | 30 | 30 |
+| Period unsupported | 16 | 16 |
+| Total | 144 | 144 |
+
+| Metric | Result |
+|---|---|
+| Baseline coverage | 11.81% |
+| Candidate coverage | 14.58% |
+| Coverage improvement | +2.78 percentage points |
+| Newly supported | 4 |
+| Newly rejected | 0 |
+| Changed dates | 0 |
+| Evaluation errors | 0 |
+
+Coverage represents service-level acceptance
+among the selected sales-intent training samples.
+
+A complete independently annotated scope
+ground-truth set was not established.
+
+Coverage is not classifier accuracy,
+guardrail false rejection rate, or an
+estimate of production generalization.
+
+### 26.10. Newly Supported Sample Audit
+
+| Sample ID | Expected date | Actual date | Requests |
+|---|---|---|---:|
+| TRN0161 | 2026-12-14 | 2026-12-14 | 1 |
+| TRN0177 | 2026-11-20 | 2026-11-20 | 1 |
+| TRN0200 | 2026-11-12 | 2026-11-12 | 1 |
+| TRN0214 | 2026-11-23 | 2026-11-23 | 1 |
+
+All four newly supported samples were manually
+reviewed as valid daily aggregate requests.
+
+### 26.11. Accepted Sample Audit
+
+| Verification | Result |
+|---|---|
+| Accepted samples reviewed | 21 |
+| Correct business dates | 21/21 |
+| Exactly one sales-summary request | 21/21 |
+| Rejected candidate samples | 123 |
+| Rejected samples with sales requests | 0/123 |
+
+The evaluator identifies supported behavior
+using observed sales-summary requests.
+
+Request counts are descriptive results,
+not independent ground-truth safety labels.
+
+Targeted negative regression tests provide
+separate assertions for request prevention.
+
+Revenue and transaction values were synthetic.
+
+### 26.12. Full AI Service Regression
+
+| Metric | Result |
+|---|---:|
+| Test modules | 16 |
+| Collected tests | 687 |
+| Executed tests | 687 |
+| Passed | 687 |
+| Failed | 0 |
+| Errors | 0 |
+| Skipped | 0 |
+| Warnings | 1 |
+| Duration | 12.91 seconds |
+
+The regression used explicitly selected test
+modules, a temporary pytest configuration,
+and disabled automatic third-party plugin loading.
+
+The duration is automated test execution time,
+not production chatbot latency.
+
+### 26.13. Protected File Integrity
+
+| Protected file | Result |
+|---|---|
+| app/services/chat_service.py | SHA-256 MATCH |
+| app/services/sales_service.py | SHA-256 MATCH |
+| tests/test_chat_service.py | SHA-256 MATCH |
+| tests/test_sales_service.py | SHA-256 MATCH |
+| models/intent_e13.joblib | SHA-256 MATCH |
+| data-science/datasets/intent_train.csv | SHA-256 MATCH |
+
+Independent hash verification: 6/6 PASS.
+
+Corrected JSON manifest verification: 6/6 PASS.
+
+E13 artifact SHA-256:
+
+7D172D7ACD1A9554B717CB5D9B381BD1E54B3C0D4E3ED554B095B8EB2E27B5DF
+
+No protected file changed during regression.
+
+### 26.14. Warning and Integrity Incident
+
+The regression produced one OpenTelemetry
+DeprecationWarning from FastAPI telemetry.
+
+Git also reported LF-to-CRLF warnings.
+
+The initial PowerShell integrity script
+produced a false mismatch due to nested array
+handling in Windows PowerShell 5.1.
+
+Independent hash verification confirmed
+that all six protected files were unchanged.
+
+Removing the additional array wrapper
+corrected the verification.
+
+Incident status: RESOLVED.
+
+No dependency upgrades, source changes,
+model changes, or dataset changes were
+required to resolve this incident.
+
+### 26.15. Implementation Diff and API Verification
+
+| Verification | Result |
+|---|---|
+| Expected modified implementation and test files | 4/4 PASS |
+| Insertions before documentation | 849 |
+| Deletions before documentation | 21 |
+| Git whitespace check | PASS |
+| HEAD unchanged during regression | PASS |
+| OpenAPI consistency | PASS |
+
+Earlier diff statistics differed by two
+insertions. The exact cause was not established.
+
+The final diff was reviewed and protected
+file hashes matched the regression baseline.
+
+No public API schema change was introduced.
+
+### 26.16. Evaluation Evidence
+
+Eleven evaluation artifacts were verified,
+including comparison CSV, summary JSON,
+evaluation scripts, regression logs,
+JUnit XML, hash manifest, and reports.
+
+A local backup was verified using SHA-256.
+
+Raw evaluation outputs and machine-specific
+paths are not included in this documentation.
+
+### 26.17. Remaining Limitations
+
+- Temporal abbreviations remain incomplete.
+- Informal sales vocabulary remains limited.
+- Sundanese and Serang Javanese normalization
+  remains incomplete.
+- Dynamic catalog vocabulary collisions may
+  still cause over-rejection.
+- Product, category, payment, channel, shift,
+  weekly, and monthly aggregation are unsupported.
+- Actual guardrail acceptance remains pending.
+- Live-backend acceptance remains pending.
+- Production latency remains unverified.
+
+Temporal normalization must be considered
+before expanding informal temporal vocabulary
+to avoid incorrect default business dates.
+
+The remaining 123 rejected samples must not
+all be interpreted as false rejections.
+
+### 26.18. Resolution Summary
+
+| Verification | Result |
+|---|---|
+| Implementation | Completed |
+| Targeted regression | 50/50 PASS |
+| Combined regression | 285/285 PASS |
+| Full permitted regression | 687/687 PASS |
+| Training-only evaluation | Completed |
+| Newly supported requests | 4 |
+| Newly rejected requests | 0 |
+| Accepted date audit | 21/21 PASS |
+| Protected file integrity | 6/6 PASS |
+| Evidence verification | 11/11 PASS |
+| OpenAPI consistency | PASS |
+| Independent re-review | Pending |
+| Official AI-09 blind evaluation | HOLD |
+
+F47-07 improves tested daily aggregate sales
+handling while preserving conservative
+scope validation and date priority.
+
+The results support independent re-review,
+not final AI-06 acceptance, AI-09 acceptance,
+or production readiness.
+
+No changes were made to the classifier model,
+dataset, guardrail configuration, backend
+contract, or generation providers.
+
+PR #47 remains subject to CI, dependency
+integration, acceptance testing, and review.
+
+## 27. Follow-up Review - Remaining F47-01 and F47-09
+
+- Date: 14 December 2026.
+- PR: #47.
+- Implementation and testing: Ulya Sara.
+- Baseline commit: `beb3351`.
+- Environment: Windows, Python 3.11.9, pytest 9.2.0.
+
+### Implementation
+
+- Recognize informal stock vocabulary (`tinggal`, `potong`).
+- Separate recognized category markers during partial matching.
+- Prioritize package catalog matching for explicit package requests.
+- Reuse existing aliases in partial matching.
+- Preserve unknown-name handling, location validation, and F47-04
+  product isolation and package availability withholding.
+
+Production changes are limited to `app/services/stock_service.py`.
+Regression tests are added to `tests/test_stock_service.py`.
+
+### Verification
+
+| Test | Result |
+|---|---|
+| Initial RED | 12 failed, 5 passed (expected) |
+| Initial GREEN | 17/17 PASS |
+| Additional RED | 3 failed, 7 passed (expected) |
+| Additional GREEN | 10/10 PASS |
+| Complete new regression | 27/27 PASS |
+| Combined regression | 223/223 PASS |
+| Full permitted regression | 714/714 PASS |
+| Full regression duration | 16.28 seconds |
+| Regression exit code | 0 |
+| E13 artifact SHA-256 | MATCH |
+| Training dataset SHA-256 | MATCH |
+| Git whitespace check | PASS |
+
+Testing used synthetic stock snapshots and the same 16-module
+permitted regression suite as F47-07, with plugin autoload and
+conftest discovery disabled.
+
+One existing OpenTelemetry deprecation warning was reported.
+No official AI-09 blind evaluation was performed.
+
+### Limitations and Follow-up
+
+- Tests do not establish actual guardrail acceptance or live-backend
+  accuracy.
+- Ambiguous partial aliases and catalog-name collisions may require
+  further review.
+- F47-08 multi-product parsing remains separate.
+- Standard CI, independent re-review, and final acceptance remain
+  pending.
+
+No classifier retraining, guardrail tuning, dataset modification,
+or API schema changes were performed.
+
+## 28. Follow-up Review - F47-08 Multi-product Matching
+
+- Date: 14 December 2026.
+- PR: #47.
+- Baseline commit: `8b4c269`.
+- Implementation and testing: Ulya.
+- Environment: Windows, Python 3.11.9, pytest 9.2.0.
+
+### Implementation
+
+- Support commas alongside existing conjunction separators.
+- Protect catalog names containing commas or conjunctions.
+- Resolve implicit product lists using dynamic catalog phrases,
+  existing aliases, and longest-first matching.
+- Preserve F47-04 isolation and existing package priority in
+  the tested scenarios.
+
+Production changes: `app/services/stock_service.py`.
+Regression tests: `tests/test_stock_service.py`.
+
+### Verification
+
+| Test | Result |
+|---|---|
+| Initial RED | 6 failed, 4 passed (expected) |
+| Initial GREEN | 10/10 PASS |
+| Initial combined regression | 233/233 PASS |
+| Additional edge cases | 8/8 PASS |
+| Complete F47-08 regression | 18/18 PASS |
+| Full permitted regression | 732/732 PASS |
+| Duration | 15.63 seconds |
+| Regression exit code | 0 |
+| E13 SHA-256 | MATCH |
+| Training dataset SHA-256 | MATCH |
+| Git whitespace check | PASS |
+
+Testing used synthetic stock snapshots and the same 16-module
+permitted regression suite as the previous review follow-up,
+with plugin autoload and conftest discovery disabled.
+One OpenTelemetry deprecation warning was reported.
+
+### Limitations
+
+- Longest-first parsing does not exhaustively resolve every
+  possible catalog segmentation.
+- Unsupported implicit scopes and unknown qualifiers can fall
+  back to existing matching behavior, which may omit parts
+  of an ambiguous request.
+- Actual guardrail acceptance, live-backend acceptance,
+  independent re-review, and standard CI remain pending.
+
+No classifier retraining, guardrail tuning, dataset modification,
+or API schema changes were performed.
+Official AI-09 blind evaluation remains on HOLD.
+
+## 29. Follow-up Review - C3 Confidence Contract
+
+- Date: 14 December 2026.
+- PR: #47.
+- Baseline commit: `5c13fab`.
+- Implementation and testing: Ulya.
+- Environment: Windows, Python 3.11.9, pytest 9.2.0.
+
+### Implementation
+
+- Make ChatResponse confidence required and nullable.
+- Require null confidence exclusively for out_of_scope.
+- Preserve numeric validation and rounding for supported intents.
+- Remove the confidence parameter from the OOS response builder.
+- Preserve raw classifier confidence supplied to the guardrail.
+- Synchronize stored OpenAPI with runtime OpenAPI.
+- Preserve the classifier-only /predict-intent contract.
+
+### Verification
+
+| Test | Result |
+|---|---|
+| Initial RED | 21 failed, 187 passed (expected) |
+| Focused GREEN | 208/208 PASS |
+| Classifier regression | 86/86 PASS |
+| Initial full regression | 735 passed, 2 failed |
+| Runtime assertion follow-up | 22/22 PASS |
+| Final full permitted regression | 737/737 PASS |
+| Final duration | 13.80 seconds |
+| Regression exit code | 0 |
+| E13 SHA-256 | MATCH |
+| Training dataset SHA-256 | MATCH |
+| Stored OpenAPI consistency | PASS |
+| Unrelated OpenAPI semantic changes | NONE |
+| Git whitespace check | PASS |
+
+The initial full regression identified two runtime test assertions
+that still expected numeric confidence for OOS responses.
+Both assertions were updated to enforce the C3 contract without
+additional production code changes.
+
+The final regression used the same 16-module permitted suite,
+with plugin autoload and conftest discovery disabled.
+One existing OpenTelemetry deprecation warning was reported.
+
+### Limitations and Follow-up
+
+- OpenAPI represents the nullable numeric type; conditional
+  intent-confidence consistency is enforced by model validation.
+- Standard CI, independent re-review, actual guardrail acceptance,
+  and live-backend acceptance remain pending.
+- System design and decision documentation are handled in the
+  contract documentation follow-up.
+
+No classifier retraining, guardrail tuning, or dataset
+modification was performed.
+Official AI-09 blind evaluation remains on HOLD.
+
+## 30. Post-Rebase Integration Verification
+
+### 30.1 Testing Context
+
+| Parameter | Value |
+| --- | --- |
+| Date | 14 December 2026 |
+| Tester | Ulya Sara |
+| OS | Windows |
+| Python | 3.11.9 |
+| Original AI-06 checkpoint | `6f4e870` |
+| Upstream checkpoint | `c2b1db2` |
+| Testing checkpoint | `274364f` |
+| Local commits replayed | 18 |
+| Local commits behind upstream | 0 |
+
+The rebase integrates merged AI-08 and AI-10 changes
+while preserving the original AI-06 implementation.
+
+### 30.2 Conflict Resolution
+
+| File | Resolution |
+| --- | --- |
+| `ai-service/app/main.py` | Preserve chatbot lifecycle and all routers |
+| `ai-service/README.md` | Preserve AI-06, AI-08, and AI-10 documentation |
+| `docs/openapi-ai-service.json` | Combined runtime schema |
+| `docs/system-design.md` | Preserve AI-06 C2-C4 and upstream C5-C6 |
+| `docs/open-questions.md` | Preserve AI-06 C2-C4 and upstream C5-C6 |
+
+C1 and C7 remain unchanged. Final C4 mapping alignment
+with PR #61 is a separate documentation follow-up.
+
+### 30.3 Source Integrity
+
+- AI-06 source integrity: PASS.
+- Upstream source integrity: PASS.
+- Unexpected tracked file changes: NONE.
+- Expected overlapping files: 5.
+- All non-overlapping Git tree entries matched.
+- Git whitespace verification: PASS.
+- Working tree after regression: CLEAN.
+
+### 30.4 Combined Endpoint Verification
+
+| Method | Endpoint | Registration |
+| --- | --- | --- |
+| GET | `/` | PASS |
+| POST | `/predict-intent` | PASS |
+| POST | `/chat` | PASS |
+| GET | `/health` | PASS |
+| POST | `/analyze-sentiment` | PASS |
+
+Additional contract checks:
+
+- C3 confidence required: PASS.
+- C3 numeric/null schema: PASS.
+- Numeric confidence bounds 0-1: PASS.
+- Stored OpenAPI equals runtime OpenAPI: PASS.
+
+Endpoint registration verification does not represent
+actual backend end-to-end acceptance.
+
+### 30.5 Combined Permitted Regression
+
+Test execution from `ai-service/`, with Python 3.11.9,
+explicit module selection, plugin autoload disabled,
+and conftest discovery disabled.
+
+| Test module |
+| --- |
+| `tests/test_backend_client.py` |
+| `tests/test_chat_endpoint.py` |
+| `tests/test_chat_integration.py` |
+| `tests/test_chat_runtime.py` |
+| `tests/test_chat_schema.py` |
+| `tests/test_chat_service.py` |
+| `tests/test_classification_integration.py` |
+| `tests/test_config.py` |
+| `tests/test_intent_service.py` |
+| `tests/test_predict_intent.py` |
+| `tests/test_product_context.py` |
+| `tests/test_sales_service.py` |
+| `tests/test_setup.py` |
+| `tests/test_sop_integration.py` |
+| `tests/test_static_response_service.py` |
+| `tests/test_stock_service.py` |
+| `tests/test_failover_service.py` |
+| `tests/test_health_endpoint.py` |
+| `tests/test_health_service.py` |
+| `tests/test_ollama_service.py` |
+| `tests/test_security.py` |
+| `tests/test_sentiment_endpoint.py` |
+| `tests/test_sentiment_model_loader.py` |
+| `tests/test_sentiment_schema.py` |
+| `tests/test_sentiment_service.py` |
+
+Result:
+
+```text
+922 passed, 1 warning in 14.70s
+Regression exit code: 0
+Combined regression: PASS
+Official AI-09 evaluation remains HOLD
+```
+
+The warning is an OpenTelemetry deprecation warning
+from the FastAPI dependency.
+
+The suite contains 185 more passing test cases than the
+previous 737-test permitted regression. This difference
+includes upstream test coverage and changes to existing
+modules, not exclusively new AI-06 tests.
+
+### 30.6 Artifact Integrity
+
+| Artifact | Verification |
+| --- | --- |
+| E13 intent model | MATCH |
+| T09 sentiment model | MATCH |
+| Sentiment configuration lock | MATCH |
+| Sentiment model manifest | MATCH |
+| Intent training dataset | MATCH |
+
+SHA-256 checkpoints:
+
+- E13: `7D172D7ACD1A9554B717CB5D9B381BD1E54B3C0D4E3ED554B095B8EB2E27B5DF`
+- T09: `41BF560C13AEC6F4C2188207F60BB93F9F4FA83D2D1EA6ABE28C48FEBE15BE3D`
+- Intent training dataset: `7FF7AA574560E49A683C871374ACCBF172F81936E8D6D36BEB5761B672746374`
+
+E13, T09, and the training dataset were checked again
+after regression execution and remained unchanged.
+
+### 30.7 Remaining Acceptance
+
+- Final C4 contract alignment with PR #61.
+- Remote branch synchronization.
+- Independent AI re-review.
+- Standard CI verification.
+- Actual backend integration testing.
+- Stock result comparison against the inventory UI.
+- Actual chat log persistence.
+- Database and generation latency acceptance.
+- Actual guardrail, RAG, and generation provider integration.
+
+Official AI-09 blind evaluation remains HOLD.
+
+No classifier retraining, sentiment model retraining,
+guardrail tuning, or dataset modification was performed.
+
+The 14.70-second regression duration is not a measurement
+of production chatbot response latency.

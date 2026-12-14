@@ -21,7 +21,7 @@ from app.services.sales_service import (
     PERIOD_UNSUPPORTED,
     RELATIVE_PATTERN,
     UNSUPPORTED_PATTERN,
-    _is_supported_sales_scope,
+    _sales_scope_rejection,
     resolve_sales_period,
 )
 from app.services.stock_service import (
@@ -267,7 +267,8 @@ def clarify_sales(
         or DATE_PATTERN.search(normalized)
         or RELATIVE_PATTERN.search(remainder)
         or UNSUPPORTED_PATTERN.search(remainder)
-        or not _is_supported_sales_scope(remainder)
+        or _sales_scope_rejection(remainder, product_names=product_names)
+        is not None
     ):
         return None
 

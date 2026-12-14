@@ -123,7 +123,7 @@ def test_real_classifier_to_chat(integration, text, intent, source, answer):
     assert main.app.state.intent_service is env.model
 
 
-def test_simulated_rejection_preserves_model_confidence(integration):
+def test_c3_simulated_rejection_returns_null_confidence(integration):
     env = integration
     label, confidence = env.model.predict(OOS_TEXT)
     env.guardrail.evaluate.return_value = SimpleNamespace(accepted=False, reason="test_only_rejection")
@@ -131,9 +131,22 @@ def test_simulated_rejection_preserves_model_confidence(integration):
     assert response.status_code == 200
     result = response.json()
     assert result["intent"] == result["source"] == "out_of_scope"
-    assert result["confidence"] == round(confidence, 4)
+    assert result["confidence"] is None
     assert result["fallback"] is False
     assert env.guardrail.evaluate.call_args.kwargs["predicted_intent"] == label
+    assert env.guardrail.evaluate.call_args.kwargs["confidence"] == confidence
+
+    baseline = env.client.post(
+        "/predict-intent",
+        json={"text": OOS_TEXT},
+        headers=HEADERS,
+    )
+    assert baseline.status_code == 200
+    assert baseline.json() == {
+        "intent": label,
+        "confidence": round(confidence, 4),
+    }
+    env.guardrail.evaluate.assert_called_once()
     assert len(env.calls) == 1
     env.provider.answer.assert_not_awaited()
 

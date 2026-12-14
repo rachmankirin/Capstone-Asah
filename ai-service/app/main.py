@@ -3,7 +3,9 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app.routers.chat import router as chat_router
+from app.routers.health import router as health_router
 from app.routers.intent import router as intent_router
+from app.routers.sentiment import router as sentiment_router
 from app.services.chat_runtime import chat_runtime
 from app.services.intent_service import IntentService
 
@@ -40,6 +42,8 @@ app = FastAPI(
 
 
 app.include_router(intent_router)
+app.include_router(health_router)
+app.include_router(sentiment_router)
 app.include_router(chat_router)
 
 

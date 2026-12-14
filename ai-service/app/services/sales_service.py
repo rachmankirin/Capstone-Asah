@@ -9,8 +9,10 @@ from decimal import Decimal
 
 import httpx
 
-from app.services.product_context_service import normalize_product_context
-
+from app.services.product_context_service import (
+    match_dynamic_product_context,
+    normalize_product_context,
+)
 
 class SalesDataUnavailable(RuntimeError):
     """Sales summary could not be fetched or validated."""
@@ -24,6 +26,12 @@ SCOPE_UNSUPPORTED = (
     "Saat ini omzet hanya dapat ditampilkan sebagai total "
     "seluruh penjualan per tanggal, belum dapat difilter "
     "berdasarkan produk, kategori, atau metode pembayaran."
+)
+
+SCOPE_UNCLEAR = (
+    "Cakupan omzet yang dimaksud belum jelas. "
+    "Silakan tanyakan total omzet toko untuk hari ini, "
+    "kemarin, atau satu tanggal tertentu."
 )
 
 MONTHS = {
@@ -78,7 +86,40 @@ AGGREGATE_SALES_WORDS = AGGREGATE_SALES_TERMS | frozenset(
     semua seluruh toko kita saya kami
     sekarang tanggal tgl periode wib
     ya dong nih sih kah dan
+    pada di yang untuk dari
+    sudah udah telah
+    bagaimana gimana
+    masuk dapat dapet didapat didapatkan
+    terkumpul tercatat
+    ini itu
     """.split()
+)
+
+
+SALES_FILTER_WORDS = frozenset(
+    """
+    produk kategori paket satuan
+    ayam paha dada sayap
+    minuman makanan
+    pembayaran tunai cash qris transfer
+    debit kredit
+    gofood grabfood shopeefood ojol
+    whatsapp wa shift
+    """.split()
+)
+
+
+SALES_FILTER_PATTERN = re.compile(
+    r"\b(?:"
+    r"es\s+teh|"
+    r"go\s+food|"
+    r"grab\s+food|"
+    r"shopee\s+food|"
+    r"toko\s+lain|"
+    r"cabang\s+lain|"
+    r"tanpa|"
+    r"kecuali"
+    r")\b"
 )
 
 @dataclass(frozen=True)
@@ -150,14 +191,18 @@ def resolve_sales_period(text: str, *, today: date | None = None) -> SalesPeriod
         return SalesPeriod(None, "Tanggal tersebut belum terjadi. Silakan pilih hari ini atau tanggal sebelumnya.")
     return SalesPeriod(selected)
 
-def _is_supported_sales_scope(text: str) -> bool:
-    """Allow only recognized aggregate daily sales requests.
+def _sales_scope_rejection(
+    text: str,
+    *,
+    product_names: list[str] | None = None,
+) -> str | None:
+    """Validate aggregate daily sales scope.
 
-    Call this after successful date resolution.
+    Return an unsupported-scope response for known filters,
+    a neutral clarification for unknown scope, or None when
+    the aggregate sales request is supported.
 
-    Date expressions are removed before checking the remaining
-    words. Unrecognized scope qualifiers are rejected rather
-    than silently interpreted as aggregate sales.
+    Date resolution must be completed before this validation.
     """
 
     normalized = normalize_product_context(text)
@@ -166,7 +211,7 @@ def _is_supported_sales_scope(text: str) -> bool:
     remaining = DATE_PATTERN.sub(" ", normalized)
     remaining = RELATIVE_PATTERN.sub(" ", remaining)
 
-    # Explicit requests for all products represent aggregate sales.
+    # Requests for all products represent aggregate sales.
     remaining = re.sub(
         r"\b(?:semua|seluruh)\s+produk\b",
         " semua ",
@@ -175,18 +220,35 @@ def _is_supported_sales_scope(text: str) -> bool:
 
     remaining = remaining.strip()
 
-    # Reject unsupported symbols instead of silently discarding them.
-    if not re.fullmatch(r"[\w\s?!.,]+", remaining):
-        return False
-
     words = set(re.findall(r"\w+", remaining))
+
+    # Explicit product, payment, category, or channel filters.
+    if words.intersection(SALES_FILTER_WORDS):
+        return SCOPE_UNSUPPORTED
+
+    if SALES_FILTER_PATTERN.search(remaining):
+        return SCOPE_UNSUPPORTED
+
+    # Reuse the dynamic catalog without another backend request.
+    if product_names and match_dynamic_product_context(
+        remaining,
+        product_names,
+    ):
+        return SCOPE_UNSUPPORTED
+
+    # Unsupported symbols must not be silently discarded.
+    if not re.fullmatch(r"[\w\s?!.,]+", remaining):
+        return SCOPE_UNCLEAR
 
     # Require at least one recognized sales-related term.
     if not words.intersection(AGGREGATE_SALES_TERMS):
-        return False
+        return SCOPE_UNCLEAR
 
-    # Unknown remaining words may represent unsupported filters.
-    return words.issubset(AGGREGATE_SALES_WORDS)
+    # Unknown words do not necessarily represent a filter.
+    if not words.issubset(AGGREGATE_SALES_WORDS):
+        return SCOPE_UNCLEAR
+
+    return None
 
 def parse_sales_summary(payload: dict, requested_date: date) -> SalesSummary:
     """Validate exact requested business date and numeric backend fields."""
@@ -249,6 +311,7 @@ async def answer_sales(
     client: httpx.AsyncClient,
     *,
     today: date | None = None,
+    product_names: list[str] | None = None,
 ) -> str:
     """Resolve a supported daily aggregate sales request."""
 
@@ -262,9 +325,14 @@ async def answer_sales(
         assert period.answer is not None
         return period.answer
 
-    # Reject unsupported sales scopes before backend access.
-    if not _is_supported_sales_scope(text):
-        return SCOPE_UNSUPPORTED
+    # Reject unsupported or unclear scope before backend access.
+    rejection = _sales_scope_rejection(
+        text,
+        product_names=product_names,
+    )
+
+    if rejection is not None:
+        return rejection
 
     summary = await fetch_sales_summary(
         client,

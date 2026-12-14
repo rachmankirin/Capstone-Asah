@@ -127,7 +127,7 @@ def test_rejected_guardrail_routes_only_to_oos(stock_payload, predicted):
                                                        accepted=False, confidence=0.38996))
     assert result.intent == result.source == "out_of_scope"
     assert result.answer == OUT_OF_SCOPE_ANSWER and result.fallback is False
-    assert result.confidence == 0.39
+    assert result.confidence is None
     assert len(calls) == 1
     provider.answer.assert_not_awaited()
 
@@ -164,6 +164,7 @@ def test_nonstock_can_proceed_if_guardrail_explicitly_accepts(stock_payload, pre
 def test_explicit_rejection_with_missing_catalog(stock_payload):
     result, calls, guardrail, provider = asyncio.run(run_chat(stock_payload, "cuaca?", "keluhan", accepted=False, stock_status=503))
     assert result.intent == "out_of_scope"
+    assert result.confidence is None
     assert guardrail.evaluate.call_args.kwargs["product_names"] is None
     assert len(calls) == 1
     provider.answer.assert_not_awaited()
@@ -665,3 +666,253 @@ def test_f47_02_http_generation_failure_handling(
             assert provider_cancelled is True
 
     asyncio.run(run())
+
+
+
+
+# ============================================================
+# AI-06 - F47-07: Chat Sales Scope Integration Tests
+# ============================================================
+
+
+@pytest.mark.parametrize(
+    "question, catalog_available, expected_date, expected_kind",
+    [
+        (
+            "berapa omzet pada tanggal 5 desember",
+            True,
+            "2026-12-05",
+            "supported",
+        ),
+        (
+            "sudah berapa omzet hari ini",
+            True,
+            "2026-12-14",
+            "supported",
+        ),
+        (
+            "omzet kemarin gimana",
+            True,
+            "2026-12-13",
+            "supported",
+        ),
+        (
+            "berapa omzet yang masuk hari ini",
+            True,
+            "2026-12-14",
+            "supported",
+        ),
+        (
+            "total omzet seluruh produk hari ini",
+            True,
+            "2026-12-14",
+            "supported",
+        ),
+        (
+            "berapa omzet Kopi Susu Aren hari ini",
+            True,
+            None,
+            "unsupported",
+        ),
+        (
+            "berapa omzet yang masuk dari QRIS hari ini",
+            True,
+            None,
+            "unsupported",
+        ),
+        (
+            "berapa omzet Go Food hari ini",
+            True,
+            None,
+            "unsupported",
+        ),
+        (
+            "berapa omzet rekonsiliasi hari ini",
+            True,
+            None,
+            "neutral",
+        ),
+        (
+            "berapa omzet Kopi Susu Aren hari ini",
+            False,
+            None,
+            "neutral",
+        ),
+        (
+            "berapa omzet yang masuk hari ini",
+            False,
+            "2026-12-14",
+            "supported",
+        ),
+        (
+            "berapa omzet QRIS sebelum kemarin",
+            True,
+            None,
+            "period_unsupported",
+        ),
+    ],
+    ids=[
+        "explicit_date_with_preposition",
+        "today_temporal_particle",
+        "informal_yesterday",
+        "revenue_expression",
+        "all_products",
+        "dynamic_catalog_product",
+        "qris_filter",
+        "channel_filter",
+        "unknown_scope",
+        "unknown_product_catalog_unavailable",
+        "aggregate_catalog_unavailable",
+        "date_validation_priority",
+    ],
+)
+def test_f47_07_chat_sales_scope_integration(
+    stock_payload,
+    monkeypatch,
+    question,
+    catalog_available,
+    expected_date,
+    expected_kind,
+):
+    """Verify F47-07 scope behavior through real ChatService."""
+
+    from datetime import date
+    from app.services import sales_service
+
+    # Freeze business date for deterministic test results.
+    monkeypatch.setattr(
+        sales_service,
+        "wib_today",
+        lambda: date(2026, 12, 14),
+    )
+
+    # Add a dynamic product that is not a hard-coded filter.
+    stock_payload["data"]["items"].append(
+        {
+            "product_id": "dynamic-coffee",
+            "product_name": "Kopi Susu Aren",
+            "kategori": "lainnya",
+            "location": "gudang",
+            "qty": 10,
+            "unit": "porsi",
+            "min_stock": None,
+            "is_below_min": False,
+            "track_stock": True,
+        }
+    )
+
+    result, calls, guardrail, provider = asyncio.run(
+        run_chat(
+            stock_payload,
+            question,
+            "cek_omzet",
+            stock_status=200 if catalog_available else 503,
+        )
+    )
+
+    assert not isinstance(result, Exception)
+
+    assert result.intent == "cek_omzet"
+    assert result.source == "database"
+    assert result.fallback is False
+    assert result.confidence == 0.9801
+
+    # The existing stock snapshot must be reused.
+    stock_calls = [
+        request
+        for request in calls
+        if request.url.path
+        == "/api/v1/internal/stock-summary"
+    ]
+
+    sales_calls = [
+        request
+        for request in calls
+        if request.url.path
+        == "/api/v1/internal/sales-summary"
+    ]
+
+    assert len(stock_calls) == 1
+
+    assert all(
+        request.method == "GET"
+        for request in calls
+    )
+
+    assert all(
+        request.headers["Authorization"]
+        == "Bearer dummy-internal-token"
+        for request in calls
+    )
+
+    guardrail.evaluate.assert_called_once()
+
+    if catalog_available:
+        assert set(
+            guardrail.evaluate.call_args.kwargs[
+                "product_names"
+            ]
+        ) == {
+            "paha atas",
+            "kopi susu aren",
+        }
+    else:
+        assert (
+            guardrail.evaluate.call_args.kwargs[
+                "product_names"
+            ]
+            is None
+        )
+
+    if expected_kind == "supported":
+
+        assert len(calls) == 2
+        assert len(sales_calls) == 1
+
+        assert dict(
+            sales_calls[0].url.params
+        ) == {
+            "date": expected_date,
+        }
+
+        assert result.answer == (
+            f"Omzet pada tanggal {expected_date} "
+            "(WIB) adalah Rp1.250.000 "
+            "dengan 43 transaksi."
+        )
+
+    else:
+
+        assert len(calls) == 1
+        assert sales_calls == []
+
+        assert "Rp1.250.000" not in result.answer
+        assert "43 transaksi" not in result.answer
+
+        if expected_kind == "unsupported":
+
+            assert result.answer == (
+                "Saat ini omzet hanya dapat ditampilkan "
+                "sebagai total seluruh penjualan per tanggal, "
+                "belum dapat difilter berdasarkan produk, "
+                "kategori, atau metode pembayaran."
+            )
+
+        elif expected_kind == "neutral":
+
+            assert result.answer == (
+                "Cakupan omzet yang dimaksud belum jelas. "
+                "Silakan tanyakan total omzet toko untuk hari ini, "
+                "kemarin, atau satu tanggal tertentu."
+            )
+
+        elif expected_kind == "period_unsupported":
+
+            assert result.answer == PERIOD_UNSUPPORTED
+
+        else:
+
+            pytest.fail("Unknown expected response kind")
+
+    # Sales routing must not invoke SOP generation.
+    provider.answer.assert_not_awaited()
