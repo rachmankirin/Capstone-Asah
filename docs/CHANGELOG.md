@@ -6,6 +6,16 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 4 · 11–20 Des 2026
 
+- 2026-12-14 · [FS-12] Tanggal bawaan WIB dihitung per request pada laporan, stok, ulasan, riwayat chat, endpoint internal, dan prediksi; sebelumnya tanggal tetap sejak server menyala · tanpa perubahan dokumen
+
+- 2026-12-14 · [FS-14] Token internal dan klien AI aman saat environment kosong: balasan 401/503 yang jelas, bukan 500 · system-design
+
+- 2026-12-14 · [FS-04] Konfigurasi deploy Vercel frontend dan backend: Express sebagai fungsi dengan rewrite path, parameter query (`date`, `from`, `to`, `location`) tetap diteruskan, dan proxy `/api/*` satu domain agar cookie refresh tetap terkirim · README, system-design
+
+- 2026-12-14 · [DS-08] Prediksi stok diperpanjang ke 1–31 Des 2026 (155 baris) dengan catatan bahwa akurasi menurun pada horizon jauh, serta library DS dan sumber data dilengkapi di README · README, data-science/README, data-dictionary, notebook DS-08
+
+- 2026-12-14 · [AI-08] Failover generation Gemini → Ollama asinkron dengan fallback statis, health check berautentikasi, dan validasi jawaban untuk RAG AI-07; keputusan C6 dicatat, dengan 296 tes regresi dan 10 smoke test endpoint lulus · ai-service/README, system-design, open-questions, openapi-ai-service.json, docs/testing/AI-08
+
 - 2026-12-14 · [FS-09] Stock opname disimpan sekaligus dalam satu transaksi (`fn_fill_opname_batch`, migrasi 0024): hitungan boleh disimpan bertahap, sesi tersimpan yang sudah tidak ada dibersihkan, dan ada konfirmasi sebelum menutup dengan perubahan yang belum disimpan · database-schema, system-design, user-guide, frontend/README, docs/testing/FS-09
 
 - 2026-12-14 · [AI-10] Endpoint analisis sentimen `/analyze-sentiment` dengan integrasi model T09 (verifikasi SHA-256), autentikasi antar-service yang sama dengan AI-05, OpenAPI, dan pengujian API · ai-service/README, system-design, openapi-ai-service.json, docs/testing/AI-10

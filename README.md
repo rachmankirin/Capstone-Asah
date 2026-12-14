@@ -13,7 +13,7 @@ Capstone Project Asah 2026 led by Dicoding supported by GoTo · Tim **A26-CS177*
 
 | Tautan | URL |
 | --- | --- |
-| Aplikasi web (mobile-first) | [TODO] |
+| Aplikasi web (mobile-first) | https://madani-pos-madanipos.vercel.app |
 | Dokumentasi API AI service (Swagger) | [TODO]/docs |
 | Dasbor analisis (Streamlit) | [TODO] |
 | Video demo (10 menit) | [TODO] |
@@ -77,7 +77,7 @@ Status per 14 Des 2026:
 | Chatbot bertanya balik dengan tombol pilihan | Tambahan | AI | Berjalan (AI-13): menunggu endpoint chatbot (AI-06) dan panel (FS-10) |
 | Sentiment analysis ulasan | Tambahan | AI | Berjalan: model T09 dan endpoint `/analyze-sentiment` selesai; tampilan di halaman laporan menyusul |
 | Dasbor analisis interaktif | Tambahan | DS | Selesai (dasbor Streamlit lokal siap; deploy URL menyusul) |
-| Prediksi kebutuhan stok harian | Tambahan | DS | Selesai (model Ridge dievaluasi di data dummy; hasil prediksi tersedia untuk 1–7 Des, integrasi web menyusul) |
+| Prediksi kebutuhan stok harian | Tambahan | DS | Selesai (model Ridge dievaluasi di data dummy; hasil prediksi tersedia untuk 1–31 Des, integrasi web menyusul) |
 | Peringatan stok menipis | Tambahan | FS | Selesai; nilai batas minimum menunggu Mas Fawad |
 | Payment gateway (QR) | Tambahan | FS | Berjalan: pembayaran QR dicatat dan dikonfirmasi manual; QR otomatis sesuai nominal belum |
 
@@ -118,8 +118,8 @@ flowchart TD
 | Backend | Express 5, TypeScript, Joi, Vitest |
 | Database & auth | Supabase (PostgreSQL, Auth) |
 | AI service | FastAPI, Python 3.11, Pydantic, ChromaDB, Gemini API, Ollama sebagai cadangan ([TODO] model terpilih) |
-| Data science | Python, [TODO] library, Streamlit |
-| Deployment | Vercel (frontend), [TODO] (backend), [TODO] (AI service) |
+| Data science | Python 3.13, pandas, NumPy, scikit-learn, Matplotlib, seaborn, Streamlit, psycopg |
+| Deployment | Vercel (frontend + backend functions), AI service menyusul |
 
 ## 5. Struktur repo
 
@@ -154,6 +154,19 @@ Salin `.env.example` menjadi `.env` di tiap folder lalu isi nilainya (backend bu
 **Seed data dummy:** katalog master (44 produk + resep paket) dan data operasional demo sudah dimuat di project Supabase demo; skrip akun demo tersedia di `backend/supabase/seed/seed_users.mjs` (`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SEED_PASSWORD` lewat environment). Impor seed historis DS-03 dari `data-science/datasets/` menyusul importer-nya (keputusan Q2).
 
 **Akun demo:** `owner-seed@madani.local` (owner), `kasir-seed@madani.local` (kasir), `staf_dapur-seed@madani.local` (staf dapur) — password = nilai `SEED_PASSWORD` yang dipakai saat menjalankan skrip; akun `@gmail.com` hasil signup tetap nonaktif sampai owner mengaktifkannya.
+
+### Deployment (Vercel)
+
+Aplikasi demo di-deploy di Vercel sebagai **dua project dari satu repo**:
+
+| Project | Root Directory | Isi |
+| --- | --- | --- |
+| `madani-backend` | `backend` | Express 5 dijalankan sebagai Vercel Functions; `backend/api/index.ts` menangani seluruh request `/api/v1/*` lewat rewrite `backend/vercel.json` yang membawa path asli di query `original`, dengan `maxDuration` 60 detik |
+| `madani-pos` | `frontend` | React + Vite (SPA); `frontend/vercel.json` mem-proxy `/api/*` ke domain backend agar cookie refresh HttpOnly tetap same-origin |
+
+**URL produksi:** frontend https://madani-pos-madanipos.vercel.app · backend https://madani-backend-madanipos.vercel.app/api/v1
+
+Environment project backend: `NODE_ENV=production`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY`, `CORS_ORIGIN` (domain frontend), `INTERNAL_SERVICE_TOKEN`, dan `INCLUDE_DUMMY_DATA=true` untuk demo. Project frontend hanya membutuhkan `VITE_API_BASE_URL=/api/v1`; tidak ada secret di frontend. AI service belum di-deploy sehingga `AI_SERVICE_URL` dikosongkan dan endpoint chatbot membalas error yang jelas (FS-12).
 
 ## 7. Data
 
@@ -243,7 +256,7 @@ Evaluasi dilakukan berbasis waktu pada penjualan harian 5 potongan ayam (`transa
 - **Fitur & pengaruh feature engineering:** Penambahan fitur lag dan rata-rata bergulir (`lag_1`, `lag_7`, `rolling_mean_3`, `rolling_mean_7` yang dihitung memakai `shift(1)` tanpa kebocoran masa depan) memangkas **MAE Ridge Regression sebesar 50,5%** (dari 6,59 menjadi 3,26 potong/hari).
 - **Pembagian data:** berbasis waktu (train 8–23 Nov, test 24–30 Nov 2026) untuk mencegah kebocoran data masa depan.
 - **Model terpilih dan alasannya:** **Ridge Regression (Fitur Lengkap, `ridge-v1`)** dipilih sebagai model ML utama berdasarkan skor MAE terendah di test set (3,26 potong/hari; MAPE 2,97% untuk evaluasi 1 hari, dan **MAE 3,24 / RMSE 4,15 / MAPE 2,97%** pada evaluasi berantai 7 hari; pemilihan berdasarkan skor test masih wajar pada 80 baris latih). Model ini lebih tahan overfitting dibanding tree ensemble pada sampel kecil dan siap menggabungkan tren serta kalender ketika data riil UMKM bertambah. (`Baseline Lag-7` mencatat MAE 2,97 karena pola simulasi 30 hari sangat periodik mingguan.)
-- **Keterbatasan:** Dilatih pada data simulasi dummy 30 hari tanpa variasi hari libur/promo/cuaca; karena tabel `stock_forecasts` tidak memiliki kolom `is_dummy`, output `stock_forecasts_202612_w1.csv` hanya diimpor ke **project demo** (bukan produksi), dan proyeksi 7 hari ke depan memakai prediksi berantai yang berpotensi mengakumulasi galat pada horizon lebih panjang.
+- **Keterbatasan:** Dilatih pada data simulasi dummy 30 hari tanpa variasi hari libur/promo/cuaca; karena tabel `stock_forecasts` tidak memiliki kolom `is_dummy`, output `stock_forecasts_202612_w1.csv` (1–31 Des 2026, 155 baris) hanya diimpor ke **project demo** (bukan produksi). Proyeksi Desember memakai prediksi rekursif (`lag_1`, `lag_7`, `rolling_mean` diambil dari prediksi hari sebelumnya), sehingga **makin jauh tanggal prediksi dari data latih November, akurasinya makin berkurang** akibat akumulasi galat.
 
 ## 9. Model AI dan chatbot
 
@@ -579,7 +592,12 @@ Log pengujian lengkap: [TODO tautan].
 
 | Item | Dipakai untuk | Sumber / lisensi |
 | --- | --- | --- |
-| [TODO] | | |
+| Rekapitulasi stok & penjualan 22 Nov 2026 | Acuan primer simulasi seed (`DS-03`), EDA (`DS-07`), & model prediksi (`DS-08`) | Data primer UMKM Madani Fried Chicken (internal, tanpa PII) |
+| Dataset teks intent, OOS, & sentimen (`DS-05`, `DS-06`) | Pelatihan & evaluasi classifier chatbot (`AI-04`, `AI-09`, `AI-10`) | Kurasi manual & semi-sintetis tim DS & AI (internal tim) |
+| Python (`pandas`, `numpy`, `scikit-learn`) | Data wrangling, EDA, validasi pipeline, & model prediksi Ridge/RF/GBR | PSF / BSD-3-Clause |
+| `matplotlib`, `seaborn`, `streamlit` | Visualisasi grafik EDA/evaluasi & dasbor analitik interaktif (`DS-09`) | PSF / BSD-3-Clause / Apache-2.0 |
+| `psycopg` (`psycopg[binary]`) | Koneksi opsional dasbor Streamlit ke PostgreSQL/Supabase (`DS_DATABASE_URL`) | LGPL-3.0 |
+| [TODO path FS & AI] | Backend, Frontend, & AI Service | |
 
 ## 14. Tim
 
