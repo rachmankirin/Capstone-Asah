@@ -241,6 +241,7 @@ CATEGORY_ALIASES = {
 GENERAL_WORDS = set((
     "cek lihat tampilkan tunjukkan tolong mohon coba stok stock persediaan saldo jumlah "
     "berapa brp bagaimana kondisi apakah ada masih sisa tersisa habis tersedia "
+    "tinggal potong "
     "semua seluruh total produk barang menu di dari pada untuk yang dan atau "
     "sekarang hari ini dong ya nih kah punya kita toko saya datanya stoknya aja sih "
     "freezer frezer etalase matang gudang"
@@ -379,7 +380,13 @@ def _match_partial_stock_names(
     if not set(requested_words) - category_words:
         return set()
 
-    requested_phrase = " ".join(requested_words)
+    # Category markers constrain the catalog scope but
+    # are not necessarily part of the actual product name.
+    requested_phrase = " ".join(
+        word
+        for word in requested_words
+        if word not in category_words
+    )
 
     candidate_names: set[str] = set()
 
@@ -408,15 +415,19 @@ def _match_partial_stock_names(
     matched_names: set[str] = set()
 
     for name in candidate_names:
-        normalized_name = " ".join(
-            re.findall(r"\w+", name)
-        )
+        # Reuse existing aliases while retaining the original
+        # catalog identity for stock and package responses.
+        for variant in build_product_variants(name):
+            normalized_variant = " ".join(
+                re.findall(r"\w+", variant)
+            )
 
-        if _contains(
-            normalized_name,
-            requested_phrase,
-        ):
-            matched_names.add(name)
+            if _contains(
+                normalized_variant,
+                requested_phrase,
+            ):
+                matched_names.add(name)
+                break
 
     return matched_names
 
@@ -431,16 +442,6 @@ def _resolve_stock_request(
     instead of being silently discarded.
     """
 
-    matched = set(
-        match_dynamic_product_context(
-            text,
-            snapshot.product_names,
-        )
-    )
-
-    if matched:
-        return matched, set(), None
-
     categories = {
         category
         for category, aliases in CATEGORY_ALIASES.items()
@@ -449,6 +450,26 @@ def _resolve_stock_request(
             for alias in aliases
         )
     }
+
+    if "paket" in categories:
+        # Explicit package requests must never fall back
+        # to regular product balances.
+        product_names = [
+            row.paket_nama
+            for row in snapshot.paket_availability
+        ]
+    else:
+        product_names = snapshot.product_names
+
+    matched = set(
+        match_dynamic_product_context(
+            text,
+            product_names,
+        )
+    )
+
+    if matched:
+        return matched, set(), None
 
     matched = _match_partial_stock_names(
         text,

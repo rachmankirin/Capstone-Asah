@@ -5020,6 +5020,33 @@ re-review setelah dokumentasi dan commit selesai.
 Detailed implementation and QA evidence:
 [AI-06 QA Report](../docs/testing/AI-06/README.md#26-follow-up-review--f47-07-sales-scope-over-rejection).
 
+### AI-06 Review Follow-up - Remaining F47-01 and F47-09
+
+Stock matching now recognizes informal quantity expressions and
+separates recognized category words during partial matching.
+
+Explicit package requests prioritize the dynamic package catalog
+and never fall back to regular product balances. Partial matching
+also reuses existing product aliases while preserving catalog
+identities and the F47-04 isolation policy.
+
+| Verification | Result |
+|---|---|
+| New regression tests | 27/27 PASS |
+| Combined regression | 223/223 PASS |
+| Full permitted regression | 714/714 PASS |
+| E13 model integrity | MATCH |
+| Training dataset integrity | MATCH |
+
+The shared Product Context Service, classifier, guardrail, datasets,
+and API schemas are unchanged.
+
+Alias ambiguity, actual guardrail acceptance, live-backend
+acceptance, and independent re-review remain pending.
+Multi-product parsing improvements are handled separately in F47-08.
+
+Detailed evidence: [AI-06 QA Report](../docs/testing/AI-06/README.md#27-follow-up-review---remaining-f47-01-and-f47-09).
+
 ## Keterbatasan
 
 - Pengujian masih dilakukan secara lokal.

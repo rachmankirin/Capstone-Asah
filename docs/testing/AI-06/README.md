@@ -7072,3 +7072,60 @@ contract, or generation providers.
 
 PR #47 remains subject to CI, dependency
 integration, acceptance testing, and review.
+
+## 27. Follow-up Review - Remaining F47-01 and F47-09
+
+- Date: 14 December 2026.
+- PR: #47.
+- Implementation and testing: Ulya Sara.
+- Baseline commit: `beb3351`.
+- Environment: Windows, Python 3.11.9, pytest 9.2.0.
+
+### Implementation
+
+- Recognize informal stock vocabulary (`tinggal`, `potong`).
+- Separate recognized category markers during partial matching.
+- Prioritize package catalog matching for explicit package requests.
+- Reuse existing aliases in partial matching.
+- Preserve unknown-name handling, location validation, and F47-04
+  product isolation and package availability withholding.
+
+Production changes are limited to `app/services/stock_service.py`.
+Regression tests are added to `tests/test_stock_service.py`.
+
+### Verification
+
+| Test | Result |
+|---|---|
+| Initial RED | 12 failed, 5 passed (expected) |
+| Initial GREEN | 17/17 PASS |
+| Additional RED | 3 failed, 7 passed (expected) |
+| Additional GREEN | 10/10 PASS |
+| Complete new regression | 27/27 PASS |
+| Combined regression | 223/223 PASS |
+| Full permitted regression | 714/714 PASS |
+| Full regression duration | 16.28 seconds |
+| Regression exit code | 0 |
+| E13 artifact SHA-256 | MATCH |
+| Training dataset SHA-256 | MATCH |
+| Git whitespace check | PASS |
+
+Testing used synthetic stock snapshots and the same 16-module
+permitted regression suite as F47-07, with plugin autoload and
+conftest discovery disabled.
+
+One existing OpenTelemetry deprecation warning was reported.
+No official AI-09 blind evaluation was performed.
+
+### Limitations and Follow-up
+
+- Tests do not establish actual guardrail acceptance or live-backend
+  accuracy.
+- Ambiguous partial aliases and catalog-name collisions may require
+  further review.
+- F47-08 multi-product parsing remains separate.
+- Standard CI, independent re-review, and final acceptance remain
+  pending.
+
+No classifier retraining, guardrail tuning, dataset modification,
+or API schema changes were performed.

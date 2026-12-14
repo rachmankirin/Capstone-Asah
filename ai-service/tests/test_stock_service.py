@@ -1405,3 +1405,363 @@ def test_f47_01_edge_package_and_valid_product(
     assert "Paket Kosong" not in answer
 
     assert "sebagian data stok" in answer.casefold()
+
+# ============================================================
+# AI-06 - F47-01 Remaining and F47-09 Regression
+# ============================================================
+
+
+@pytest.fixture
+def f47_stock_matching_snapshot(partial_product_snapshot):
+    # Extend the existing synthetic catalog with package variants.
+    payload = {
+        "success": True,
+        "data": {
+            "as_of": partial_product_snapshot.as_of,
+            "business_date": partial_product_snapshot.business_date,
+            "items": [
+                row.model_dump()
+                for row in partial_product_snapshot.items
+            ],
+            "paket_availability": [
+                row.model_dump()
+                for row in partial_product_snapshot.paket_availability
+            ],
+        },
+    }
+
+    payload["data"]["paket_availability"].extend([
+        {
+            "paket_product_id": "p4",
+            "paket_nama": "Paket Besar Dada Atas",
+            "available": 7,
+            "komponen_penghambat": None,
+        },
+        {
+            "paket_product_id": "p5",
+            "paket_nama": "Paket Hemat Paha Bawah",
+            "available": 5,
+            "komponen_penghambat": None,
+        },
+        {
+            "paket_product_id": "p6",
+            "paket_nama": "Paket Hemat Dada Bawah",
+            "available": 6,
+            "komponen_penghambat": None,
+        },
+    ])
+
+    return parse_stock_summary(payload)
+
+
+@pytest.mark.parametrize(
+    "question,names,excluded",
+    [
+        (
+            "paha tinggal berapa",
+            ["Paha Atas", "Paha Bawah"],
+            ["Dada Atas", "Dada Bawah", "Paket"],
+        ),
+        (
+            "paha ayam sisa berapa",
+            ["Paha Atas", "Paha Bawah"],
+            ["Dada Atas", "Dada Bawah", "Paket"],
+        ),
+        (
+            "dada ayam masih ada?",
+            ["Dada Atas", "Dada Bawah"],
+            ["Paha Atas", "Paha Bawah", "Paket"],
+        ),
+        (
+            "stok ayam tinggal berapa",
+            ["Paha Atas", "Paha Bawah", "Dada Atas", "Dada Bawah"],
+            ["Nugget", "Sirup Melon", "Paket"],
+        ),
+        (
+            "berapa potong paha di freezer",
+            ["Paha Atas", "Paha Bawah"],
+            ["etalase", "Dada Atas", "Paket"],
+        ),
+    ],
+)
+def test_f47_01_remaining_partial_matching(
+    f47_stock_matching_snapshot,
+    question,
+    names,
+    excluded,
+):
+    answer = build_stock_answer(
+        question,
+        f47_stock_matching_snapshot,
+    )
+
+    for name in names:
+        assert name in answer
+
+    for name in excluded:
+        assert name not in answer
+
+    assert "tersisa" in answer
+    assert "belum terdaftar" not in answer
+
+
+def test_f47_09_partial_package_category(
+    f47_stock_matching_snapshot,
+):
+    answer = build_stock_answer(
+        "stok paket dada",
+        f47_stock_matching_snapshot,
+    )
+
+    assert "Paket Besar Dada Atas tersedia 7 paket" in answer
+    assert "Paket Hemat Dada Bawah tersedia 6 paket" in answer
+    assert "Paket Besar Paha Atas" not in answer
+    assert "Paket Hemat Paha Bawah" not in answer
+    assert "tersisa" not in answer
+    assert "belum terdaftar" not in answer
+
+
+@pytest.mark.parametrize(
+    "question,expected",
+    [
+        (
+            "berapa stok paket dada atas?",
+            "Paket Besar Dada Atas tersedia 7 paket",
+        ),
+        (
+            "paket paha bawah masih ada?",
+            "Paket Hemat Paha Bawah tersedia 5 paket",
+        ),
+        (
+            "paket dada bawah sisa berapa",
+            "Paket Hemat Dada Bawah tersedia 6 paket",
+        ),
+        (
+            "paket paha atas ada?",
+            "Paket Besar Paha Atas tersedia 3 paket",
+        ),
+    ],
+)
+def test_f47_09_package_priority(
+    f47_stock_matching_snapshot,
+    question,
+    expected,
+):
+    answer = build_stock_answer(
+        question,
+        f47_stock_matching_snapshot,
+    )
+
+    assert expected in answer
+    assert "freezer tersisa" not in answer
+    assert "etalase tersisa" not in answer
+    assert "belum terdaftar" not in answer
+
+    package_lines = [
+        line
+        for line in answer.splitlines()
+        if " tersedia " in line
+    ]
+
+    assert len(package_lines) == 1
+
+
+def test_f47_09_regular_product_control(
+    f47_stock_matching_snapshot,
+):
+    answer = build_stock_answer(
+        "stok dada atas",
+        f47_stock_matching_snapshot,
+    )
+
+    assert "Dada Atas di freezer tersisa 10 potong" in answer
+    assert "Dada Atas di etalase tersisa 3 potong" in answer
+    assert "Paket" not in answer
+    assert "Dada Bawah" not in answer
+
+
+def test_f47_09_explicit_package_control(
+    f47_stock_matching_snapshot,
+):
+    answer = build_stock_answer(
+        "stok paket besar paha atas",
+        f47_stock_matching_snapshot,
+    )
+
+    assert "Paket Besar Paha Atas tersedia 3 paket" in answer
+    assert "freezer tersisa" not in answer
+    assert "etalase tersisa" not in answer
+    assert "Paket Hemat" not in answer
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "stok paha jumbo",
+        "stok dada fillet",
+        "stok paket dada jumbo",
+    ],
+)
+def test_f47_01_remaining_unknown_qualifiers(
+    f47_stock_matching_snapshot,
+    question,
+):
+    answer = build_stock_answer(
+        question,
+        f47_stock_matching_snapshot,
+    )
+
+    assert "belum terdaftar" in answer
+    assert "tersisa" not in answer
+    assert " tersedia " not in answer
+
+
+def test_f47_09_unknown_package_no_regular_fallback(
+    f47_stock_matching_snapshot,
+):
+    answer = build_stock_answer(
+        "stok paket nugget",
+        f47_stock_matching_snapshot,
+    )
+
+    assert "belum terdaftar" in answer
+    assert "Nugget di gudang tersisa" not in answer
+    assert " tersedia " not in answer
+
+
+def test_f47_09_package_isolation_preserved(
+    f47_04_payload,
+):
+    snapshot = parse_stock_summary(f47_04_payload)
+
+    answer = build_stock_answer(
+        "stok paket paha atas",
+        snapshot,
+    )
+
+    assert (
+        "Data ketersediaan Paket Besar Paha Atas belum tersedia"
+        in answer
+    )
+
+    assert "tersedia 3 paket" not in answer
+    assert "Paha Atas di freezer tersisa" not in answer
+    assert "Paha Atas di gudang tersisa" not in answer
+# ============================================================
+# AI-06 - F47 Stock Matching Edge Cases
+# ============================================================
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "stok paket pahas",
+        "stok paket paha luhur",
+        "stok paket paha ats",
+    ],
+)
+def test_f47_09_edge_package_alias(
+    f47_stock_matching_snapshot,
+    question,
+):
+    answer = build_stock_answer(
+        question,
+        f47_stock_matching_snapshot,
+    )
+
+    assert "Paket Besar Paha Atas tersedia 3 paket" in answer
+    assert "Paket Hemat Paha Bawah" not in answer
+    assert "freezer tersisa" not in answer
+    assert "etalase tersisa" not in answer
+    assert "belum terdaftar" not in answer
+
+
+def test_f47_09_edge_multiple_package_candidates(
+    f47_stock_matching_snapshot,
+):
+    answer = build_stock_answer(
+        "stok paket paha",
+        f47_stock_matching_snapshot,
+    )
+
+    assert "Paket Besar Paha Atas tersedia 3 paket" in answer
+    assert "Paket Hemat Paha Bawah tersedia 5 paket" in answer
+    assert "Paket Besar Dada Atas" not in answer
+    assert "Paket Hemat Dada Bawah" not in answer
+    assert "freezer tersisa" not in answer
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "stok paket dada atas jumbo",
+        "stok paha ayam jumbo",
+    ],
+)
+def test_f47_09_edge_unknown_qualifier(
+    f47_stock_matching_snapshot,
+    question,
+):
+    answer = build_stock_answer(
+        question,
+        f47_stock_matching_snapshot,
+    )
+
+    assert "belum terdaftar" in answer
+    assert "tersisa" not in answer
+    assert " tersedia " not in answer
+
+
+def test_f47_09_edge_partial_package_location(
+    f47_stock_matching_snapshot,
+):
+    answer = build_stock_answer(
+        "stok paket paha atas di freezer",
+        f47_stock_matching_snapshot,
+    )
+
+    assert "Paket Besar Paha Atas tersedia 3 paket" in answer
+    assert "tidak memiliki saldo per lokasi" in answer
+    assert "freezer tersisa" not in answer
+
+
+def test_f47_01_remaining_edge_informal_location(
+    f47_stock_matching_snapshot,
+):
+    answer = build_stock_answer(
+        "stok paha tinggal berapa di freezer",
+        f47_stock_matching_snapshot,
+    )
+
+    assert "Paha Atas di freezer tersisa 12 potong" in answer
+    assert "Paha Bawah di freezer tersisa 8 potong" in answer
+    assert "etalase" not in answer
+    assert "Paket" not in answer
+
+
+def test_f47_09_edge_regular_and_partial_package(
+    f47_stock_matching_snapshot,
+):
+    answer = build_stock_answer(
+        "stok nugget dan paket dada atas",
+        f47_stock_matching_snapshot,
+    )
+
+    assert "Nugget di gudang tersisa 7 porsi" in answer
+    assert "Paket Besar Dada Atas tersedia 7 paket" in answer
+    assert "Dada Atas di freezer tersisa" not in answer
+    assert "Paket Hemat Dada Bawah" not in answer
+
+
+def test_f47_09_edge_exact_package_preserved(
+    f47_stock_matching_snapshot,
+):
+    answer = build_stock_answer(
+        "stok paket besar paha atas",
+        f47_stock_matching_snapshot,
+    )
+
+    assert "Paket Besar Paha Atas tersedia 3 paket" in answer
+    assert "Paket Hemat Paha Bawah" not in answer
+    assert "freezer tersisa" not in answer
+    assert "etalase tersisa" not in answer
