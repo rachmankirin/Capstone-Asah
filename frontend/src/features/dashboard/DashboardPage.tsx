@@ -67,9 +67,21 @@ function OwnerOverview({ data }: { data: DashboardData | null }) {
   const omzet = report === null ? null : sumBy(report.penjualan, (row) => numberValue(row.total_omzet));
   const transactions = report === null ? null : sumBy(report.penjualan, (row) => row.jumlah_transaksi);
   const loss = report === null ? null : sumBy(report.kerugian, (row) => numberValue(row.total_kerugian));
+  const dataContoh = report?.data_contoh === true
+    || (report?.penjualan ?? []).some((row) => row.is_dummy === true)
+    || (report?.kerugian ?? []).some((row) => row.is_dummy === true);
 
   return (
     <>
+      {dataContoh && (
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+          <span className="inline-flex rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+            Data contoh
+          </span>
+          <span>Angka ringkasan ini memuat data contoh.</span>
+        </div>
+      )}
+
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <KpiCard
           label="Omzet hari ini"

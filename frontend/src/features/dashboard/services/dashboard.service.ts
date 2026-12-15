@@ -32,6 +32,7 @@ export interface DailyReport {
   penjualan: DailySalesRow[];
   item_terlaris: TopItem[];
   kerugian: LossRow[];
+  data_contoh: boolean;
 }
 
 export interface ProductionBalance {
