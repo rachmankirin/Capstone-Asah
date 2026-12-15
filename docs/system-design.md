@@ -437,8 +437,8 @@ dan diverifikasi secara lokal berdasarkan review
 PR #43 serta disepakati oleh Ulya (AI) dan Fawwaz (FS)
 melalui koordinasi WhatsApp.
 
-Konfirmasi pada thread PR #43 tetap diperlukan
-sebagai dokumentasi persetujuan tim.
+Konfirmasi tertulis C6 telah diberikan oleh Fawwaz
+pada thread PR #43.
 
 Hasil pengujian tersedia pada
 [QA Report AI-08](testing/AI-08/README.md).

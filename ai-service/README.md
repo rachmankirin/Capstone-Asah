@@ -586,8 +586,8 @@ Kebijakan akses C6 telah disepakati oleh Ulya (AI)
 dan Fawwaz (FS) melalui koordinasi WhatsApp.
 
 Kesepakatan didokumentasikan pada 14 Desember 2026.
-Konfirmasi pada thread PR #43 tetap diperlukan
-sebagai dokumentasi persetujuan tim.
+Konfirmasi tertulis C6 telah diberikan oleh Fawwaz
+pada thread PR #43.
 
 Spesifikasi OpenAPI aktual tersedia pada:
 
@@ -5214,8 +5214,8 @@ Detailed evidence:
 - Autentikasi Bearer service token pada endpoint `/health`
   telah diimplementasikan dan diuji secara lokal.
 - Kebijakan akses C6 telah disepakati melalui koordinasi
-  WhatsApp antara Ulya dan Fawwaz. Konfirmasi pada PR #43
-  masih diperlukan sebagai dokumentasi persetujuan tim.
+  WhatsApp antara Ulya dan Fawwaz. Konfirmasi tertulis pada PR #43
+  telah diberikan oleh Fawwaz.
 - Generation validator telah diverifikasi menggunakan kode
   grounding dan adapter AI-07 dengan mock provider.
   Integrasi menggunakan provider aktual belum diuji
