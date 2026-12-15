@@ -38,13 +38,6 @@ import {
 } from './services/dashboard.service';
 
 const qtyFormat = new Intl.NumberFormat('id-ID');
-const dateLabel = new Intl.DateTimeFormat('id-ID', {
-  weekday: 'long',
-  day: 'numeric',
-  month: 'long',
-  year: 'numeric',
-  timeZone: 'Asia/Jakarta',
-}).format(new Date());
 
 const roleDescriptions = {
   owner: 'Ringkasan penjualan dan kondisi stok untuk mengambil keputusan hari ini.',
@@ -313,8 +306,8 @@ function KitchenOverview({ data }: { data: DashboardData | null }) {
           />
         </SectionCard>
         <SectionCard
-          title="Produksi perkedel hari ini"
-          description={allocations ? `Tanggal ${allocations.date}` : 'Bahan dan hasil hari ini.'}
+          title="Bahan perkedel"
+          description={allocations ? `Bahan masuk hari ini (${allocations.date}).` : 'Bahan masuk hari ini.'}
           actionLabel="Buka persediaan"
           actionTo="/staf-dapur/inventory"
         >
@@ -323,21 +316,21 @@ function KitchenOverview({ data }: { data: DashboardData | null }) {
           ) : (
             <dl className="grid grid-cols-2 gap-3">
               <div className="rounded-xl bg-gray-50 p-3">
-                <dt className="text-[11px] text-gray-500">Alokasi potong</dt>
+                <dt className="text-[11px] text-gray-500">Alokasi hari ini</dt>
                 <dd className="mt-1 text-lg font-bold tabular-nums text-gray-900">
                   {allocations ? qtyFormat.format(numberValue(allocations.alokasi_perkedel)) : '—'}
                 </dd>
               </div>
               <div className="rounded-xl bg-gray-50 p-3">
-                <dt className="text-[11px] text-gray-500">Sisa goreng</dt>
+                <dt className="text-[11px] text-gray-500">Sisa goreng hari ini</dt>
                 <dd className="mt-1 text-lg font-bold tabular-nums text-gray-900">
                   {allocations ? qtyFormat.format(numberValue(allocations.sisa_ke_perkedel)) : '—'}
                 </dd>
               </div>
               <div className="col-span-2 rounded-xl bg-gray-50 p-3">
-                <dt className="text-[11px] text-gray-500">Saldo bahan tersedia</dt>
+                <dt className="text-[11px] text-gray-500">Saldo bahan lintas hari</dt>
                 <dd className="mt-1 text-lg font-bold tabular-nums text-gray-900">
-                  {material === null ? '—' : `${qtyFormat.format(material)} porsi`}
+                  {material === null ? '—' : `${qtyFormat.format(material)} potong`}
                 </dd>
                 {balance?.since && (
                   <p className="mt-1 text-[11px] text-gray-500">
@@ -365,17 +358,22 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
   const [revision, setRevision] = useState(0);
-  const date = wibDate();
+  const [today, setToday] = useState(() => wibDate());
   const role = user?.role;
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setToday(wibDate()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     if (!role) return;
     const controller = new AbortController();
 
     const request = role === 'owner'
-      ? loadOwnerDashboard(date, controller.signal)
+      ? loadOwnerDashboard(today, controller.signal)
       : role === 'kasir'
-        ? loadKasirDashboard(date, controller.signal)
+        ? loadKasirDashboard(today, controller.signal)
         : loadKitchenDashboard(controller.signal);
 
     request
@@ -390,7 +388,7 @@ export default function DashboardPage() {
       });
 
     return () => controller.abort();
-  }, [role, date, revision]);
+  }, [role, today, revision]);
 
   if (!user) return null;
 
@@ -402,6 +400,13 @@ export default function DashboardPage() {
   const errors = loadError ? [loadError] : data?.errors ?? [];
   const store = user.role === 'staf_dapur' ? undefined : data?.store ?? null;
   const ordersPath = user.role === 'owner' ? '/owner/orders' : user.role === 'kasir' ? '/kasir/orders' : undefined;
+  const dateLabel = new Intl.DateTimeFormat('id-ID', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'Asia/Jakarta',
+  }).format(new Date());
 
   if (loading && !data) return <DashboardSkeleton />;
 
