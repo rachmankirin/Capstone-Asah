@@ -1,11 +1,12 @@
 // Impor data demo November 2026 dari CSV DS ke Supabase demo.
 // Jalankan dari root repo:
 //   node backend/supabase/seed/seed_demo_november.mjs            (dry-run)
-//   node backend/supabase/seed/seed_demo_november.mjs --apply    (tulis)
-//   node backend/supabase/seed/seed_demo_november.mjs --apply --force (hapus seed lama dulu)
+//   node backend/supabase/seed/seed_demo_november.mjs --apply    (tulis, hanya sekali)
 //
 // Butuh SUPABASE_URL dan SUPABASE_SERVICE_KEY (backend/.env atau environment).
 // Script tidak memanggil fungsi saldo; saldo stok Desember tidak boleh berubah.
+// Impor hanya sekali jalan. Untuk mengulang, reset project demo dari backup;
+// ledger stock_movements bersifat append-only sehingga tidak bisa dihapus.
 
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -20,7 +21,9 @@ const repoRoot = path.resolve(here, '../../..');
 dotenv.config({ path: path.join(repoRoot, 'backend/.env') });
 
 const APPLY = process.argv.includes('--apply');
-const FORCE = process.argv.includes('--force');
+if (process.argv.includes('--force')) {
+  fail('--force tidak didukung; impor hanya sekali jalan dan ledger stock_movements append-only. Untuk mengulang, reset project demo dari backup.');
+}
 const MARK = 'seed:202611';
 const BATCH = 500;
 const NOV_FROM = '2026-11-01';
@@ -417,38 +420,18 @@ async function main() {
   console.log(`Closing   : ${closingRows.length}`);
   console.log(`Omzet CSV : ${[...transactions.values()].reduce((s, t) => s + t.total, 0)}`);
   console.log(`Seed lama : ${JSON.stringify(existing)}`);
-  console.log(`Mode      : ${APPLY ? 'APPLY' : 'DRY-RUN'}${FORCE ? ' + FORCE' : ''}`);
+  console.log(`Mode      : ${APPLY ? 'APPLY' : 'DRY-RUN'}`);
 
   if (!APPLY) {
     console.log('Dry-run selesai. Tidak ada data ditulis.');
     return;
   }
 
-  if ((existing.transactions || existing.movements || existing.closings) && !FORCE) {
-    fail('seed November sudah ada; pakai --force setelah memastikan aman');
+  if (existing.transactions || existing.movements || existing.closings) {
+    fail('seed November sudah ada; impor ini hanya sekali jalan. Untuk mengulang, reset project demo dari backup, lalu jalankan --apply. Ledger stock_movements tidak bisa dihapus karena append-only.');
   }
 
   const balancesBefore = await snapshotBalances(supabase);
-
-  if (FORCE) {
-    console.log('Menghapus seed November lama...');
-    const { error: mvError } = await supabase
-      .from('stock_movements')
-      .delete()
-      .like('note', `${MARK}:%`);
-    if (mvError) fail(`hapus movement lama: ${mvError.message}`);
-    const { error: txError } = await supabase
-      .from('transactions')
-      .delete()
-      .eq('is_dummy', true)
-      .eq('note', MARK);
-    if (txError) fail(`hapus transaksi lama: ${txError.message}`);
-    const { error: closeError } = await supabase
-      .from('closing_sessions')
-      .delete()
-      .eq('note', MARK);
-    if (closeError) fail(`hapus closing lama: ${closeError.message}`);
-  }
 
   await insertAll(supabase, 'closing_sessions', closingRows);
   await insertAll(supabase, 'transactions', txRows);
