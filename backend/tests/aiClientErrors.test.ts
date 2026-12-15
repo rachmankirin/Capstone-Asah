@@ -57,24 +57,31 @@ describe('aiFetch memetakan detail.code AI service', () => {
     expect(error.message).toBe('Data backend belum tersedia. Silakan coba lagi.');
   });
 
-  it('503 tanpa detail.code tetap AI_ERROR 502 (kontrak lama)', async () => {
+  it('503 tanpa detail.code tetap AI_ERROR 502 dengan pesan umum', async () => {
     configure();
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(503, {})));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(503, {
+      detail: { code: 'OTHER', message: 'Service authentication is not configured.' },
+    })));
 
     const error = await call();
 
     expect(error.code).toBe('AI_ERROR');
     expect(error.status).toBe(502);
+    expect(error.message).toBe('AI service gagal memproses permintaan');
   });
 
-  it('500 tetap AI_ERROR 502', async () => {
+  it('500 tetap AI_ERROR 502 dan tidak meneruskan pesan mentah AI service', async () => {
     configure();
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(500, { detail: 'boom' })));
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(reply(500, {
+      detail: 'Service authentication is not configured.',
+    })));
 
     const error = await call();
 
     expect(error.code).toBe('AI_ERROR');
     expect(error.status).toBe(502);
+    expect(error.message).toBe('AI service gagal memproses permintaan');
+    expect(error.message).not.toContain('Service authentication');
   });
 
   it('422 tetap VALIDATION_ERROR', async () => {

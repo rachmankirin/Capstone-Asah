@@ -60,7 +60,7 @@ export async function aiFetch(path: string, body: unknown): Promise<{ status: nu
       throw new AppError('AI_UNAVAILABLE', message);
     }
     if (res.status >= 500) {
-      throw new AppError('AI_ERROR', detail.message ?? 'AI service gagal memproses permintaan');
+      throw new AppError('AI_ERROR', 'AI service gagal memproses permintaan');
     }
     throw new AppError('AI_ERROR', `AI service membalas ${res.status}`);
   }
