@@ -69,9 +69,9 @@ Status per 14 Des 2026:
 | Manajemen stok dua tahap (Freezer → Etalase) + alokasi perkedel | Wajib | FS | Selesai |
 | POS kasir dengan pengurangan stok otomatis | Wajib | FS | Selesai |
 | Stock opname terkunci | Wajib | FS | Selesai |
-| Dashboard penjualan | Wajib | FS | Berjalan: endpoint laporan selesai; halaman laporan sedang direview dan belum terpasang di aplikasi |
+| Dashboard penjualan | Wajib | FS | Selesai: aktif di `/owner/reports`: omzet, transaksi, kerugian, produk sepanjang periode, aktivitas per jam, dan label data contoh |
 | Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Selesai: model E13 dan endpoint `/predict-intent`; dua target evaluasi belum tercapai (lihat bagian model), AI service belum di-deploy |
-| Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Berjalan: validasi dan error backend selesai, failover AI sedang direview |
+| Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Selesai: failover Gemini → Ollama dengan fallback statis dan health check (AI-08), pemetaan error AI service di backend (FS-12); AI service belum di-deploy |
 | Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Selesai; rekomendasi masih baseline dari data dummy |
 | Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: draf SOP v0 tersedia (menunggu konfirmasi Mas Fawad), pipeline RAG, endpoint `/chat`, dan panel owner sedang direview dan belum tersambung |
 | Chatbot bertanya balik dengan tombol pilihan | Tambahan | AI | Berjalan (AI-13): menunggu endpoint chatbot (AI-06) dan panel (FS-10) |
@@ -183,7 +183,7 @@ Environment project backend: `NODE_ENV=production`, `SUPABASE_URL`, `SUPABASE_AN
 | Dataset intent (`intent_train.csv`, `intent_val.csv`, `intent_test.csv`, `oos_dev.csv`, `oos_val.csv`, `oos_test.csv`) | Tim DS & AI (`scripts/generate_intent_dataset.py`, acuan `docs/intent-definition.md`) | **Manual / Sintetis** | 831 baris teks 4 intent (`cek_stok_potongan`, `cek_omzet`, `tanya_sop`, `keluhan`) split ~66/17/17 per `group_id` (~62/19/19 untuk `tanya_sop` dan `keluhan` karena minimum 30 per val/test) dengan stratifikasi sub-topik (train 560, val 135, test 136, test 100% manual) + 120 baris out-of-scope (dev 60 untuk menyusun aturan domain, val 25, test 35). Dilengkapi variasi formal, informal, typo, singkatan, Sunda, dan Jawa Serang. Bebas duplikat dan tanpa kebocoran data |
 | Dataset sentimen ulasan (`sentiment_train.csv`, `sentiment_val.csv`, `sentiment_test.csv`) | Tim DS (`scripts/generate_sentiment_dataset.py`, acuan `docs/intent-definition.md` §7) | **Manual / Sintetis** | 320 baris ulasan berbahasa Indonesia 2 label (`positif`: 160, `negatif`: 160, rasio 1,00x) split 70/15/15 (train 224, val 48, test 48, test 100% manual); variasi formal, informal, Sunda, dan Jawa Serang; bebas duplikat & identitas pribadi; 12 kalimat ambigu dibuang |
 
-Semua baris dummy di database ditandai `is_dummy = true`. Keterbatasan data dummy seed 22 Nov dijelaskan di [data-science/README.md](data-science/README.md). Data mentah dari UMKM tidak disimpan di repo.
+Semua baris dummy di database ditandai `is_dummy = true`. Impor data demo November dijalankan dengan `backend/supabase/seed/seed_demo_november.mjs` (lihat [README seed](backend/supabase/seed/README.md)); script tidak mengubah saldo stok Desember. Keterbatasan data dummy seed 22 Nov dijelaskan di [data-science/README.md](data-science/README.md). Data mentah dari UMKM tidak disimpan di repo.
 
 ### Pengolahan data
 
@@ -570,7 +570,7 @@ Output notebook dipertahankan untuk mendukung pemeriksaan reviewer. Pemeriksaan 
 | Input kosong / Gemini mati / keduanya mati | 422 / jawaban dari Ollama / fallback tanpa crash | [TODO] |
 | Login per role | Hanya halaman sesuai hak akses | [TODO] |
 | Transaksi kasir | Stok berkurang sesuai jumlah, tidak negatif | [TODO] |
-| Dashboard penjualan | Grafik sama dengan transaksi tersimpan | [TODO] |
+| Dashboard penjualan | Grafik sama dengan transaksi tersimpan | Lulus di DB testing: 21 transaksi / Rp387.000 dan aktivitas per jam cocok dengan query langsung ([bukti FS-08](docs/testing/FS-08/README.md)) |
 | Validasi pipeline data | Omzet, sisa stok, jam sibuk 100% sama dengan hitungan manual | Lulus (10/10 uji `DS-12` lolos: stok negatif/null dan subtotal salah ditolak, 0 leakage, output loader + filter dasbor untuk omzet, sisa stok per potongan, dan jam sibuk 100% sama dengan hitungan manual) |
 | Dasbor & model prediksi | Filter akurat, file salah ditolak, metrik sesuai target | Lulus (6/6 uji dasbor & `AppTest` lolos: filter akurat, file kosong/kolom salah ditolak; Ridge MAE 3,26 / MAPE 2,97%) |
 
