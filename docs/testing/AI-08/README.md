@@ -536,7 +536,7 @@ Re-review terhadap revisi terbaru masih diperlukan.
 | Budget generation 20 detik end-to-end | Pending |
 | Pengujian dengan proses Ollama dihentikan | Pending |
 | Pengujian end-to-end bersama FS-12 | Pending |
-| Finalisasi kontrak C6 | Agreed via WhatsApp; PR confirmation pending |
+| Finalisasi kontrak C6 | Agreed via WhatsApp; later confirmed by Fawwaz in PR #43 |
 | CI dan final reviewer approval | Pending |
 
 AI-08 belum memenuhi seluruh acceptance criteria
@@ -573,7 +573,7 @@ end-to-end pada tahap ini.
 | --- | --- | --- |
 | Kesepakatan kebijakan akses C6 | Ulya dan Fawwaz | Completed via WhatsApp |
 | Finalisasi dokumentasi C6 | Ulya | Completed |
-| Konfirmasi C6 pada PR #43 | Fawwaz | Pending |
+| Konfirmasi C6 pada PR #43 | Fawwaz | Selesai |
 | Generation validator | Ulya | Completed |
 | AI-07 compatibility testing | Ulya | PASS |
 | Validator contract review | Ulya dan Meiza | Pending |

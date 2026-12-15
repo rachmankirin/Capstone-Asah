@@ -107,7 +107,7 @@ diuji secara lokal.
 | Dual Engine Failure | Passed |
 | Warm Model Testing | 5/5 passed |
 | OpenAPI Specification | Updated |
-| Finalisasi Kontrak C6 | Agreed via WhatsApp; PR confirmation pending |
+| Finalisasi Kontrak C6 | Agreed via WhatsApp; confirmed by Fawwaz in PR #43 |
 | Integrasi /chat | Pending |
 | End-to-End Acceptance Testing | Pending |
 
@@ -3680,7 +3680,7 @@ Detail pengujian tersedia pada
 | AI-07 adapter regression | 25/25 PASS |
 | Actual Swagger testing | 5/5 PASS |
 | OpenAPI specification | Updated |
-| Finalisasi kontrak C6 | Agreed via WhatsApp; PR confirmation pending |
+| Finalisasi kontrak C6 | Agreed via WhatsApp; confirmed by Fawwaz in PR #43 |
 | Integrasi Failover Service ke /chat | Pending AI-06 dan AI-07 |
 | Budget generation 20 detik end-to-end | Pending |
 | Pengujian end-to-end bersama Full Stack | Pending |
