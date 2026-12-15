@@ -5,7 +5,8 @@ import httpx
 from app.schemas.chat import ChatRequest, ChatResponse
 from app.services.classification_service import ClassificationService
 from app.services.clarification_service import clarify_sales, clarify_stock
-from app.services.sales_service import answer_sales, wib_today
+from app.services import sales_service
+from app.services.sales_service import answer_sales
 from app.services.sop_service import SopService
 from app.services.static_response_service import (
     build_complaint_response,
@@ -77,7 +78,8 @@ class ChatService:
             if clarified is None:
                 answer = build_stock_answer(request.text, snapshot)
         elif intent == "cek_omzet":
-            today = wib_today()
+            # Lewat modul agar satu sumber tanggal WIB (dan bisa dipatok di tes).
+            today = sales_service.wib_today()
             product_names = (
                 snapshot.product_names if snapshot is not None else None
             )

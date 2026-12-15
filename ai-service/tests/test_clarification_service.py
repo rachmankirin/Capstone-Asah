@@ -297,7 +297,7 @@ def ask(text, predicted, accepted=True):
 
 
 def test_chat_returns_clarification(monkeypatch):
-    monkeypatch.setattr(chat_module, "wib_today", lambda: TODAY)
+    monkeypatch.setattr(chat_module.sales_service, "wib_today", lambda: TODAY)
 
     result, _ = ask("cek stok dong", "cek_stok_potongan")
     assert result.source == "database" and result.fallback is False
