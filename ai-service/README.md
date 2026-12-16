@@ -6169,3 +6169,27 @@ Independent re-review and merge approval are pending.
 
 See [Combined Runtime Integration QA Report](../docs/testing/AI-07/combined-runtime-integration.md)
 for the revision evidence and acceptance details.
+
+## AI-08 Follow-up: Chat Latency Budget Evaluation
+
+A manual local benchmark is available to evaluate the
+integrated chatbot pipeline without calling actual generation
+providers or the production backend.
+
+From the ai-service directory:
+
+    python -m pytest tests/benchmark_chat_latency.py -s -q
+
+The initial benchmark completed 140/140 expected responses
+across seven scenarios, using simulated external I/O.
+
+See the [latency budget evaluation report](../docs/testing/AI-08/latency-budget-evaluation.md)
+for methodology, baseline measurements, proposed experiments,
+and limitations.
+
+The current C1 configuration remains unchanged: Gemini and
+Ollama timeouts are 8 seconds each, with a 20-second SOP
+provider budget.
+
+The mentor's 10-second online response target remains
+unverified and is proposed for further exploration.
