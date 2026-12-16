@@ -30,10 +30,12 @@ Dijalankan di salinan lokal bersama guardrail #42 (`d37b57b`), dengan katalog 44
 | Panjang `label` belum dibatasi di backend (Fawwaz, 14 Des) | Batas 120 karakter, sama dengan skema AI service |
 | Penjelasan field `clarification` ambigu (Fawwaz, 14 Des) | Perilaku AI service dan backend ditulis terpisah di system-design dan OpenAPI |
 | Sisa SALES-03 R14–R16 (Meiza, 16 Des): "omzet per produk/pahas/cabang serang minggu ini" masih dapat pilihan total harian | Cakupan dicek ulang tanpa kata periode: typo produk, kata rincian (per, produk, menu, kategori), dan lokasi lain (cabang, outlet, gerai) tidak diberi pilihan; pertanyaan total yang informal tetap diberi pilihan |
+| IR53-01 (Ulya, 16 Des): "omzet delivery/dine in/takeaway minggu ini" masih dapat pilihan total harian | Jenis layanan (delivery, antar, dine in, makan di tempat, takeaway, bungkus, pickup) dianggap rincian, jadi tidak diberi pilihan |
+| IR53-02 (Ulya, 16 Des): "cek stok dong" tidak ditanya balik padahal jawabannya 12 baris karena ada produk dengan data stok tidak valid | Batas 10 baris dihitung dari jawaban stok yang sebenarnya, termasuk produk tidak valid dan catatan |
 
 Setelah F47-01, F47-08, dan F47-09 di #47, "dada ayam masih ada?", "stok paket dada", dan "stok paha, dada, sayap" langsung dijawab, jadi tidak lagi ditanya balik.
 
-Filter dikenali dari daftar kata, katalog produk (termasuk typo), dan kata rincian atau lokasi. Filter yang tidak tertangkap semua cara itu masih bisa mendapat pilihan, tetapi labelnya tetap menyebut "Total omzet".
+Filter dikenali dari daftar kata, katalog produk (termasuk typo), kata rincian atau lokasi, dan jenis layanan. Filter yang tidak tertangkap semua cara itu masih bisa mendapat pilihan, tetapi labelnya tetap menyebut "Total omzet".
 
 ## Uji tampilan 375 px
 

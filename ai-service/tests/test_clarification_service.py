@@ -99,6 +99,23 @@ def test_broad_options_follow_catalog():
     assert labels(result) == ["Semua produk"]
 
 
+@pytest.mark.parametrize("valid,broken", [(10, 1), (9, 2)])
+def test_line_count_includes_unavailable_products(valid, broken):
+    """IR53-02: count the lines the owner gets, not only the valid rows."""
+    payload = make_payload({"lainnya": [f"Lauk {chr(65 + i)}" for i in range(valid)]}, [])
+    for index in range(broken):
+        name = f"Minuman Rusak {index}"
+        payload["data"]["items"].append({
+            "product_id": name, "product_name": name, "kategori": "minuman",
+            "location": "freezer", "qty": 3, "unit": "pcs", "min_stock": None,
+            "is_below_min": False, "track_stock": True,
+        })
+    snapshot = parse_stock_summary(payload)
+    assert len(snapshot.unavailable_products) == broken
+    assert len(build_stock_answer("cek stok dong", snapshot).splitlines()) > 10
+    assert clarify_stock("cek stok dong", snapshot)[0] == BROAD_STOCK_QUESTION
+
+
 def test_short_catalog_is_answered_directly():
     small = parse_stock_summary(make_payload({"potongan_ayam": ["Paha Atas"]}, []))
     assert clarify_stock("cek stok dong", small) is None
@@ -208,6 +225,11 @@ def test_named_dates_are_offered(text, expected):
     "omzet per produk minggu ini", "omzet pahas minggu ini",
     "omzet cabang serang minggu ini", "omzet per menu bulan ini",
     "omzet outlet minggu ini",
+    # IR53-01 from Ulya's review: service types.
+    "omzet delivery minggu ini", "omzet dine in minggu ini", "omzet dine-in bulan ini",
+    "omzet takeaway minggu ini", "omzet take away minggu ini",
+    "omzet makan di tempat minggu ini", "omzet yang dibungkus minggu ini",
+    "omzet pesan antar minggu ini",
 ])
 def test_sales_filter_is_not_dropped(text):
     """SALES-03: never offer the daily total for a filtered request."""

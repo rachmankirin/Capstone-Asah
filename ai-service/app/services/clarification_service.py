@@ -34,6 +34,7 @@ from app.services.stock_service import (
     _requested_stock_words,
     _resolve_stock_request,
     _split_stock_requests,
+    build_stock_answer,
 )
 
 
@@ -154,12 +155,12 @@ def clarify_stock(
     locations = _requested_locations(normalized)
 
     if unknown is None:
-        total_lines = len(snapshot.items) + len(snapshot.paket_availability)
-        if (
-            locations
-            or ALL_STOCK_PATTERN.search(normalized)
-            or total_lines <= BROAD_STOCK_LINE_LIMIT
-        ):
+        if locations or ALL_STOCK_PATTERN.search(normalized):
+            return None
+        # Count the lines the owner would actually get, including products
+        # without valid stock data and closing notes (IR53-02).
+        total_lines = len(build_stock_answer(text, snapshot).splitlines())
+        if total_lines <= BROAD_STOCK_LINE_LIMIT:
             return None
         return BROAD_STOCK_QUESTION, Clarification(
             options=_broad_stock_options(snapshot)
@@ -226,7 +227,10 @@ PERIOD_FILLER_PATTERN = re.compile(
 # A breakdown or another location is a partial figure too, even when the
 # word itself is not a known product or payment filter.
 SCOPE_BREAKDOWN_PATTERN = re.compile(
-    r"\b(?:per|produk|menu|item|kategori|cabang|outlet|gerai|lokasi)\b"
+    r"\b(?:per|produk|menu|item|kategori|cabang|outlet|gerai|lokasi|"
+    # Service types (IR53-01): delivery, dine in, takeaway, and local wording.
+    r"delivery|deliv|antar|diantar|pesan\W?antar|dine\W?in|makan\W(?:di\W)?tempat|"
+    r"take\W?away|takeaway|bungkus|dibungkus|pick\W?up|ambil\W(?:di\W)?tempat)\b"
 )
 
 
