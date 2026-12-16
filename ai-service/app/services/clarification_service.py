@@ -17,9 +17,11 @@ from app.services.product_context_service import (
 )
 from app.services.sales_service import (
     DATE_PATTERN,
+    MONTH_PATTERN,
     MONTHS,
     PERIOD_UNSUPPORTED,
     RELATIVE_PATTERN,
+    SCOPE_UNSUPPORTED,
     UNSUPPORTED_PATTERN,
     _sales_scope_rejection,
     resolve_sales_period,
@@ -216,6 +218,36 @@ def _has_sales_filter(text: str, product_names: list[str]) -> bool:
     )
 
 
+# Words that only describe the period, removed before checking the scope.
+PERIOD_FILLER_PATTERN = re.compile(
+    rf"\b(?:ini|itu|lalu|kemarin|terakhir|tadi|kemaren|dari|ke|tanggal|tgl|"
+    rf"se(?:minggu|bulan|tahun|pekan)|hari|{MONTH_PATTERN}|\d+)\b"
+)
+# A breakdown or another location is a partial figure too, even when the
+# word itself is not a known product or payment filter.
+SCOPE_BREAKDOWN_PATTERN = re.compile(
+    r"\b(?:per|produk|menu|item|kategori|cabang|outlet|gerai|lokasi)\b"
+)
+
+
+def _period_scope_blocked(normalized: str, product_names: list[str]) -> bool:
+    """Keep a filter from being dropped by the date options.
+
+    "omzet per produk minggu ini" or "omzet cabang serang minggu ini" would
+    otherwise get "Total omzet hari ini", which answers a different question
+    (SALES-03, residual R14-R16 from the AI-13 review). Informal aggregate
+    wording such as "sudah tembus berapa juta" still gets the options.
+    """
+    if SCOPE_BREAKDOWN_PATTERN.search(normalized):
+        return True
+    scope = UNSUPPORTED_PATTERN.sub(" ", normalized)
+    scope = PERIOD_FILLER_PATTERN.sub(" ", scope)
+    return (
+        _sales_scope_rejection(scope, product_names=product_names)
+        == SCOPE_UNSUPPORTED
+    )
+
+
 def clarify_sales(
     text: str,
     today: date,
@@ -233,7 +265,11 @@ def clarify_sales(
     normalized = normalize_product_context(text)
 
     if period.answer == PERIOD_UNSUPPORTED:
-        if product_names is None or _has_sales_filter(normalized, product_names):
+        if (
+            product_names is None
+            or _has_sales_filter(normalized, product_names)
+            or _period_scope_blocked(normalized, product_names)
+        ):
             return None
 
         # "3 November kemarin" already names a day, so offer that day.

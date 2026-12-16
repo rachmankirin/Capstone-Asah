@@ -204,6 +204,10 @@ def test_named_dates_are_offered(text, expected):
     "omzet paha atas minggu ini", "omzet paha minggu ini", "omzet nugget bulan ini",
     "omzet minuman bulan ini", "omzet paket minggu ini",
     "omzet qris 3 november kemarin", "omzet paha atas 3 november kemarin",
+    # Residual R14-R16 from the AI-13 review: per-product, a typo, and a branch.
+    "omzet per produk minggu ini", "omzet pahas minggu ini",
+    "omzet cabang serang minggu ini", "omzet per menu bulan ini",
+    "omzet outlet minggu ini",
 ])
 def test_sales_filter_is_not_dropped(text):
     """SALES-03: never offer the daily total for a filtered request."""
@@ -213,6 +217,8 @@ def test_sales_filter_is_not_dropped(text):
 @pytest.mark.parametrize("text", [
     "Berapa total omzet bulan November ini?", "Omzet bulan ini sudah tembus berapa juta?",
     "omset minggu kmrn brp", "Hasil jualan hari Minggu kemarin berapa?",
+    "total omzet minggu ini dong", "omzet toko minggu ini", "berapa omzet minggu lalu",
+    "omzet tahun ini",
 ])
 def test_unfiltered_period_still_offers_days(text):
     assert labels(ask_sales(text)) == ["Total omzet hari ini", "Total omzet kemarin"]
