@@ -466,7 +466,7 @@ untuk audit latency dan error.
 | C1 - Timeout and generation budget | Agreed |
 | C2 - Guardrail placement | Agreed, 13 December 2026; guardrail only on /chat, /predict-intent remains classifier-only |
 | C3 - Confidence for non-model responses | Agreed, 13 December 2026; confidence is required, null only for out_of_scope, numeric 0-1 for valid intents |
-| C4 - Backend data failure response | Mapping aligned with PR #61; final FS confirmation and cross-service acceptance remain pending |
+| C4 - Backend data failure response | Mapping verified in AI-11 through mocked backend integration tests, aligned with merged PR #61; production E2E and cross-service acceptance remain pending |
 
 Keputusan C5 terkait sentimen dibahas melalui
 PR #44 dan tidak ditetapkan ulang pada AI-11.
@@ -724,6 +724,14 @@ atau database pada deployment produksi.
 
 ### 24.5. Integration Contract Update
 
+> **Historical checkpoint - 14 December 2026.**
+> This section records the integration contract and
+> verification status at that checkpoint, before the
+> subsequent merges and additional C4 regression tests.
+> For the current status, refer to Section 17 and the
+> Final Integration Regression Update dated
+> 16 December 2026.
+
 - C1: Budget generation 20 detik dan timeout backend
   25 detik masih menjadi kontrak terdokumentasi.
   Rekomendasi mentor sekitar 10 detik perlu
@@ -735,7 +743,10 @@ atau database pada deployment produksi.
   yang diuji masih dipetakan menjadi `502 AI_ERROR`.
   Mapping structured `CHAT_UNAVAILABLE` dan
   `BACKEND_UNAVAILABLE` mengikuti penyelesaian PR #61.
-  Regression C4 pada hasil integrasi final masih diperlukan.
+  Pada checkpoint historis ini, regression C4 pada
+  hasil integrasi final masih diperlukan. Verifikasi
+  terbaru tercatat pada Section 17 dan Final
+  Integration Regression Update tanggal 16 Desember 2026.
 - C5: Analisis sentimen menggunakan alur sinkron.
   Pengujian review dan sentimen berada di luar
   scope targeted chatbot regression ini.
@@ -745,6 +756,14 @@ atau database pada deployment produksi.
   seluruh pipeline chatbot.
 
 ### 24.6. Component Integration Checkpoints
+
+> **Historical checkpoint - 14 December 2026.**
+> The component statuses below represent the reviewed
+> snapshots at that time, not the current merge status.
+> PR #61 and PR #51 have since been merged into main.
+> See Section 17 and the Final Integration Regression
+> Update dated 16 December 2026 for current verification.
+> Production E2E and cross-service acceptance remain pending.
 
 | Component | Reviewed status |
 | --- | --- |
@@ -837,9 +856,10 @@ without sending requests to production services.
 C2 and C3 follow the agreements of 13 December 2026.
 C4 follows PR #61 and the current system-design contract.
 
-Final FS confirmation, actual guardrail wiring, RAG
-integration, deployed AI service verification, and
-owner chatbot acceptance through the website remain
+C4 backend error mapping has been verified in AI-11
+and is aligned with merged PR #61. Production guardrail
+and RAG integration, deployed AI service verification,
+and owner chatbot acceptance through the website remain
 part of cross-service integration testing.
 
 Passing mocked backend tests does not establish
