@@ -2491,3 +2491,65 @@ secara sepihak oleh implementasi ini.
 - Hasil development bukan jaminan production reliability.
 
 <!-- AI-07-RAG-SOP:END -->
+
+
+
+---
+
+## AI-07 Runtime Deployment Profile - 16 December 2026
+
+### Retriever configuration
+
+| Profile | Retrieval | Intended usage |
+|---|---|---|
+| R3 | BM25 lexical retrieval | Online deployment |
+| R4C | Hybrid E5 + BM25 retrieval | Evaluation and local demo |
+
+Configure the online deployment explicitly with:
+
+    SOP_RETRIEVER_MODE=R3
+
+For local hybrid retrieval:
+
+    SOP_RETRIEVER_MODE=R4C
+
+R3 is intended to reduce runtime resource requirements
+by avoiding dense retrieval initialization.
+
+Production resource usage remains to be verified.
+
+### Latest implementation verification
+
+| Verification | Result |
+|---|---|
+| Implementation commit | 4be139d |
+| BM25 retriever | Implemented |
+| Runtime selector | Implemented |
+| Targeted regression | 42/42 PASS |
+| Pytest execution time | 2.48 seconds |
+| Production chat acceptance | Pending |
+
+Pytest execution time is not chatbot response latency.
+
+### Grounding validator limitation (IR48-01)
+
+Valid evidence does not guarantee semantic consistency
+between the evidence and the generated answer.
+
+Validator acceptance must not be interpreted as proof
+of complete factual correctness or grounding.
+
+Human semantic review remains necessary during
+end-to-end acceptance testing.
+
+### Remaining integration work
+
+- Verify R3 runtime wiring through the /chat pipeline.
+- Verify Gemini, Ollama, and static fallback paths.
+- Measure online response latency against the 10-second target.
+- Measure deployed runtime resource usage.
+- Complete human semantic evaluation.
+- Record production end-to-end acceptance evidence.
+
+Standalone implementation and targeted regression
+do not establish production end-to-end acceptance.
