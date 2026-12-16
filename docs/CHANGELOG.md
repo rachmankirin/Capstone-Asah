@@ -6,6 +6,8 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 4 · 11–20 Des 2026
 
+- 2026-12-16 · [docs] Payment gateway QR otomatis ditunda karena di luar MVP (keputusan ketua); konfirmasi QR manual tetap berjalan · README
+
 - 2026-12-16 · [AI-11] Test integrasi backend chatbot dan riwayat chat (24 test, mock AI service dan Supabase), termasuk pemetaan error terstruktur C4 ke 503 `AI_UNAVAILABLE`; acceptance end-to-end di web masih menyusul · backend/tests, docs/testing/AI-11
 
 - 2026-12-16 · [AI-07] Pipeline RAG SOP: hybrid E5 + BM25 dengan index Chroma (R4C) untuk evaluasi dan demo lokal, serta mode BM25 ringan (R3) sebagai default untuk deploy online lewat `SOP_RETRIEVER_MODE`; grounding, validasi jawaban, evaluasi Gemini, dan profil RAM; belum dipasang ke `/chat` · ai-service/README, .env.example, docs/testing/AI-07
