@@ -5161,7 +5161,7 @@ Detailed evidence:
   tanpa akselerasi GPU belum dilakukan.
 - Perbandingan terkontrol antar kandidat SLM belum dilakukan.
 - Model embedding belum dievaluasi menggunakan SOP asli.
-- Model E13 telah diintegrasikan melalui `/predict-intent` pada AI-05 dan pipeline `/chat` pada AI-06. Integrasi guardrail aktual masih diperlukan.
+- Model E13 telah diintegrasikan melalui `/predict-intent` pada AI-05 dan pipeline `/chat` pada AI-06. Integrasi guardrail aktual telah diverifikasi melalui pengujian HTTP lokal; production E2E masih pending.
 - Endpoint `/chat` telah tersedia dan lulus automated testing. Kontrak C2-C3 telah disepakati dan C4 diselaraskan dengan PR #61; konfirmasi final FS, integrasi dependency aktual, independent re-review, standard CI, dan acceptance testing masih diperlukan.
 - Konektivitas Ollama dari AI service online belum diuji.
 - Classifier E13 telah menyelesaikan configuration lock dan final intent testing pada AI-04. Keterbatasan hasil evaluasi resmi tetap dipertahankan.
@@ -5255,7 +5255,7 @@ Dokumentasi internal proyek:
 
 ## AI-09 — Out-of-Scope Guardrails
 
-**Status per 16 Desember 2026:** C2-R4B diterima ketua sebagai baseline dengan keterbatasan. PRD AI-09: 10/10 PASS; kriteria internal dan overall agreed acceptance: FAIL. Configuration lock pada `d37b57b` tetap berlaku untuk hasil evaluasi resmi. Integrasi aktual ke `/chat` dan acceptance end-to-end masih pending. Status HOLD pada catatan historis AI-06 di atas merujuk pada checkpoint sebelum official blind run, bukan status evaluasi AI-09 saat ini.
+**Status per 16 Desember 2026:** C2-R4B diterima ketua sebagai baseline dengan keterbatasan. PRD AI-09: 10/10 PASS; kriteria internal dan overall agreed acceptance: FAIL. Configuration lock pada `d37b57b` tetap berlaku untuk hasil evaluasi resmi. Integrasi aktual ke `/chat` telah diverifikasi secara lokal dengan backend simulasi: 10/10 OOS HTTP acceptance dan 1356/1356 full automated regression PASS. Production E2E masih pending. Status HOLD pada catatan historis AI-06 di atas merujuk pada checkpoint sebelum official blind run, bukan status evaluasi AI-09 saat ini.
 
 ### Riwayat pengembangan C2-R3B (historis)
 
@@ -5392,7 +5392,10 @@ hanya dilakukan setelah persetujuan tim.
 | Fresh blind evaluation | Selesai, satu kali; internal FAIL |
 | PRD AI-09 offline blind cases | 10/10 PASS |
 | Baseline decision | Diterima dengan keterbatasan, 16 Desember 2026 |
-| Wiring ke `/chat` dan E2E | Pending |
+| Wiring aktual ke `/chat` | Local integration PASS |
+| OOS HTTP acceptance (manual smoke cases) | 10/10 PASS |
+| Full automated regression | 1356/1356 PASS |
+| Production E2E | Pending |
 
 - [Locked candidate manifest](../docs/testing/AI-09/guardrail_candidate.json)
 - [Configuration lock](models/guardrail_lock.json)
@@ -5490,9 +5493,67 @@ must be preserved. Post-blind tuning is not permitted.
 Only documentation changes and upstream main synchronization
 are authorized for PR finalization.
 
-Production guardrail wiring, user-facing rejection message
-improvement, and end-to-end acceptance are separate follow-up
-work. Final PR merge remains subject to re-review and chair
-approval.
+Production guardrail wiring and user-facing rejection message
+improvement are implemented in the integration follow-up.
+Local HTTP integration and regression testing have passed.
+Production E2E and final integration PR approval remain pending.
 
 Reference: PR #42, chair decision dated 16 December 2026.
+
+
+#### Production Guardrail Integration (AI-09)
+
+Status per 16 Desember 2026: local implementation and
+automated regression PASS; production E2E PENDING.
+
+GuardrailService C2-R4B is instantiated by default during
+FastAPI startup and used by POST /chat. Explicit dependency
+overrides remain supported, including None for fail-closed
+behavior.
+
+The locked E13 classifier, confidence threshold 0.39,
+domain rules, and intent evidence remain unchanged.
+
+Explicit OOS rejection returns HTTP 200 with:
+
+- intent: out_of_scope
+- source: out_of_scope
+- confidence: null
+- fallback: false
+
+The rejection message encourages users to rephrase their
+questions using supported store-operation topics.
+
+Guardrail unavailability remains a service error
+(HTTP 503 CHAT_UNAVAILABLE), not an OOS rejection.
+
+| Local verification | Result |
+|---|---|
+| OOS response regression | 3/3 PASS |
+| Startup and lifecycle regression | 8/8 PASS |
+| Actual E13 and guardrail HTTP integration | 9/9 PASS |
+| Manual OOS HTTP acceptance | 10/10 PASS |
+| Full automated regression | 1356/1356 PASS |
+| New automated tests | 30 |
+| Protected files | 6/6 unchanged |
+| Configuration tuning | Not performed |
+| Production E2E | Pending |
+
+HTTP integration uses the actual classifier, guardrail,
+FastAPI lifespan, and chat endpoint with simulated backend
+transport.
+
+RAG remains optional in this integration scope. SOP requests
+use a fallback response when the RAG provider is unavailable.
+
+The 10/10 manual OOS HTTP acceptance result does not replace
+the official fresh blind evaluation. The official internal
+acceptance remains FAIL, and the chair's decision to retain
+C2-R4B as a baseline with limitations remains unchanged.
+
+No official evaluation was repeated, and no blind dataset
+was accessed.
+
+See [AI-09 Guardrail Integration QA Report](../docs/testing/AI-09/guardrail-integration.md)
+for test evidence, latency observations, integrity checks,
+and remaining limitations.

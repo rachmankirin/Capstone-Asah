@@ -7,6 +7,7 @@ from app.routers.health import router as health_router
 from app.routers.intent import router as intent_router
 from app.routers.sentiment import router as sentiment_router
 from app.services.chat_runtime import chat_runtime
+from app.services.guardrail_service import GuardrailService
 from app.services.intent_service import IntentService
 
 
@@ -17,11 +18,18 @@ async def lifespan(app: FastAPI):
     app.state.intent_service = IntentService()
 
     try:
-        # AI-09 and AI-07 providers are injected here after integration review.
-        # No default accept-all guardrail or mock provider in production.
+        # Use the reviewed AI-09 guardrail by default.
+        # Preserve explicit dependency overrides, including None,
+        # so missing-guardrail tests remain fail-closed.
+        if hasattr(app.state, "chat_guardrail"):
+            guardrail = app.state.chat_guardrail
+        else:
+            guardrail = GuardrailService()
+
+        # AI-07 RAG remains an optional injected dependency.
         async with chat_runtime(
             app.state.intent_service,
-            guardrail=getattr(app.state, "chat_guardrail", None),
+            guardrail=guardrail,
             rag_provider=getattr(app.state, "chat_rag_provider", None),
         ) as service:
             app.state.chat_service = service
