@@ -1,6 +1,67 @@
 
 # QA Report — AI-09 Out-of-Scope Guardrails
 
+
+## Final Evaluation Status - 16 December 2026
+
+> [!IMPORTANT]
+> **Current status: official evaluation completed.**
+>
+> This status supersedes the earlier pre-lock and
+> pre-evaluation checkpoints recorded in this report.
+>
+> The locked C2-R4B candidate is accepted as the
+> project baseline by the project lead's decision
+> dated 16 December 2026. Internal acceptance remains
+> FAIL and must not be interpreted as PASS.
+
+| Verification item | Final status |
+|---|---|
+| Candidate | C2-R4B |
+| Locked evaluation checkpoint | `d37b57b` |
+| Configuration lock | Completed |
+| Confidence threshold | 0.39 |
+| Evidence mode | C2 |
+| Validation execution | Completed |
+| Historical `oos_test` execution | Completed |
+| Fresh blind evaluation | Completed |
+| Internal acceptance | **FAIL** |
+| PRD offline acceptance | **PASS - 10/10 general OOS** |
+| Baseline decision | Accepted by project lead, 16 December 2026 |
+| Post-lock tuning | Not performed |
+| Repeated official evaluation | Not performed |
+| Guardrail acceptance through `/chat` | Pending integration PR |
+
+The baseline decision does not remove the documented
+limitations of the guardrail or the intent classifier.
+
+See the
+[official AI-09 final blind evaluation documentation](https://github.com/tungtungmei/Capstone-Asah/blob/1b23995876eae224fe7b9239a32204b54b7dae46/ai-service/README.md#L5403)
+in `ai-service/README.md` for the full results,
+acceptance criteria, per-group outcomes, limitations,
+and baseline decision.
+
+### Historical checkpoint notice
+
+The earlier status box dated 11 December 2026 and
+subsequent evaluation-status tables below are retained
+as historical evidence of the development process.
+
+Statements such as "Configuration lock not performed",
+"Fresh blind evaluation | Not executed", and other
+pre-evaluation statuses describe earlier checkpoints,
+not the current final evaluation status.
+
+The official status as of 16 December 2026 is the
+status recorded in the table above.
+
+The `/chat` integration acceptance test remains pending.
+The offline PRD acceptance result must not be treated
+as end-to-end chatbot acceptance.
+
+---
+
+
 > **Current evaluation status - 11 Desember 2026**
 >
 > Kandidat terpilih untuk review lanjutan adalah C2-R4B.
