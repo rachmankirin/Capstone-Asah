@@ -238,3 +238,27 @@ official blind evaluation.
 Status implementasi dan regression lokal: PASS.
 
 Status production E2E: PENDING.
+
+---
+
+## Combined RAG Runtime Follow-up
+
+Date: 16 December 2026.
+
+The combined runtime integration adds the reviewed AI-07 SOP
+provider to FastAPI lifespan alongside the locked AI-09 guardrail.
+
+| Verification | Result |
+|---|---|
+| Lifecycle regression | 18/18 PASS |
+| Combined HTTP integration | 10/10 PASS |
+| Full automated regression | 1538/1538 PASS |
+| Protected AI-09 files | 8/8 unchanged |
+
+External backend and generation responses are simulated.
+
+The original guardrail-only regression remains historical
+evidence. Official evaluation results and configuration lock
+remain unchanged. Production E2E remains pending.
+
+See [Combined Runtime Integration QA](../AI-07/combined-runtime-integration.md).

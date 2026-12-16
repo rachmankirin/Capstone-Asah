@@ -6046,3 +6046,47 @@ or invalidate the historical R4C evaluation results.
 Production wiring through /chat, hosting resource
 measurement, actual latency, and human semantic
 evaluation remain follow-up integration work.
+
+---
+
+## AI-07 + AI-09 Combined Runtime Integration
+
+Status per 16 December 2026: local combined integration
+and automated regression PASS.
+
+FastAPI lifespan initializes the locked C2-R4B guardrail
+and the reviewed SOP provider by default.
+
+R3 BM25 is the default retrieval profile. Explicit R4C
+configuration and dependency overrides remain supported.
+
+The SOP provider uses the existing validator-aware AI-08
+failover and the AI-06 SopResult contract.
+
+| Verification | Result |
+|---|---|
+| Lifecycle regression | 18/18 PASS |
+| Related runtime regression | 93/93 PASS |
+| Combined HTTP integration | 10/10 PASS |
+| Simulated generation failover | 4/4 PASS, included above |
+| Full automated regression | 1538/1538 PASS |
+| Failed / errors / skipped | 0 / 0 / 0 |
+| Protected AI-09 files | 8/8 unchanged |
+| Reviewed dependencies | 12/12 unchanged |
+| E13 and SOP integrity | MATCH |
+
+Actual classifier, guardrail, R3 retrieval, grounding validator
+and failover orchestration were tested through the chat endpoint
+with simulated external backend and generation responses.
+
+Actual provider acceptance, human semantic evaluation,
+production E2E, hosting RAM and online latency remain pending.
+
+Official AI-09 internal acceptance remains FAIL.
+Configuration lock and baseline decision remain unchanged.
+
+The earlier standalone and guardrail-only sections are
+historical checkpoints. This section records the latest
+combined runtime verification.
+
+See [Combined Runtime Integration QA Report](../docs/testing/AI-07/combined-runtime-integration.md).

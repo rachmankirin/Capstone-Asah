@@ -14,6 +14,7 @@ from app.services.guardrail_service import GuardrailService
 def runtime_setup(monkeypatch):
     """Isolate external I/O while exercising the actual lifespan."""
     app = FastAPI()
+    app.state.chat_rag_provider = None
     intent = Mock()
     service = object()
     captured = []
@@ -125,7 +126,7 @@ async def test_explicit_none_guardrail_is_not_replaced(
 
 
 @pytest.mark.anyio
-async def test_rag_provider_remains_optional(runtime_setup):
+async def test_explicit_rag_provider_override_remains_optional(runtime_setup):
     app, _, _, captured = runtime_setup
 
     async with main.lifespan(app):

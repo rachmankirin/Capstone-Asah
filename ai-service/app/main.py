@@ -9,11 +9,15 @@ from app.routers.sentiment import router as sentiment_router
 from app.services.chat_runtime import chat_runtime
 from app.services.guardrail_service import GuardrailService
 from app.services.intent_service import IntentService
+from app.config import CHROMA_PATH
+from app.services.failover_service import generate_with_failover
+from app.services.sop_runtime import build_sop_rag_provider
+from app.services.sop_service import SopResult
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Load E13 once and manage chatbot dependencies for this process."""
+    """Load E13, guardrail, and RAG once per application lifespan."""
 
     app.state.intent_service = IntentService()
 
@@ -27,10 +31,21 @@ async def lifespan(app: FastAPI):
             guardrail = GuardrailService()
 
         # AI-07 RAG remains an optional injected dependency.
+        if hasattr(app.state, "chat_rag_provider"):
+            rag_provider = app.state.chat_rag_provider
+        elif guardrail is None:
+            rag_provider = None
+        else:
+            rag_provider = await build_sop_rag_provider(
+                CHROMA_PATH,
+                failover=generate_with_failover,
+                result_factory=SopResult,
+            )
+
         async with chat_runtime(
             app.state.intent_service,
             guardrail=guardrail,
-            rag_provider=getattr(app.state, "chat_rag_provider", None),
+            rag_provider=rag_provider,
         ) as service:
             app.state.chat_service = service
             try:
