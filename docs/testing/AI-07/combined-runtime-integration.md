@@ -259,3 +259,249 @@ chair audit, subject to final repository verification.
 
 This is not production deployment acceptance or a new
 official model evaluation.
+
+### PR #72 Review Follow-up: RAG Startup Failure Isolation
+
+#### Revision context
+
+- Date: 16 December 2026.
+- Pull request: #72.
+- Reviewed checkpoint: `937331c`.
+- Base checkpoint: `f5a7406`.
+- PIC: Ulya Sara.
+- Reviewer finding: optional RAG startup failure prevents the
+  entire AI service from starting.
+- Source review confirmation: Rachman and Meiza.
+- Revision status: local automated regression PASS.
+- Independent re-review and approval: pending.
+
+The revision is limited to optional RAG initialization failure
+isolation, safe logging, lifecycle acceptance behavior, and
+supporting regression tests.
+
+#### Before-fix baseline
+
+Both startup failures were reproduced on the reviewed checkpoint
+before modifying the production source.
+
+| ID | Scenario | Actual before fix |
+|---|---|---|
+| BF-01 | R4C missing optional dependency | Startup failed with ModuleNotFoundError |
+| BF-02 | Invalid retrieval mode (`bogus`) | Startup failed with ValueError |
+
+Both failures prevented FastAPI lifespan from completing.
+Lifecycle state cleanup succeeded, and no backend requests or
+generation calls were made.
+
+The R4C failure was simulated by raising `ModuleNotFoundError`
+at the dense retrieval factory boundary. Optional dependencies
+were not installed or removed for this reproduction.
+
+Invalid mode validation used the actual retrieval selector.
+
+#### Implementation
+
+The exception boundary was added to
+`ai-service/app/main.py`, surrounding only the awaited
+`build_sop_rag_provider()` assignment.
+
+On initialization failure, the application records the static
+warning and continues with `rag_provider=None`:
+
+```text
+SOP RAG initialization failed; continuing without SOP RAG provider.
+```
+
+The warning excludes raw exception details and traceback data.
+
+The existing `SopService` provider-unavailable response is reused.
+No new API fields or response contracts were introduced.
+
+The application does not automatically switch retrieval modes
+or retry RAG initialization inside the active lifespan.
+A subsequent lifespan may initialize a new provider.
+
+Classifier and guardrail failures remain outside the new
+exception handler. Missing guardrail behavior remains fail-closed.
+Cancellation and unrelated runtime startup errors still propagate.
+
+The reviewed E13 model, C2-R4B threshold `0.39`, domain rules,
+intent evidence, generation failover, retrieval selector,
+configuration lock, and SOP document are unchanged.
+
+#### Test changes
+
+| File | Change |
+|---|---|
+| `ai-service/tests/test_rag_runtime_startup.py` | Revise LC-08 and add LC-11/LC-12 |
+| `ai-service/tests/test_rag_startup_failure_integration.py` | Add three HTTP integration cases |
+
+LC-08 previously required application startup to fail when
+the RAG factory raised an exception. The expected behavior was
+revised following the reviewer decision that RAG is optional.
+
+All unrelated lifecycle test functions were preserved.
+
+Five new pytest cases were added: two lifecycle cases and
+three HTTP integration cases.
+
+#### Acceptance results
+
+| ID | Verification | Result |
+|---|---|---|
+| LC-08 | Factory RuntimeError permits degraded startup | PASS |
+| LC-11 | Async cancellation propagates | PASS |
+| LC-12 | New lifespan recovers after transient RAG failure | PASS |
+| FI-01 | R4C missing optional dependency | PASS |
+| FI-02 | Invalid retrieval mode | PASS |
+| FI-08 | Missing guardrail remains fail-closed | PASS |
+
+The following assertions were exercised within both FI-01
+and FI-02:
+
+| Acceptance criterion | R4C missing dependency | Invalid mode |
+|---|---|---|
+| Application startup | PASS | PASS |
+| Exactly one safe application warning | PASS | PASS |
+| No synthetic secret in captured logs | PASS | PASS |
+| POST /predict-intent returns HTTP 200 | PASS | PASS |
+| GET /health returns HTTP 200 | PASS | PASS |
+| SOP uses existing provider-unavailable fallback | PASS | PASS |
+| Stock returns simulated database result | PASS | PASS |
+| Sales returns simulated database result | PASS | PASS |
+| Complaint routing remains available | PASS | PASS |
+| Actual guardrail rejects unrelated request | PASS | PASS |
+| Guardrail threshold remains 0.39 | PASS | PASS |
+| No generation calls | PASS | PASS |
+| Backend client closed after shutdown | PASS | PASS |
+| Owned lifecycle state removed | PASS | PASS |
+
+The synthetic stock fixture returned 12 units for Paha Atas
+in the freezer. The synthetic sales fixture returned aggregate
+revenue of Rp1.250.000 for 16 December 2026.
+These values are test data, not production business records.
+
+#### Regression results
+
+| Verification | Result |
+|---|---|
+| Before-fix reproduction | 2/2 reproduced |
+| Targeted regression | 131/131 PASS |
+| Targeted test files | 8 |
+| Targeted execution duration | 9.00 seconds |
+| RAG lifecycle tests | 12/12 PASS |
+| Guardrail lifecycle tests | 8/8 PASS |
+| New failure isolation HTTP cases | 3/3 PASS |
+| Required revision acceptance | 6/6 PASS |
+| Existing combined HTTP integration | 10/10 PASS |
+| Simulated generation failover | 4/4 PASS, included in combined HTTP tests |
+| Previous full regression | 1538/1538 PASS |
+| Revised full regression | 1543/1543 PASS |
+| Sentiment-related regression | 97/97 PASS |
+| Failed / errors / skipped | 0 / 0 / 0 |
+| Full regression duration | 23.53 seconds |
+| Pytest exit code | 0 |
+| Expected test count | MATCH |
+
+The targeted and acceptance results are subsets of the full
+regression suite. They must not be added to the full regression
+count as independent test cases.
+
+The sentiment-related count was obtained from JUnit test names
+or class names containing `sentiment`. It is an automated
+regression count, not a sentiment accuracy metric.
+
+#### Dependency and configuration integrity
+
+| Verification | Result |
+|---|---|
+| Python | 3.11.9 |
+| pytest | 9.2.0 |
+| Dependency integrity (`pip check`) | PASS |
+| Source fingerprints before/after testing | 21/21 MATCH |
+| Locked AI-09 files | 7/7 unchanged |
+| E13 SHA256 | MATCH |
+| SOP SHA256 | MATCH |
+| Revision scope before documentation | 3/3 MATCH |
+| Process environment restoration | PASS |
+| Official evaluation repeated | NO |
+
+Three dependency deprecation warnings were recorded:
+one from the OpenTelemetry import path and two associated
+with Google GenAI/Aiohttp client classes.
+
+No dependency upgrades were performed as part of this revision.
+
+#### Evidence
+
+Local evidence directory: `AI-Integration-Evidence`, outside
+the repository.
+
+| Evidence | Filename |
+|---|---|
+| Before-fix reproduction | `PR72-rag-startup-before-fix-20261216-151951.log` |
+| Targeted regression log | `PR72-rag-failure-targeted-20261216-152827.log` |
+| Targeted JUnit report | `PR72-rag-failure-targeted-20261216-152827.xml` |
+| Full regression log | `PR72-rag-failure-full-regression-20261216-153050.log` |
+| Full regression JUnit report | `PR72-rag-failure-full-regression-20261216-153050.xml` |
+
+Reproduction commands, using the virtual environment and
+isolated non-production testing configuration:
+
+```bash
+python -m pytest tests/test_rag_runtime_startup.py tests/test_rag_startup_failure_integration.py tests/test_guardrail_runtime_startup.py -v
+
+python -m pytest tests/test_guardrail_runtime_integration.py tests/test_combined_rag_guardrail_integration.py tests/test_sop_retriever_selector.py tests/test_sop_runtime.py tests/test_chat_service.py -v
+
+python -m pytest tests -q
+
+python -m pip check
+```
+
+#### Scope and residual limitations
+
+The acceptance cases use actual FastAPI lifespan, actual E13,
+actual C2-R4B, actual retrieval mode validation, and the actual
+RAG factory orchestration.
+
+The missing optional dependency is simulated rather than
+reproduced by uninstalling packages. External backend responses
+use `httpx.MockTransport`.
+
+No actual generation provider was called during the degraded
+startup acceptance cases.
+
+The full regression includes sentiment-related tests. However,
+a dedicated `/analyze-sentiment` HTTP request during degraded
+RAG startup was not exercised in the new integration cases.
+
+The new handler does not cover failures before application
+lifespan, process-level resource exhaustion, or initialization
+that never returns or raises. Partial R4C initialization resource
+cleanup and multi-worker resource capacity remain unverified.
+
+Actual Gemini and Ollama combined acceptance, human semantic
+evaluation, production backend/Supabase E2E, hosting RAM, and
+deployed latency remain pending. The mentor's ten-second latency
+target is not established by automated regression execution time.
+
+The SOP document remains a draft.
+
+Official AI-09 acceptance remains FAIL under the previously
+approved baseline decision. There was no retraining, threshold
+tuning, retrieval tuning, timeout change, or repetition of the
+official blind evaluation.
+
+#### Conclusion
+
+Both reviewed startup failures are isolated successfully in
+local integration testing, while mandatory runtime functionality,
+existing routing, lifecycle cleanup, and guardrail fail-closed
+behavior remain intact.
+
+The revised implementation passes 1543/1543 automated tests
+and all six revision acceptance cases.
+
+The revision is ready for independent re-review after final
+integrity verification and publication to PR #72.
+Merge approval remains the responsibility of the project lead.

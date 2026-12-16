@@ -6090,3 +6090,82 @@ historical checkpoints. This section records the latest
 combined runtime verification.
 
 See [Combined Runtime Integration QA Report](../docs/testing/AI-07/combined-runtime-integration.md).
+
+### PR #72 Review Follow-up: RAG Startup Failure Isolation
+
+Status per 16 December 2026: local revision regression PASS.
+
+The optional SOP RAG provider is isolated from mandatory service
+startup. If `build_sop_rag_provider()` raises an initialization
+exception, the application logs a static warning and continues
+with `rag_provider=None`.
+
+This applies to failures such as missing optional R4C dependencies,
+invalid retrieval mode, missing index, and failed retrieval warmup.
+
+The application does not silently switch from R4C to R3 when
+initialization fails. SOP requests use the existing provider-unavailable
+static fallback, with `source="fallback"` and `fallback=true`,
+when the chat runtime and guardrail remain available.
+
+The warning is:
+
+```text
+SOP RAG initialization failed; continuing without SOP RAG provider.
+```
+
+The warning does not include raw exception messages, environment
+values, credentials, prompts, or exception traceback information.
+
+The failure handler surrounds only the optional RAG factory.
+Classifier and guardrail startup errors, chat runtime startup
+errors, and asynchronous cancellation retain their existing behavior.
+Explicit dependency overrides and lifecycle state cleanup are preserved.
+
+A new application lifespan attempts RAG initialization again.
+There is no automatic retry within the existing lifespan.
+
+| Verification | Result |
+|---|---|
+| Before-fix startup failure reproduction | 2/2 reproduced |
+| Targeted regression (8 test files) | 131/131 PASS |
+| Failure isolation acceptance | 6/6 PASS |
+| RAG and guardrail lifecycle tests | 20/20 PASS |
+| Failure isolation HTTP integration | 3/3 PASS |
+| Full AI Service regression | 1543/1543 PASS |
+| Sentiment-related regression | 97/97 PASS |
+| Failed / errors / skipped | 0 / 0 / 0 |
+| Full regression duration | 23.53 seconds |
+| Protected AI-09 files | 7/7 unchanged |
+| E13 and SOP SHA256 | MATCH |
+| Dependency integrity | PASS |
+
+The 1543-test result supersedes the earlier 1538-test combined
+runtime regression checkpoint. Five new cases were added and the
+existing LC-08 acceptance behavior was revised.
+
+Both reviewed failure scenarios were exercised through actual
+FastAPI lifespan, E13, and C2-R4B with threshold `0.39`.
+The missing optional dependency was simulated at the dense
+retrieval factory boundary. Invalid mode validation was actual.
+Backend responses were simulated and generation was not invoked
+during the degraded-startup scenarios.
+
+Sentiment-related regression passed, but a dedicated sentiment
+HTTP request under degraded RAG startup was not included in
+these new acceptance cases.
+
+This revision does not cover import-time failures outside the
+RAG factory, process-level resource exhaustion, or initialization
+that stalls without raising an exception. R4C partial-initialization
+resource cleanup remains outside the verified scope.
+
+Actual Gemini/Ollama acceptance, human semantic evaluation,
+production E2E, hosting RAM, and deployed latency remain pending.
+Official AI-09 evaluation results and the locked baseline remain
+unchanged.
+
+Independent re-review and merge approval are pending.
+
+See [Combined Runtime Integration QA Report](../docs/testing/AI-07/combined-runtime-integration.md)
+for the revision evidence and acceptance details.
