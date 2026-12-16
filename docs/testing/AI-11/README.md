@@ -380,7 +380,9 @@ Durasi test suite bukan latency chatbot aktual.
 | --- | --- | ---: |
 | Invalid AI input | VALIDATION_ERROR | 400 |
 | AI inference failure | AI_ERROR | 502 |
-| AI HTTP 503 response | AI_ERROR | 502 |
+| AI HTTP 503 without recognized structured code | AI_ERROR | 502 |
+| AI HTTP 503 - CHAT_UNAVAILABLE | AI_UNAVAILABLE | 503 |
+| AI HTTP 503 - BACKEND_UNAVAILABLE | AI_UNAVAILABLE | 503 |
 | Invalid service token | AI_ERROR | 502 |
 | Invalid JSON response | AI_ERROR | 502 |
 | Unsupported response source | AI_ERROR | 502 |
@@ -389,6 +391,17 @@ Durasi test suite bukan latency chatbot aktual.
 
 Error mapping telah diverifikasi pada level
 backend service menggunakan mock.
+
+C4 mengikuti implementasi PR #61 dan kontrak pada
+docs/system-design.md. Respons HTTP 503 dari AI service
+dengan detail.code CHAT_UNAVAILABLE atau
+BACKEND_UNAVAILABLE dipetakan menjadi HTTP 503
+AI_UNAVAILABLE. Respons 503 lainnya tetap menjadi
+HTTP 502 AI_ERROR.
+
+Dua integration test tambahan memverifikasi mapping
+tersebut melalui ask() dan aiFetch(), termasuk bahwa
+chat history tidak disimpan ketika permintaan gagal.
 
 Frontend error presentation masih memerlukan
 pengujian bersama Full-Stack.
@@ -451,9 +464,9 @@ untuk audit latency dan error.
 | Decision | Status |
 | --- | --- |
 | C1 - Timeout and generation budget | Agreed |
-| C2 - Guardrail placement | Pending confirmation |
-| C3 - Confidence for non-model responses | Pending confirmation |
-| C4 - Backend data failure response | Pending confirmation |
+| C2 - Guardrail placement | Agreed, 13 December 2026; guardrail only on /chat, /predict-intent remains classifier-only |
+| C3 - Confidence for non-model responses | Agreed, 13 December 2026; confidence is required, null only for out_of_scope, numeric 0-1 for valid intents |
+| C4 - Backend data failure response | Mapping aligned with PR #61; final FS confirmation and cross-service acceptance remain pending |
 
 Keputusan C5 terkait sentimen dibahas melalui
 PR #44 dan tidak ditetapkan ulang pada AI-11.
@@ -690,7 +703,7 @@ Hasil historis full backend regression 79 passed
 tetap dipertahankan pada Bagian 14.
 
 Hasil 37 passed tidak dijumlahkan dengan 79 passed.
-Full backend regression terbaru belum dijalankan.
+Pada checkpoint sebelumnya, full backend regression terbaru belum dijalankan.
 
 ### 24.4. Route and Environment Coverage
 
@@ -797,3 +810,37 @@ review melalui Draft PR.
 **Overall AI-11 status: In Progress.**
 
 **Website acceptance: PENDING.**
+
+---
+
+## Final Integration Regression Update - 16 December 2026
+
+| Verification | Result |
+|---|---|
+| Upstream main | d9e9df329310970c68e17a49408a97d3ad7006f7 |
+| Existing AI-11 targeted tests | 22 |
+| Additional C4 integration tests | 2 |
+| AI-11 targeted regression | 24/24 PASS |
+| Backend typecheck | PASS |
+| Full backend regression | 113/113 passed |
+| Failed backend tests | 0 |
+| Production E2E | Pending |
+| AI-11 PRD status | Berjalan |
+
+The latest regression supersedes earlier historical
+backend verification checkpoints in this report.
+
+The C4 tests use mocked AI service and Supabase
+dependencies. They verify backend integration behavior
+without sending requests to production services.
+
+C2 and C3 follow the agreements of 13 December 2026.
+C4 follows PR #61 and the current system-design contract.
+
+Final FS confirmation, actual guardrail wiring, RAG
+integration, deployed AI service verification, and
+owner chatbot acceptance through the website remain
+part of cross-service integration testing.
+
+Passing mocked backend tests does not establish
+production end-to-end acceptance.

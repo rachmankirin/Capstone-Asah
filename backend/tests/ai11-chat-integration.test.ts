@@ -290,6 +290,50 @@ describe('AI-11 chatbot integration contract', () => {
     },
   );
 
+  it.each([
+    {
+      code: 'CHAT_UNAVAILABLE',
+      message: 'Layanan chatbot belum tersedia.',
+      expectedMessage: 'Layanan chatbot belum tersedia.',
+    },
+    {
+      code: 'BACKEND_UNAVAILABLE',
+      message: 'Data backend belum tersedia.',
+      expectedMessage: 'Data backend belum tersedia. Silakan coba lagi.',
+    },
+  ])(
+    'maps structured AI HTTP 503 ($code) to AI_UNAVAILABLE',
+    async ({ code, message, expectedMessage }) => {
+      mockAiResponse(
+        {
+          detail: {
+            code,
+            message,
+          },
+        },
+        503,
+      );
+
+      await expect(
+        ask(
+          USER_ID,
+          QUESTION,
+          aiFetch,
+        ),
+      ).rejects.toMatchObject({
+        code: 'AI_UNAVAILABLE',
+        status: 503,
+        message: expectedMessage,
+      });
+
+      expect(state.fetch)
+        .toHaveBeenCalledTimes(1);
+
+      expect(state.insert)
+        .not.toHaveBeenCalled();
+    },
+  );
+
   it(
     'handles missing AI configuration',
     async () => {
