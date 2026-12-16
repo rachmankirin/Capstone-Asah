@@ -29,10 +29,11 @@ Dijalankan di salinan lokal bersama guardrail #42 (`d37b57b`), dengan katalog 44
 | Typo produk dengan beberapa lokasi tidak ditanya balik (Meiza, 13 Des) | Daftar lokasi dibaca sebagai satu permintaan, dan semua lokasinya dipertahankan |
 | Panjang `label` belum dibatasi di backend (Fawwaz, 14 Des) | Batas 120 karakter, sama dengan skema AI service |
 | Penjelasan field `clarification` ambigu (Fawwaz, 14 Des) | Perilaku AI service dan backend ditulis terpisah di system-design dan OpenAPI |
+| Sisa SALES-03 R14–R16 (Meiza, 16 Des): "omzet per produk/pahas/cabang serang minggu ini" masih dapat pilihan total harian | Cakupan dicek ulang tanpa kata periode: typo produk, kata rincian (per, produk, menu, kategori), dan lokasi lain (cabang, outlet, gerai) tidak diberi pilihan; pertanyaan total yang informal tetap diberi pilihan |
 
 Setelah F47-01, F47-08, dan F47-09 di #47, "dada ayam masih ada?", "stok paket dada", dan "stok paha, dada, sayap" langsung dijawab, jadi tidak lagi ditanya balik.
 
-Filter dikenali dari daftar kata dan katalog produk. Filter di luar daftar, misalnya nama cabang, masih bisa mendapat pilihan, tetapi labelnya tetap menyebut "Total omzet".
+Filter dikenali dari daftar kata, katalog produk (termasuk typo), dan kata rincian atau lokasi. Filter yang tidak tertangkap semua cara itu masih bisa mendapat pilihan, tetapi labelnya tetap menyebut "Total omzet".
 
 ## Uji tampilan 375 px
 
