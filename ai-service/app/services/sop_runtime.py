@@ -1,10 +1,14 @@
 """Startup factory for a reusable SOP RAG provider."""
 
 import asyncio
+import os
 
 from pathlib import Path
 from typing import TypeVar
 
+from app.services.sop_bm25_service import (
+    SopBM25RetrievalService,
+)
 from app.services.sop_generation_adapter import (
     SopGenerationAdapter,
     ValidatingFailoverProvider,
@@ -23,9 +27,27 @@ ResultT = TypeVar("ResultT")
 
 WARMUP_QUERY = "Prosedur operasional toko"
 
+RETRIEVER_ENV = "SOP_RETRIEVER_MODE"
+DEFAULT_RETRIEVER_MODE = "R4C"
+
+
+def resolve_retriever_mode() -> str:
+    """Read the configured retrieval mode at startup."""
+
+    mode = (
+        os.getenv(RETRIEVER_ENV) or ""
+    ).strip().upper() or DEFAULT_RETRIEVER_MODE
+
+    if mode not in {"R3", "R4C"}:
+        raise ValueError(
+            "SOP_RETRIEVER_MODE must be R3 or R4C."
+        )
+
+    return mode
+
 
 async def build_sop_rag_provider(
-    index_path: str | Path,
+    index_path: str | Path | None,
     *,
     failover: ValidatingFailoverProvider,
     result_factory: SopResultFactory[ResultT],
@@ -44,10 +66,18 @@ async def build_sop_rag_provider(
     if not callable(result_factory):
         raise TypeError("SOP result factory must be callable.")
 
-    def initialize_retrieval() -> SopRetrievalService:
-        retrieval = SopRetrievalService.from_existing_index(
-            str(index_path)
-        )
+    mode = resolve_retriever_mode()
+
+    if mode == "R4C" and index_path is None:
+        raise ValueError("R4C requires an existing SOP index path.")
+
+    def initialize_retrieval():
+        if mode == "R3":
+            retrieval = SopBM25RetrievalService.from_documents()
+        else:
+            retrieval = SopRetrievalService.from_existing_index(
+                str(index_path)
+            )
 
         warmup = retrieval.retrieve(WARMUP_QUERY)
 
