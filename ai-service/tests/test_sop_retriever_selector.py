@@ -17,9 +17,9 @@ ENV = "SOP_RETRIEVER_MODE"
 @pytest.mark.parametrize(
     ("value", "expected"),
     [
-        (None, "R4C"),
-        ("", "R4C"),
-        ("   ", "R4C"),
+        (None, "R3"),
+        ("", "R3"),
+        ("   ", "R3"),
         ("R3", "R3"),
         ("r3", "R3"),
         (" R3 ", "R3"),
@@ -65,8 +65,12 @@ async def unavailable_generation(prompt, *, validator):
     )
 
 
-def test_r3_skips_dense_initialization(monkeypatch):
-    monkeypatch.setenv(ENV, "R3")
+@pytest.mark.parametrize("mode", [None, "", "   ", "R3"])
+def test_r3_skips_dense_initialization(monkeypatch, mode):
+    if mode is None:
+        monkeypatch.delenv(ENV, raising=False)
+    else:
+        monkeypatch.setenv(ENV, mode)
 
     def forbidden_index(*args, **kwargs):
         pytest.fail("R3 must not initialize R4C.")

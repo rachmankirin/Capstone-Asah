@@ -28,7 +28,7 @@ ResultT = TypeVar("ResultT")
 WARMUP_QUERY = "Prosedur operasional toko"
 
 RETRIEVER_ENV = "SOP_RETRIEVER_MODE"
-DEFAULT_RETRIEVER_MODE = "R4C"
+DEFAULT_RETRIEVER_MODE = "R3"
 
 
 def resolve_retriever_mode() -> str:

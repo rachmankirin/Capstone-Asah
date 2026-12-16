@@ -5945,3 +5945,48 @@ end-to-end acceptance testing.
 
 Standalone implementation and targeted regression
 do not establish production end-to-end acceptance.
+
+### Default retriever and deployment requirements
+
+Following the final reviewer feedback on 16 December
+2026, R3 is the default runtime retrieval mode.
+
+| Configuration | Selected mode |
+|---|---|
+| SOP_RETRIEVER_MODE unset | R3 |
+| SOP_RETRIEVER_MODE empty or whitespace | R3 |
+| SOP_RETRIEVER_MODE=R3 | R3 |
+| SOP_RETRIEVER_MODE=R4C | R4C |
+| Unsupported mode | Configuration error |
+
+For online deployment:
+
+    SOP_RETRIEVER_MODE=R3
+
+R3 uses lightweight BM25 retrieval and does not
+initialize the dense retriever or Chroma index.
+
+For local hybrid retrieval and demonstrations:
+
+    SOP_RETRIEVER_MODE=R4C
+
+R4C must be selected explicitly. It requires the
+additional dependencies in requirements-rag.txt
+and an existing Chroma SOP index.
+
+Install the additional dependencies from the
+ai-service directory when R4C is needed:
+
+    python -m pip install -r requirements-rag.txt
+
+The environment example defaults to R3.
+
+R4C remains the primary evaluated hybrid retrieval
+profile for the project report and local demonstration.
+
+This runtime configuration change does not replace
+or invalidate the historical R4C evaluation results.
+
+Production wiring through /chat, hosting resource
+measurement, actual latency, and human semantic
+evaluation remain follow-up integration work.

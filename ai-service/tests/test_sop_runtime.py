@@ -221,3 +221,9 @@ def test_invalid_result_factory_rejected_before_model_load(
                 result_factory=None,
             )
         )
+
+
+@pytest.fixture(autouse=True)
+def _select_r4c_for_existing_runtime_tests(monkeypatch):
+    """Keep existing persistent-index tests explicit."""
+    monkeypatch.setenv("SOP_RETRIEVER_MODE", "R4C")
