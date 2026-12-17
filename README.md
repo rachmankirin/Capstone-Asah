@@ -502,7 +502,7 @@ Dokumentasi lengkap tersedia pada [evaluasi AI-09](docs/testing/AI-09/README.md)
 - Empat pesan keluhan pada final testing salah diklasifikasikan sebagai pengecekan stok.
 - Confidence skenario keluhan sebesar 57,21% belum memenuhi target di atas 80%, meskipun label prediksi benar.
 - Confidence classifier belum terkalibrasi.
-- Hybrid Guardrail V4 memiliki kemampuan generalisasi terbatas dengan OOS rejection sebesar 84% pada development dan 52% pada validation.
+- Hybrid Guardrail V4 (historis, AI-04) memiliki kemampuan generalisasi terbatas dengan OOS rejection sebesar 84% pada development dan 52% pada validation.
 - OOS development memiliki keterbatasan independensi karena penyusun dataset pernah melihat split OOS lainnya.
 - Evaluasi resmi AI-09 telah selesai; keterbatasan baseline C2-R4B dijelaskan pada bagian guardrail di atas.
 - Dynamic Product Context telah diuji menggunakan mock HTTP, tetapi integrasi backend aktual belum diverifikasi.
