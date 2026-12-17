@@ -156,15 +156,29 @@ Salin `.env.example` menjadi `.env` di tiap folder lalu isi nilainya (backend bu
 
 ### Menjalankan AI service secara lokal
 
-Gunakan Python 3.11 (versi pengembangan yang diuji: 3.11.9).
-Dari root repository, jalankan perintah berikut di PowerShell:
+Gunakan Python 3.11 (versi pengembangan yang diuji: 3.11.9). Dari root repository, pilih perintah setup sesuai sistem operasi.
 
-    cd ai-service
-    if (-not (Test-Path .venv)) { python -m venv .venv }
-    .\.venv\Scripts\Activate.ps1
-    python -m pip install -r requirements.txt
-    python -m pip check
-    if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+**Windows (PowerShell):**
+
+```powershell
+cd ai-service
+if (-not (Test-Path .venv)) { python -m venv .venv }
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m pip check
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+**macOS/Linux (Bash):**
+
+```bash
+cd ai-service
+if [ ! -d .venv ]; then python3.11 -m venv .venv; fi
+source .venv/bin/activate
+python -m pip install -r requirements.txt
+python -m pip check
+cp -n .env.example .env
+```
 
 Lengkapi konfigurasi pada file `.env` tanpa menimpa konfigurasi
 yang sudah tersedia.
@@ -172,30 +186,44 @@ yang sudah tersedia.
 | Variabel | Keterangan |
 | --- | --- |
 | `BACKEND_URL` | Base URL backend |
-| `AI_SERVICE_TOKEN` | Token autentikasi AI service |
-| `INTERNAL_SERVICE_TOKEN` | Token akses endpoint internal backend |
+| `AI_SERVICE_TOKEN` | Token autentikasi AI service, minimal 24 karakter dan harus sama dengan token pasangannya pada backend |
+| `INTERNAL_SERVICE_TOKEN` | Token akses endpoint internal backend, minimal 24 karakter dan harus sama dengan token pasangannya pada backend |
 | `INTERNAL_REQUEST_TIMEOUT_MS` | `2000` |
 | `GEMINI_API_KEY` | API key Gemini yang valid |
-| `GEMINI_MODEL` | Model Gemini sesuai konfigurasi yang disepakati |
+| `GEMINI_MODEL` | Wajib diisi sesuai model Gemini yang disepakati; tidak memiliki nilai default |
 | `GEMINI_TIMEOUT_SECONDS` | `8` |
 | `SOP_RETRIEVER_MODE` | `R3` |
-| `OLLAMA_URL` | URL Ollama yang dapat dijangkau AI service |
-| `OLLAMA_MODEL` | `qwen3:4b-instruct` |
+| `OLLAMA_URL` | URL Ollama yang dapat dijangkau AI service; kosongkan jika belum tersedia |
+| `OLLAMA_MODEL` | `qwen3:4b-instruct` jika Ollama tersedia; kosongkan jika tidak digunakan |
 | `SLM_TIMEOUT_SECONDS` | `8` |
 
-Token harus sesuai dengan konfigurasi backend.
+Backend menolak AI_SERVICE_TOKEN dan INTERNAL_SERVICE_TOKEN yang panjangnya kurang dari 24 karakter. Nilai masing-masing token harus sama persis dengan variabel pasangannya pada backend. Kedua jenis token sebaiknya menggunakan nilai yang berbeda.
+
+Contoh pembuatan token secara lokal (jalankan secara terpisah untuk setiap jenis token):
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(32))"
+```
+
+Simpan token secara aman. Jangan menyalin nilainya ke README, PR, atau log pengujian.
+
+GEMINI_MODEL wajib diisi karena tidak memiliki nilai default. Jika kosong, generation Gemini tidak dapat digunakan dan sistem mengikuti mekanisme failover. Jika Ollama juga tidak tersedia, jawaban SOP menggunakan static fallback.
 
 Jika menggunakan Ollama lokal sebagai provider cadangan,
 pastikan Ollama sudah terpasang dan jalankan:
 
-    ollama pull qwen3:4b-instruct
+```bash
+ollama pull qwen3:4b-instruct
+```
 
 Pastikan layanan Ollama berjalan sebelum menguji failover aktual.
 Ollama bersifat opsional untuk startup AI service.
 
 Setelah konfigurasi selesai, jalankan:
 
-    python -m uvicorn app.main:app --reload --port 8000
+```bash
+python -m uvicorn app.main:app --reload --port 8000
+```
 
 - Base URL: `http://127.0.0.1:8000`
 - Swagger UI: `http://127.0.0.1:8000/docs`
