@@ -8,6 +8,8 @@ Cakupan: autentikasi dan pengaturan akun (FS-05), Menu Makanan dan Persediaan (F
 2. Tekan tombol login. Sistem mengarahkan pengguna ke halaman sesuai role: Owner, Kasir atau Staf Dapur.
 3. Untuk keluar, gunakan menu logout pada navigasi akun.
 
+Saat logout, aplikasi meminta server mencabut sesi perangkat ini dan menghapus cookie login, lalu mengeluarkan pengguna di semua tab browser yang sama. Perangkat lain yang masih login dengan akun yang sama tidak ikut keluar. Jika jaringan sedang putus, aplikasi tetap keluar di perangkat ini.
+
 Sesi diperbarui otomatis selama token pembaruan masih valid. Jika sesi tidak dapat diperbarui, login kembali.
 
 ## 2. Pengaturan profil Owner

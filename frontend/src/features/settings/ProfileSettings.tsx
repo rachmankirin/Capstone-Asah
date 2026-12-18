@@ -199,7 +199,7 @@ export default function ProfileSettings() {
             setPasswordError('Konfirmasi harus sama dan kata sandi baru harus berbeda.'); return;
           }
           setPasswordBusy(true);
-          try { await authService.changePassword(oldPassword, newPassword); logout(); }
+          try { await authService.changePassword(oldPassword, newPassword); await logout(); }
           catch (err) { setPasswordError(axios.isAxiosError(err) ? err.response?.data?.error?.message ?? 'Gagal mengubah kata sandi.' : 'Gagal mengubah kata sandi.'); }
           finally { setPasswordBusy(false); }
         }}>

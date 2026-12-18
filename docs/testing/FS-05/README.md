@@ -16,3 +16,28 @@ Tanggal: 2 Desember 2026. Lingkungan: lokal. Hasil berdasarkan laporan dan konfi
 Dua skenario manual belum dinyatakan lulus. Gunakan akun fixture pada database testing terpisah; jangan membuat riwayat palsu pada database operasional. Verifikasi kembali hardening refresh FS-12 setelah integrasi.
 
 Simpan collection dan bukti pengujian yang sudah disanitasi jika diperlukan. Jangan commit environment berisi password, access token, refresh token atau data pribadi. Screenshot dan hasil ekspor mentah tidak disertakan dalam paket dokumentasi ini.
+
+## Logout server-side (18 Desember 2026)
+
+Perbaikan menambahkan `POST /api/v1/auth/logout`: backend mencabut sesi Supabase (`auth.admin.signOut(jwt, 'local')`) dari access token dan/atau refresh cookie (fallback refresh cookie bila access token kedaluwarsa), lalu selalu menghapus cookie `madani_rt` dengan atribut yang sama saat dibuat. Frontend memanggil endpoint tersebut sebelum membersihkan sesi lokal dan menyinkronkan logout ke tab lain melalui `BroadcastChannel`.
+
+### Pemeriksaan otomatis
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Backend `npm run typecheck` | Lulus |
+| Backend `npm test` | 144 tes lulus (23 file), termasuk tes service dan route logout |
+| Frontend `npx tsc -b`, `npx eslint src`, `npm run build` | Lulus (hanya peringatan ukuran chunk yang sudah ada) |
+
+Tes logout mencakup: pencabutan sesi bearer, pencabutan sesi dari refresh cookie, idempotensi saat sesi sudah tidak aktif/Supabase gagal, penghapusan cookie dengan Path/HttpOnly/SameSite yang benar, dan respons 200 tanpa token.
+
+### Verifikasi live lokal (Supabase demo)
+
+Backend lokal dijalankan dengan konfigurasi `.env` demo, lalu diuji tanpa menulis data bisnis:
+
+- Login → refresh cookie **200** → `GET /auth/me` **200**.
+- `POST /auth/logout` dengan Bearer + cookie → **200** `{ "logged_out": true }`; `Set-Cookie` mengosongkan `madani_rt` (`Path=/api/v1/auth`, `Expires=Thu, 01 Jan 1970 00:00:00 GMT`, `HttpOnly`, `SameSite=Lax`).
+- Refresh memakai cookie lama setelah logout → **401**; `GET /auth/me` memakai access token lama → **401**.
+- Logout hanya dengan cookie (tanpa Bearer) → **200**; refresh cookie lama → **401**.
+- Logout tanpa token/cookie → **200** (idempoten); login ulang setelah logout → **200**.
+- Uji tombol logout UI lokal (Edge headless, 390 × 844): `/owner/dashboard` → klik Keluar → `/login`, `madani_session` hilang, cookie `madani_rt` hilang, refresh dengan cookie lama **401**, akses token lama **401**; satu-satunya respons gagal adalah `/favicon.ico` (404, sudah ada sebelumnya).

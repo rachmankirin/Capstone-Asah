@@ -81,6 +81,33 @@ export async function refresh(refreshToken: string) {
   };
 }
 
+async function revokeAccessToken(accessToken: string | undefined): Promise<void> {
+  if (!accessToken) return;
+  try {
+    await supabaseAdmin().auth.admin.signOut(accessToken, 'local');
+  } catch {
+    // Token bisa saja sudah kedaluwarsa/dicabut; logout tetap idempoten.
+  }
+}
+
+// FS-05: logout harus mencabut sesi refresh di server, bukan hanya menghapus
+// token di browser. Access token stateless tetap berlaku sampai kedaluwarsa;
+// refresh token tidak bisa dipakai lagi setelah sesi Supabase dicabut.
+export async function logout(accessToken?: string, refreshToken?: string) {
+  await revokeAccessToken(accessToken);
+  if (refreshToken) {
+    try {
+      const { data, error } = await supabaseAuth().auth.refreshSession({ refresh_token: refreshToken });
+      if (!error && data.session?.access_token) {
+        await revokeAccessToken(data.session.access_token);
+      }
+    } catch {
+      // Sesi cookie mungkin sudah tercabut bersama access token di atas.
+    }
+  }
+  return { logged_out: true };
+}
+
 export async function me(userId: string) {
   const { data: profile, error } = await supabaseAdmin()
     .from('profiles')

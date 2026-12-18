@@ -61,8 +61,8 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   const basePath = `/${user.role.replaceAll('_', '-')}`;
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/login', { replace: true });
   };
 
@@ -217,7 +217,7 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
 
             <button
               type="button"
-              onClick={handleLogout}
+              onClick={() => void handleLogout()}
               title="Keluar"
               aria-label="Keluar dari akun"
               className="shrink-0 rounded-lg p-2
