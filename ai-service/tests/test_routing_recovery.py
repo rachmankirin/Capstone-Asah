@@ -132,6 +132,44 @@ def test_rejected_questions_stay_rejected(ask, text):
     assert ask(text).intent == "out_of_scope"
 
 
+# F85-01: the guardrail rejected these, recovery must not accept them again.
+@pytest.mark.parametrize("text", [
+    "Berapa jumlah ayam di peternakan?",
+    "Berapa jumlah ayam di kebun binatang?",
+    "Berapa ayam yang hidup di hutan?",
+    "Berapa jumlah ayam di restoran lain?",
+    "jumlah ayam di toko sebelah berapa",
+    "total ayam di kfc",
+    "ayam tetangga ada berapa",
+    "hari ini toko sebelah laku berapa",
+    "film itu laku berapa",
+    "uang masuk kas masjid berapa",
+    "jam buka toko buku gramedia",
+    "suhu minyak bumi berapa",
+])
+def test_questions_about_other_places_stay_rejected(ask, text):
+    assert ask(text).intent == "out_of_scope"
+
+
+@pytest.mark.parametrize("reason", ["no_operational_evidence", "low_confidence"])
+@pytest.mark.parametrize("text, expected", [
+    ("berapa jumlah ayam", "cek_stok_potongan"),
+    ("berapa jumlah ayam di pabrik", None),
+    ("barang apa yang mau habis", "cek_stok_potongan"),
+    ("barang apa yang mau habis di pabrik", None),
+    ("tanggal 10 desember laku berapa", "cek_omzet"),
+    ("pabrik itu laku berapa", None),
+])
+def test_one_unknown_word_blocks_recovery(text, expected, reason):
+    assert recover_intent(text, "keluhan", False, reason, []) == expected
+
+
+def test_catalog_names_count_as_store_words():
+    question = ("jumlah lele bakar", "keluhan", False, "low_confidence")
+    assert recover_intent(*question, ["Lele Bakar"]) == "cek_stok_potongan"
+    assert recover_intent(*question, ["Dada Atas"]) is None
+
+
 def test_domain_rejection_is_never_recovered():
     assert recover_intent(
         "berapa jumlah ayam", "cek_stok_potongan", False,
@@ -163,6 +201,16 @@ def test_missing_catalog_stays_undecided(classification):
         "Menipis: Paha Atas di freezer sisa 3 potong.",
     ),
     ("stok apa yang habis di etalase", "Habis: Dada Bawah (etalase)."),
+    # F85-03: answer "what ran out" before listing low balances.
+    (
+        "stok apa yang habis di freezer",
+        "Tidak ada stok di freezer yang tercatat habis.\n"
+        "Menipis: Paha Atas di freezer sisa 3 potong.",
+    ),
+    (
+        "minuman apa yang habis",
+        "Tidak ada stok minuman yang habis atau di bawah batas minimum.",
+    ),
     (
         "ayam apa yang mau habis di freezer",
         "Menipis: Paha Atas di freezer sisa 3 potong.",

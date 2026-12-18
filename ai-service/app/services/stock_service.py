@@ -253,6 +253,8 @@ LOW_STOCK_PATTERN = re.compile(
     r"(?:perlu|harus)\s+(?:di)?(?:restock|restok)|direstock|direstok|"
     r"di\s*bawah\s+(?:batas\s+)?minimum)\b"
 )
+# "yang habis" asks for empty balances, "yang mau habis" for low ones.
+EMPTY_ONLY_PATTERN = re.compile(r"\b(?:udah|sudah|yang|apa)\s+habis\b")
 LOW_STOCK_WORDS = frozenset(
     "menipis mau hampir udah sudah habis perlu harus restock restok direstock "
     "direstok dibawah bawah batas minimum apa aja saja mana daftar list".split()
@@ -581,8 +583,17 @@ def build_low_stock_answer(
             for row in low
         )
         lines.append(f"Menipis: {names}.")
+    # Name the filter, so "tidak ada" never covers stock that was not checked.
+    scope = " ".join(
+        ["stok", " dan ".join(CATEGORY_ALIASES[c][0] for c in sorted(categories))]
+    ).strip()
+    if locations:
+        scope += f" di {' dan '.join(sorted(locations))}"
     if not lines:
-        lines.append("Tidak ada stok yang habis atau di bawah batas minimum.")
+        lines.append(f"Tidak ada {scope} yang habis atau di bawah batas minimum.")
+    elif not empty and EMPTY_ONLY_PATTERN.search(normalized):
+        # Asked what ran out: say nothing did before listing low balances.
+        lines.insert(0, f"Tidak ada {scope} yang tercatat habis.")
     if snapshot.unavailable_products:
         lines.append("Catatan: sebagian data stok belum dapat ditampilkan.")
     return "\n".join(lines)
