@@ -114,7 +114,7 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 
 ### Notifikasi ringan
 
-- Lonceng di Navbar memuat notifikasi dari `GET /api/v1/notifications` saat sesi dibuka dan saat panel dibuka (cache 60 detik), dengan badge jumlah, status memuat/gagal, dan tombol muat ulang.
+- Lonceng di Navbar memuat notifikasi dari `GET /api/v1/notifications` saat sesi dibuka dan selalu memuat ulang saat panel dibuka, dengan badge jumlah item `critical`/`warning` (item `info` tetap tampil di panel), status memuat/gagal, dan tombol muat ulang.
 - Owner melihat stok seluruh lokasi dan status sesi toko; Kasir melihat stok etalase dan status sesi toko; Staf Dapur melihat stok saja.
 - Notifikasi stok selalu menghitung item habis (`qty = 0`) meskipun threshold kosong, serta item menipis bila `is_below_min` true.
 

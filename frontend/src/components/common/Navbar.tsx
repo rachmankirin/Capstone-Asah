@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 import {
   AlertTriangle,
@@ -55,19 +55,15 @@ export default function Navbar({
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [notificationsLoading, setNotificationsLoading] = useState(false);
   const [notificationsError, setNotificationsError] = useState('');
-  const notificationsFetchedAt = useRef(0);
   const userId = user?.id;
+  const actionableCount = notifications.filter((item) => item.severity === 'critical' || item.severity === 'warning').length;
 
-  const loadNotifications = useCallback(async (force = false) => {
-    if (!force && notificationsFetchedAt.current > 0 && Date.now() - notificationsFetchedAt.current < 60_000) {
-      return;
-    }
+  const loadNotifications = useCallback(async () => {
     setNotificationsLoading(true);
     setNotificationsError('');
     try {
       const response = await api.get<{ success: true; data: { items?: NotificationItem[] } }>('/notifications');
       setNotifications(response.data.data.items ?? []);
-      notificationsFetchedAt.current = Date.now();
     } catch {
       setNotificationsError('Notifikasi gagal dimuat. Coba lagi.');
     } finally {
@@ -164,7 +160,7 @@ export default function Navbar({
           <button
             type="button"
             onClick={() => togglePanel('notification')}
-            aria-label={notifications.length > 0 ? `Buka notifikasi (${notifications.length})` : 'Buka notifikasi'}
+            aria-label={actionableCount > 0 ? `Buka notifikasi (${actionableCount})` : 'Buka notifikasi'}
             aria-expanded={activePanel === 'notification'}
             aria-controls="notification-panel"
             title="Notifikasi"
@@ -181,12 +177,12 @@ export default function Navbar({
             `}
           >
             <Bell size={19} />
-            {notifications.length > 0 && (
+            {actionableCount > 0 && (
               <span
                 aria-hidden="true"
                 className="absolute -right-1 -top-1 grid min-h-5 min-w-5 place-items-center rounded-full border-2 border-white bg-[#A0251B] px-1 text-[10px] font-bold leading-none text-white"
               >
-                {notifications.length > 9 ? '9+' : notifications.length}
+                {actionableCount > 9 ? '9+' : actionableCount}
               </span>
             )}
           </button>
@@ -232,7 +228,7 @@ export default function Navbar({
               <div className="flex items-center gap-1">
                 <button
                   type="button"
-                  onClick={() => void loadNotifications(true)}
+                  onClick={() => void loadNotifications()}
                   disabled={notificationsLoading}
                   aria-label="Muat ulang notifikasi"
                   title="Muat ulang notifikasi"
@@ -263,7 +259,7 @@ export default function Navbar({
                 <p className="mt-2 text-sm text-red-700">{notificationsError}</p>
                 <button
                   type="button"
-                  onClick={() => void loadNotifications(true)}
+                  onClick={() => void loadNotifications()}
                   className="mt-3 min-h-10 rounded-lg border border-gray-200 px-3 text-xs font-semibold text-gray-700 hover:bg-gray-50"
                 >
                   Coba lagi
