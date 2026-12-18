@@ -250,7 +250,7 @@ Model klasifikasi intent tidak cukup hanya mengenali kategori pesan. Sistem juga
 - Informasi paket yang masih bisa dijual menggunakan `paket_availability` dari respons backend (bersumber dari `v_paket_availability`); paket tidak memiliki saldo lokasi sendiri. Nilai `available: null` berarti ketersediaan tidak dibatasi stok, bukan 0.
 - Produk terdaftar dengan `track_stock = false` dijawab bahwa stoknya tidak dicatat. Produk yang tidak ditemukan setelah backend berhasil diakses dijawab bahwa produk belum terdaftar.
 - Nugget dan lauk kategori `lainnya` mengikuti lokasi gudang sesuai keputusan 28 November pada `system-design.md`.
-- Pertanyaan stok yang menipis atau habis tanpa nama produk (mis. "stok yang menipis apa aja") dijawab dengan daftar saldo 0 dan saldo yang ditandai `is_below_min` oleh backend. Kategori dan lokasi yang disebut tetap dipakai sebagai filter. Jika yang ditanya stok habis tetapi tidak ada yang bersaldo 0, jawaban menyatakan itu dulu, baru daftar yang menipis.
+- Pertanyaan stok yang menipis atau habis tanpa nama produk (mis. "stok yang menipis apa aja") dijawab dengan daftar saldo 0 dan saldo yang ditandai `is_below_min` oleh backend. Kategori dan lokasi yang disebut tetap dipakai sebagai filter. Jika yang ditanya stok habis tetapi tidak ada yang bersaldo 0, jawaban menyatakan itu dulu, baru daftar yang menipis. Jika sebagian atau seluruh saldo tidak bisa dibaca, jawaban tidak boleh menyimpulkan bahwa tidak ada stok yang habis.
 
 ### 4.2 Parameter `cek_omzet`
 

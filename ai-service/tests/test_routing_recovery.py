@@ -208,8 +208,9 @@ def test_missing_catalog_stays_undecided(classification):
         "Menipis: Paha Atas di freezer sisa 3 potong.",
     ),
     (
-        "minuman apa yang habis",
-        "Tidak ada stok minuman yang habis atau di bawah batas minimum.",
+        "ayam apa yang habis di freezer",
+        "Tidak ada stok ayam di freezer yang tercatat habis.\n"
+        "Menipis: Paha Atas di freezer sisa 3 potong.",
     ),
     (
         "ayam apa yang mau habis di freezer",
@@ -233,3 +234,56 @@ def test_low_stock_answer_when_everything_is_enough():
         "stok yang menipis apa aja", parse_stock_summary({**STOCK, "data": data})
     )
     assert answer == "Tidak ada stok yang habis atau di bawah batas minimum."
+
+
+# F85-04: balances that could not be read must not become "nothing ran out".
+ISOLATED = [
+    row("Dada Atas", "potongan_ayam", "freezer", 20),
+    row("Dada Atas", "potongan_ayam", "gudang", 0),  # wrong location
+]
+NOTE = "Catatan: sebagian data stok belum dapat ditampilkan."
+
+
+def low_stock(text, items):
+    data = {**STOCK["data"], "items": items}
+    return build_low_stock_answer(text, parse_stock_summary({**STOCK, "data": data}))
+
+
+def test_low_stock_answer_when_every_balance_is_isolated():
+    assert low_stock("stok yang menipis apa aja", ISOLATED) == (
+        "Belum ada data stok yang bisa dicek, jadi belum bisa dipastikan "
+        "apakah ada yang habis atau menipis.\n" + NOTE
+    )
+
+
+@pytest.mark.parametrize("text, qty, below, expected", [
+    (
+        "stok yang menipis apa aja", 30, False,
+        "Dari data yang bisa dicek, tidak ada stok yang habis atau di bawah "
+        "batas minimum.",
+    ),
+    (
+        "stok apa yang habis", 3, True,
+        "Dari data yang bisa dicek, tidak ada stok yang tercatat habis.\n"
+        "Menipis: Paha Atas di freezer sisa 3 potong.",
+    ),
+    ("stok apa yang habis", 0, True, "Habis: Paha Atas (freezer)."),
+])
+def test_low_stock_answer_with_partial_data(text, qty, below, expected):
+    readable = row("Paha Atas", "potongan_ayam", "freezer", qty, below=below, minimum=10)
+    assert low_stock(text, [*ISOLATED, readable]) == f"{expected}\n{NOTE}"
+
+
+def test_low_stock_answer_ignores_isolated_products_outside_the_request():
+    items = [*ISOLATED, row("Teh Botol", "minuman", "gudang", 5)]
+    assert low_stock("minuman apa yang habis", items) == (
+        "Tidak ada stok minuman yang habis atau di bawah batas minimum."
+    )
+
+
+def test_low_stock_answer_for_products_without_recorded_stock():
+    tea = {**row("Es Teh", "minuman", None, None), "track_stock": False}
+    assert low_stock("minuman apa yang habis", [*STOCK["data"]["items"], tea]) == (
+        "Belum ada data stok minuman yang bisa dicek, jadi belum bisa dipastikan "
+        "apakah ada yang habis atau menipis."
+    )

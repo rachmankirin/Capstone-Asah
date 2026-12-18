@@ -589,12 +589,23 @@ def build_low_stock_answer(
     ).strip()
     if locations:
         scope += f" di {' dan '.join(sorted(locations))}"
-    if not lines:
-        lines.append(f"Tidak ada {scope} yang habis atau di bawah batas minimum.")
+    unavailable = any(
+        not categories or row.kategori in categories
+        for row in snapshot.unavailable_products
+    )
+    # Missing balances only support a conclusion about the rows that were read.
+    none = "Dari data yang bisa dicek, tidak ada" if unavailable else "Tidak ada"
+    if not rows:
+        lines.append(
+            f"Belum ada data {scope} yang bisa dicek, jadi belum bisa dipastikan "
+            "apakah ada yang habis atau menipis."
+        )
+    elif not lines:
+        lines.append(f"{none} {scope} yang habis atau di bawah batas minimum.")
     elif not empty and EMPTY_ONLY_PATTERN.search(normalized):
         # Asked what ran out: say nothing did before listing low balances.
-        lines.insert(0, f"Tidak ada {scope} yang tercatat habis.")
-    if snapshot.unavailable_products:
+        lines.insert(0, f"{none} {scope} yang tercatat habis.")
+    if unavailable:
         lines.append("Catatan: sebagian data stok belum dapat ditampilkan.")
     return "\n".join(lines)
 

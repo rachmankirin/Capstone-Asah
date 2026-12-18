@@ -7,7 +7,7 @@
 | Base commit | `0b01641` |
 | Classifier dan guardrail | E13 dan C2-R4B, tidak berubah |
 | Lingkungan | Lokal (macOS, Python 3.11), backend disimulasikan |
-| Review AI | Ulya meminta perubahan pada `a04e60f` (F85-01, F85-03), sudah direvisi; menunggu review ulang Ulya dan review Meiza |
+| Review AI | Ulya menyatakan F85-01 dan F85-03 selesai pada `bd56845` dan meminta perbaikan F85-04, sudah direvisi; menunggu review ulang Ulya dan review Meiza |
 
 ## Masalah di web demo
 
@@ -52,9 +52,21 @@ Sekarang satu kata yang tidak dikenal sebagai istilah toko atau nama produk cuku
 
 - Tidak ada pesan di keempat dataset yang berubah dari benar menjadi salah.
 - Kalimat validation tidak dipakai untuk menambah kata kunci. `intent_test.csv`, `oos_test.csv`, dan blind set tidak dibuka.
-- Regresi: 1.697 tes lulus, termasuk 66 tes baru. `test_setup.py` dan `test_sop_hybrid_retrieval.py` tidak dijalankan lokal karena butuh `chromadb`.
+- Regresi: 1.703 tes lulus, termasuk 72 tes baru. `test_setup.py` dan `test_sop_hybrid_retrieval.py` tidak dijalankan lokal karena butuh `chromadb`.
 
 Pertanyaan audit, pertanyaan baru, dan pertanyaan di luar toko (selain temuan Ulya) disusun penulis perubahan ini, jadi hasilnya bukan ukuran akurasi resmi.
+
+## Stok menipis saat data tidak lengkap (F85-04)
+
+Versi `bd56845` menjawab "Tidak ada stok yang habis" walaupun saldonya tidak bisa dibaca. Sekarang kesimpulannya mengikuti data yang tersedia:
+
+| Data stok | Jawaban untuk "stok yang menipis apa aja" |
+|---|---|
+| Tidak ada saldo yang bisa dicek | Belum ada data stok yang bisa dicek, jadi belum bisa dipastikan apakah ada yang habis atau menipis. |
+| Sebagian saldo tidak bisa dibaca | Dari data yang bisa dicek, tidak ada stok yang habis atau di bawah batas minimum. |
+| Semua saldo terbaca | Tidak ada stok yang habis atau di bawah batas minimum. |
+
+Catatan "sebagian data stok belum dapat ditampilkan" tetap muncul jika produk yang bermasalah termasuk kategori yang ditanyakan. Produk yang stoknya tidak dicatat, misalnya minuman, juga tidak lagi dijawab "tidak ada yang habis". Pengujian memakai data sintetis.
 
 ## Keterbatasan
 
