@@ -127,6 +127,7 @@ export default function MenuPage() {
         const data = await getMenuData(
           accessToken,
           controller.signal,
+          true,
         );
 
         if (controller.signal.aborted) return;
