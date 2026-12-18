@@ -23,6 +23,7 @@ Smoke test viewport **375 × 812 CSS px** dengan API mock (owner, `/store/curren
 
 - Modal tutup toko menampilkan **Dada Atas** (aktif, sistem 5) dan **Paha Bawah** dengan label **Nonaktif** (sistem 3).
 - Input fisik tersedia untuk kedua produk sehingga sisa etalase produk nonaktif dapat dicatat.
+- Uji tambahan paket (API mock, 375 × 812): nonaktifkan paket lewat **Edit Paket** → status menjadi **Nonaktif**; aktifkan kembali → `PUT /products/:id` mengirim `{ is_active: true }` dan status kembali aktif.
 - Screenshot: `tutup-toko-produk-nonaktif-hp-375.png`.
 
 ## Batasan
