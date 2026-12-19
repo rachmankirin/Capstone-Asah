@@ -52,7 +52,7 @@ export async function login(email: string, password: string): Promise<LoginResul
 }
 
 export async function refresh(refreshToken: string) {
-  const { data, error } = await supabaseAuth().auth.refreshSession({ refresh_token: refreshToken });
+  const { data, error } = await createIsolatedAuth().auth.refreshSession({ refresh_token: refreshToken });
   if (error || !data.session) {
     throw new AppError('UNAUTHORIZED', 'Refresh token tidak valid');
   }
@@ -108,7 +108,7 @@ export async function logout(accessToken?: string, refreshToken?: string) {
   await revokeAccessToken(accessToken);
   if (refreshToken) {
     try {
-      const { data, error } = await supabaseAuth().auth.refreshSession({ refresh_token: refreshToken });
+      const { data, error } = await createIsolatedAuth().auth.refreshSession({ refresh_token: refreshToken });
       if (!error && data.session?.access_token) {
         await revokeAccessToken(data.session.access_token);
       }

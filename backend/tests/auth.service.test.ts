@@ -8,6 +8,7 @@ const state = vi.hoisted(() => ({
 vi.mock('../src/lib/supabase.js', () => ({
   supabaseAuth: () => state.auth,
   supabaseAdmin: () => state.admin,
+  createIsolatedAuth: () => state.auth,
 }));
 
 import * as authService from '../src/services/auth.service.js';
