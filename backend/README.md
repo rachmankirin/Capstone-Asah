@@ -18,7 +18,7 @@ npm run dev             # http://localhost:3000/api/v1/health
 | `npm run dev` | server + reload otomatis (tsx watch) |
 | `npm run build` / `npm start` | build ke `dist/` dan jalankan (deploy) |
 | `npm run typecheck` | tsc strict |
-| `npm test` | vitest (41 tes; Supabase di-mock, tanpa kunci) |
+| `npm test` | vitest (Supabase di-mock, tanpa kunci) |
 
 ## Endpoint
 
@@ -49,6 +49,19 @@ Detail request/response: `docs/system-design.md` bagian Kontrak API.
 - `/internal/*` diautentikasi `INTERNAL_SERVICE_TOKEN` (timing-safe) — khusus AI service, bukan frontend.
 - `/chat` dan `/reviews` mem-proxy AI service (`AI_SERVICE_URL` + timeout `AI_REQUEST_TIMEOUT_MS`): 422 AI → `VALIDATION_ERROR`, 5xx → `AI_ERROR`, tidak terjangkau → `AI_UNAVAILABLE` (503). Chatbot gagal tidak mematikan fitur lain.
 - Error `P0001` fungsi Postgres dengan prefix kode kontrak dipetakan otomatis ke HTTP di `src/lib/pgError.ts`.
+
+## Bot Telegram owner (FS-16)
+
+Opsional. Tanpa variabel di bawah, webhook membalas 503 dan fitur lain tidak terpengaruh. Jalankan semua perintah dari folder `backend/` supaya `backend/.env` terbaca.
+
+1. Buat bot di `@BotFather` (`/newbot`), lalu simpan tokennya di `backend/.env` sebagai `TELEGRAM_BOT_TOKEN`. Jangan kirim token ke chat, grup, atau PR.
+2. Jalankan `node scripts/telegram-webhook.mjs secret`, lalu isi hasilnya ke `TELEGRAM_WEBHOOK_SECRET` di `backend/.env` **dan** di environment Vercel backend.
+3. Redeploy backend.
+4. Isi `TELEGRAM_WEBHOOK_URL` di `backend/.env` dengan `https://<domain backend>/api/v1/telegram/webhook`, lalu jalankan `node scripts/telegram-webhook.mjs set`.
+5. Kirim `/start` ke bot dari akun Telegram owner. Bot membalas chat ID akun itu.
+6. Ambil `id` akun owner dari tabel `profiles` di Supabase, lalu isi `TELEGRAM_OWNER_LINKS=<chat id>:<id profil>` di Vercel dan redeploy.
+
+`node scripts/telegram-webhook.mjs info` menampilkan error terakhir dari sisi Telegram. Untuk mematikan bot, jalankan perintah `delete` atau kosongkan `TELEGRAM_WEBHOOK_SECRET`. Kalau token bocor, ganti lewat `/revoke` di `@BotFather`.
 
 ## Database & seed
 

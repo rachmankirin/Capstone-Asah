@@ -1,6 +1,6 @@
 # AGENTS.md — backend/ (Full-Stack: Fawwaz, Raditya)
 
-Baca `AGENTS.md` di root dulu. Tugas folder ini ada di `docs/PRD.md` bagian Full-Stack (FS-01, FS-02, FS-04 s.d. FS-12, FS-14, FS-15).
+Baca `AGENTS.md` di root dulu. Tugas folder ini ada di `docs/PRD.md` bagian Full-Stack (FS-01, FS-02, FS-04 s.d. FS-12, FS-14 s.d. FS-16).
 
 Bagian dokumen yang relevan: `docs/system-design.md` → Keputusan arsitektur (D1, D2, D3, D7), Alur utama, Skema database, Kontrak API, Deployment dan keamanan.
 

@@ -12,6 +12,8 @@ export interface Env {
   AI_SERVICE_TOKEN: string;
   AI_REQUEST_TIMEOUT_MS: number;
   INTERNAL_SERVICE_TOKEN: string;
+  TELEGRAM_WEBHOOK_SECRET: string;
+  TELEGRAM_OWNER_LINKS: string;
   INCLUDE_DUMMY_DATA: boolean;
   LOG_LEVEL: string;
 }
@@ -27,6 +29,10 @@ const schema = Joi.object({
   AI_SERVICE_TOKEN: Joi.string().allow('').min(24).default(''),
   AI_REQUEST_TIMEOUT_MS: Joi.number().integer().min(1000).default(25000),
   INTERNAL_SERVICE_TOKEN: Joi.string().allow('').min(24).default(''),
+  // FS-16: opsional dan sengaja longgar. Nilai kosong atau salah hanya mematikan
+  // bot Telegram, tidak membuat backend gagal menyala.
+  TELEGRAM_WEBHOOK_SECRET: Joi.string().allow('').default(''),
+  TELEGRAM_OWNER_LINKS: Joi.string().allow('').default(''),
   INCLUDE_DUMMY_DATA: Joi.boolean().truthy('true').falsy('false').default(false),
   LOG_LEVEL: Joi.string().valid('fatal', 'error', 'warn', 'info', 'debug', 'trace').default('info'),
 });
