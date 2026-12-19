@@ -84,7 +84,7 @@ Dataset seed disimulasikan untuk tanggal **22 November 2026 (Minggu)** sesuai ca
 ### 2. Fitur Utama
 - **3 Sumber Data:** Dataset demo 1 bulan (`DS-07`/`DS-08`), unggah file CSV kustom, serta koneksi database opsional lewat `DS_DATABASE_URL` (membaca view `v_daily_sales`, `v_hourly_sales`, `v_hourly_frying`, `v_perkedel_ratio` dengan kolom `tanggal`, `jam`, `jumlah_transaksi` sesuai migrasi `0011_views.sql`; prediksi stok tetap dari CSV karena role `ds_reader` hanya membaca view `v_*`).
 - **Validasi Ketat Unggahan CSV:** Menolak file kosong, file tanpa baris data, kolom wajib hilang/salah, nilai non-numerik, serta `qty <= 0` atau `subtotal < 0` dengan pesan error spesifik.
-- **Filter Interaktif & KPI:** Filter rentang tanggal, jenis potongan ayam (ikut menyaring induk paket yang relevan), kanal transaksi (`offline`/`ojol`/`whatsapp` — memengaruhi KPI, tren penjualan, dan penjualan per jam transaksi; mutasi stok `goreng`/`perkedel` bersifat lintas kanal), dan toggle data dummy (`is_dummy`).
+- **Filter Interaktif, Grafik Plotly, & KPI:** Filter rentang tanggal, jenis potongan ayam (ikut menyaring induk paket yang relevan), kanal transaksi (`offline`/`ojol`/`whatsapp` — memengaruhi KPI, tren penjualan, dan penjualan per jam transaksi; mutasi stok `goreng`/`perkedel` bersifat lintas kanal), dan toggle data dummy (`is_dummy`). Seluruh grafik Q1–Q3, paket, dan proyeksi `DS-08` memakai **Plotly** interaktif (hover tooltip detail angka, zoom/pan, toggle legend, serta mode garis/batang bertumpuk di tab Prediksi).
 
 ---
 
