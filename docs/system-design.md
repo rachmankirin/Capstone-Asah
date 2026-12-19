@@ -43,7 +43,7 @@ Versi dan pilihan cadangan mengikuti Project Plan revisi (19 Nov) bagian D; hany
 | Vector database | ChromaDB (embedding dokumen SOP) | PostgreSQL | AI |
 | Data science | Python di Google Colab atau lokal; Streamlit untuk dasbor | Google Data Studio / halaman dashboard khusus | DS |
 | Pengujian API | Postman v12 | Katalon Studio v11.7.0 | Semua |
-| Desain UI | Figma | Figcraft | FS |
+| Desain UI | [Figma](https://www.figma.com/design/7rQDdUTOLxMCG8PEO0kHgg/Capstone-Project-Madani?node-id=0-1&t=FbEf1ARctiZ9TWLQ-1) | Figcraft | FS |
 | Kolaborasi | GitHub (kode, Issues), Notion (tugas, log QA), Google Spreadsheet monitoring pengujian | — | Semua |
 
 Library tambahan (mis. untuk ML atau embedding) boleh dipakai, tetapi wajib dicatat beserta sumbernya di README (checklist Gen AI D6).

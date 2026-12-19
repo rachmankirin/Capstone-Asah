@@ -14,6 +14,7 @@ Capstone Project Asah 2026 led by Dicoding supported by GoTo · Tim **A26-CS177*
 | Tautan | URL |
 | --- | --- |
 | Aplikasi web (mobile-first) | https://madani-pos-madanipos.vercel.app |
+| Mockup UI/UX (Figma) | https://www.figma.com/design/7rQDdUTOLxMCG8PEO0kHgg/Capstone-Project-Madani?node-id=0-1&t=FbEf1ARctiZ9TWLQ-1 |
 | Dokumentasi API AI service (Swagger) | [TODO]/docs |
 | Dasbor analisis (Streamlit) | https://madani-pos-dashboard.streamlit.app |
 | Video demo (10 menit) | [TODO] |
