@@ -15,7 +15,7 @@ Capstone Project Asah 2026 led by Dicoding supported by GoTo · Tim **A26-CS177*
 | --- | --- |
 | Aplikasi web (mobile-first) | https://madani-pos-madanipos.vercel.app |
 | Mockup UI/UX (Figma) | https://www.figma.com/design/7rQDdUTOLxMCG8PEO0kHgg/Capstone-Project-Madani?node-id=0-1&t=FbEf1ARctiZ9TWLQ-1 |
-| Dokumentasi API AI service (Swagger) | [TODO]/docs |
+| Dokumentasi API AI service (Swagger) | https://capstone-asah.onrender.com/docs |
 | Dasbor analisis (Streamlit) | https://madani-pos-dashboard.streamlit.app |
 | Video demo (10 menit) | [TODO] |
 | Panduan pengguna | [docs/user-guide.md](docs/user-guide.md) |
@@ -853,7 +853,7 @@ Referensi: [Pengujian integrasi guardrail](docs/testing/AI-09/guardrail-integrat
 <!-- Diisi: FS-01 + AI-02 (Fawwaz, Ulya) · Checklist Gen AI D24, D27 -->
 
 - Backend: semua endpoint diawali `/api/v1`; kontrak lengkap di [docs/api-contract.md](docs/api-contract.md) (rincian keputusan dan spesifikasi internal di [docs/system-design.md](docs/system-design.md)).
-- AI service: dokumentasi interaktif di `[TODO URL]/docs` (Swagger UI).
+- AI service: dokumentasi interaktif di https://capstone-asah.onrender.com/docs (Swagger UI). Halamannya terbuka untuk umum, sedangkan `/chat`, `/analyze-sentiment`, `/predict-intent`, dan `/health` membutuhkan token service. Server gratis bisa tidur, jadi pembukaan pertama mungkin lambat.
 
 | Endpoint AI service | Fungsi |
 | --- | --- |
@@ -901,7 +901,20 @@ Log pengujian lengkap: [TODO tautan].
 | `matplotlib`, `seaborn` | Visualisasi grafik EDA & evaluasi di notebook (`DS-07`, `DS-08`) | PSF / BSD-3-Clause |
 | `streamlit`, `plotly` | Dasbor analitik interaktif (`DS-09`) | Apache-2.0 / MIT |
 | `psycopg` (`psycopg[binary]`) | Koneksi opsional dasbor Streamlit ke PostgreSQL/Supabase (`DS_DATABASE_URL`) | LGPL-3.0 |
-| [TODO path FS & AI] | Backend, Frontend, & AI Service | |
+| `react`, `react-dom`, `react-router-dom`, `axios`, `vite`, `tailwindcss` | Tampilan web, navigasi, dan pemanggilan API | MIT |
+| `lucide-react` | Ikon | ISC |
+| Font Fraunces, Inter, Plus Jakarta Sans (`@fontsource-variable`) | Huruf di web | OFL-1.1 |
+| `express`, `cors`, `helmet`, `cookie-parser`, `express-rate-limit`, `pino`, `pino-http`, `@supabase/supabase-js` | Backend, keamanan, log, dan akses database | MIT |
+| `joi`, `dotenv` | Validasi input dan konfigurasi backend | BSD-3-Clause / BSD-2-Clause |
+| `typescript`, `eslint`, `vitest`, `supertest`, `tsx` | Pengembangan dan pengujian web serta backend | Apache-2.0 (`typescript`), lainnya MIT |
+| `fastapi`, `pydantic`, `uvicorn`, `httpx`, `python-dotenv` | AI service | MIT (`fastapi`, `pydantic`), lainnya BSD-3-Clause |
+| `scikit-learn`, `scipy`, `joblib` | Model intent dan sentimen | BSD-3-Clause |
+| `google-genai` | Pemanggilan Gemini API | Apache-2.0 |
+| `chromadb`, `sentence-transformers`, `transformers`, `torch` | RAG versi lokal (R4C) | Apache-2.0; `torch` BSD-3-Clause dan lisensi lain |
+| `pytest` | Pengujian AI service dan data science | MIT |
+| Gemini API (`gemini-3.5-flash-lite`) | Menyusun jawaban SOP | Layanan Google, mengikuti ketentuan Gemini API |
+| Qwen3 4B lewat Ollama (`qwen3:4b-instruct`) | Cadangan saat Gemini gagal | Apache-2.0 |
+| `intfloat/multilingual-e5-small` | Embedding RAG versi lokal (R4C) | MIT |
 
 ## 14. Tim
 
