@@ -110,7 +110,7 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Tab Prediksi membaca keluaran model DS-08 per tanggal dari backend. Hasil `ridge-v1` diberi penanda sumber data simulasi dan bukan saldo aktual.
 - Rekomendasi jadwal goreng merangkum EDA DS-07 dan diberi konteks bahwa hasilnya berbasis simulasi.
 - Tab Ulasan merangkum sentimen positif/negatif dan menampilkan ulasan yang tersimpan di backend, termasuk ulasan yang belum berhasil dianalisis.
-- Tab Riwayat Asisten menampilkan pertanyaan, jawaban, sumber, intent, confidence, dan waktu respons dari riwayat Owner.
+- Tab Riwayat Asisten menampilkan pertanyaan, jawaban, sumber, intent, keyakinan, waktu respons, dan waktu catatan dari riwayat Owner.
 
 ### Notifikasi ringan
 
@@ -122,6 +122,7 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 
 - Owner membuka Asisten Madani AI melalui tombol robot bulat bertanda **AI** di pojok kanan bawah pada HP, tablet, dan desktop.
 - Panel percakapan mengirim pertanyaan melalui backend, menampilkan jawaban atau pesan error, serta memuat riwayat berdasarkan tanggal WIB.
+- Jawaban Asisten menampilkan penekanan tebal, daftar bernomor/bullet, dan tautan **Lihat di Persediaan** khusus jawaban terkait stok. Tautan menutup panel saat membuka halaman Persediaan. Pemilih tanggal memuat riwayat percakapan pada panel yang sama.
 - Tutup panel melalui tombol **X** atau area di luar panel. Sidebar pada layar tablet dapat dibuka dan ditutup melalui menu hamburger.
 
 ## Struktur frontend
@@ -160,6 +161,12 @@ Uji fitur pada layar desktop dan HP sebelum mengajukan Pull Request. Lampirkan s
 ### Penyempurnaan persediaan (FS-06, draft)
 
 Owner membuka Koreksi Stok, mencari produk atau memilih lokasi, mengisi stok aktual di beberapa halaman, menulis alasan, lalu mengonfirmasi semua perubahan. Staf dapur/owner membuka Produksi Perkedel, memilih sumber bahan, mengisi bahan yang dipakai dan hasil aktual, lalu menyimpan. Gunakan hanya bahan yang layak konsumsi. Jika stok berubah atau permintaan gagal, tutup modal dan muat ulang sebelum mencoba lagi.
+
+
+
+### Pembaruan tampilan panel FS-11
+
+Panel Prediksi, Ulasan, dan Riwayat Asisten di halaman Laporan diperbarui untuk layar kecil, dengan status memuat, kosong, dan gagal. Prediksi memilih tanggal/versi model dan mengurutkan produk berdasarkan jumlah perkiraan; model `ridge-v1` menampilkan label Data simulasi dekat judul. Ulasan menyediakan filter sentimen dan pagination. Riwayat Asisten menyediakan filter sumber, pagination, kontrol untuk membuka jawaban panjang, serta metadata intent, keyakinan, dan waktu respons. Hasil uji DB testing dan batas analisis sentimen dicatat di `docs/testing/FS-11/reports-panels.md`.
 
 ### Laporan stok owner (FS-08)
 

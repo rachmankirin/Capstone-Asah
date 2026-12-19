@@ -43,7 +43,7 @@ Versi dan pilihan cadangan mengikuti Project Plan revisi (19 Nov) bagian D; hany
 | Vector database | ChromaDB (embedding dokumen SOP) | PostgreSQL | AI |
 | Data science | Python di Google Colab atau lokal; Streamlit untuk dasbor | Google Data Studio / halaman dashboard khusus | DS |
 | Pengujian API | Postman v12 | Katalon Studio v11.7.0 | Semua |
-| Desain UI | Figma | Figcraft | FS |
+| Desain UI | [Figma](https://www.figma.com/design/7rQDdUTOLxMCG8PEO0kHgg/Capstone-Project-Madani?node-id=0-1&t=FbEf1ARctiZ9TWLQ-1) | Figcraft | FS |
 | Kolaborasi | GitHub (kode, Issues), Notion (tugas, log QA), Google Spreadsheet monitoring pengujian | — | Semua |
 
 Library tambahan (mis. untuk ML atau embedding) boleh dipakai, tetapi wajib dicatat beserta sumbernya di README (checklist Gen AI D6).
@@ -514,6 +514,7 @@ Respons `200`: `{ "intent": "cek_stok_potongan", "confidence": 0.92, "answer": "
 - Classifier menentukan label berdasarkan teks pesan pengguna, tanpa mengakses dokumen SOP atau data aktual backend.
 - Pemeriksaan domain mempertimbangkan maksud pesan, variasi bahasa, dan konteks produk dinamis bila diperlukan. Nama produk dan paket mengikuti respons `/internal/stock-summary`; ketiadaan nama produk tidak otomatis menyebabkan penolakan OOS.
 - Retrieval dokumen SOP dilakukan setelah klasifikasi dan pemeriksaan guardrail pada jalur `tanya_sop`. Ketiadaan informasi SOP tidak mengubah intent menjadi `out_of_scope`.
+- Setelah guardrail, pertanyaan yang jelas tetapi salah tebak atau ditolak karena kurang bukti diarahkan ulang dengan aturan tanpa LLM (`intent-definition.md` §6.2.1). Bentuk request dan respons tidak berubah. Pada pesan yang diarahkan ulang, `confidence` tetap nilai mentah classifier untuk tebakan awalnya.
 - Pengembangan dan evaluasi guardrail mengikuti `intent-definition.md` §6.2 dan §8.4. Confidence > 80% pada PRD AI-04 merupakan kriteria pelaporan evaluasi, bukan threshold penolakan wajib.
 - **`clarification` (AI-13):** berisi pilihan ketika chatbot bertanya balik pada `cek_stok_potongan` atau `cek_omzet`. Pada jawaban biasa, **AI service tidak menyertakan field ini**, sedangkan **backend selalu mengirimnya ke frontend dengan nilai `null`**. Bentuknya `{ "options": [{ "label": "Ayam di freezer", "text": "Berapa stok ayam di freezer?" }] }`, 1–5 pilihan, `label` maksimal 120 dan `text` maksimal 2000 karakter; backend membuang pilihan yang tidak sah. `answer` berisi pertanyaan baliknya, `source` tetap `database`, dan `fallback` tetap `false`. `text` adalah pertanyaan lengkap yang dikirim apa adanya ke `POST /chat` saat dipilih. Aturannya ada di [intent-definition.md](intent-definition.md) §4.6.
 - **Siapa menyusun jawaban:** untuk jalur database (`cek_stok_potongan`, `cek_omzet`), backend mengirim data terstruktur dari endpoint internal dan AI Service menyusun kalimatnya dengan **template**, tanpa LLM. Template wajib memakai angka, satuan, lokasi, dan periode persis dari data backend. Ini syarat AI-06 dan menjaga target < 5 detik. Generation (Gemini, cadangan Ollama) hanya untuk `tanya_sop`.
@@ -777,8 +778,15 @@ Semua komponen kecuali Ollama cadangan harus online di layanan gratis paling lam
 | --- | --- |
 | Frontend | VITE_API_BASE_URL |
 | Backend | SUPABASE_URL, SUPABASE_ANON_KEY (dipakai backend untuk login/refresh; kunci publik by design), SUPABASE_SERVICE_KEY, AI_SERVICE_URL, AI_SERVICE_TOKEN, AI_REQUEST_TIMEOUT_MS, INTERNAL_SERVICE_TOKEN, CORS_ORIGIN, PORT, LOG_LEVEL, NODE_ENV, INCLUDE_DUMMY_DATA (`true` hanya di project demo) |
-| AI service | BACKEND_URL, AI_SERVICE_TOKEN, INTERNAL_SERVICE_TOKEN, INTERNAL_REQUEST_TIMEOUT_MS, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_SECONDS, OLLAMA_URL, OLLAMA_MODEL, SLM_TIMEOUT_SECONDS, CHROMA_PATH |
+| AI service | BACKEND_URL, AI_SERVICE_TOKEN, INTERNAL_SERVICE_TOKEN, INTERNAL_REQUEST_TIMEOUT_MS, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_SECONDS, OLLAMA_URL, OLLAMA_MODEL, OLLAMA_AUTH_USERNAME, OLLAMA_AUTH_PASSWORD, SLM_TIMEOUT_SECONDS, CHROMA_PATH |
 | Data science | DS_DATABASE_URL (connection string Postgres, role `ds_reader`/`ds_writer` — `SUPABASE_READONLY_KEY` tidak ada di Supabase) |
+
+Untuk Ollama remote, `OLLAMA_URL` wajib menggunakan HTTPS dan
+`OLLAMA_AUTH_USERNAME` serta `OLLAMA_AUTH_PASSWORD` wajib diisi
+keduanya. Kredensial disimpan melalui environment service, bukan
+di dalam URL atau repository. Kosongkan kedua variabel autentikasi
+jika Ollama tidak digunakan atau menggunakan loopback lokal tanpa
+autentikasi.
 
 **Keamanan:**
 

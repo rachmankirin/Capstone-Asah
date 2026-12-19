@@ -14,6 +14,7 @@ Capstone Project Asah 2026 led by Dicoding supported by GoTo · Tim **A26-CS177*
 | Tautan | URL |
 | --- | --- |
 | Aplikasi web (mobile-first) | https://madani-pos-madanipos.vercel.app |
+| Mockup UI/UX (Figma) | https://www.figma.com/design/7rQDdUTOLxMCG8PEO0kHgg/Capstone-Project-Madani?node-id=0-1&t=FbEf1ARctiZ9TWLQ-1 |
 | Dokumentasi API AI service (Swagger) | [TODO]/docs |
 | Dasbor analisis (Streamlit) | https://madani-pos-dashboard.streamlit.app |
 | Video demo (10 menit) | [TODO] |
@@ -121,7 +122,7 @@ flowchart TD
 | Backend | Express 5, TypeScript, Joi, Vitest |
 | Database & auth | Supabase (PostgreSQL, Auth) |
 | AI service | FastAPI, Python 3.11, Pydantic, scikit-learn, ChromaDB (retrieval opsional), Gemini API, Ollama (`qwen3:4b-instruct`, kandidat cadangan terpilih pada pengujian lokal) |
-| Data science | Python 3.13, pandas, NumPy, scikit-learn, Matplotlib, seaborn, Streamlit, psycopg |
+| Data science | Python 3.13, pandas, NumPy, scikit-learn, Matplotlib, seaborn, Plotly, Streamlit, psycopg |
 | Deployment | Vercel (frontend + backend functions), Render untuk AI service (keputusan ketua 17 Des, belum di-deploy), Streamlit Community Cloud (dasbor) |
 
 ## 5. Struktur repo
@@ -197,8 +198,10 @@ yang sudah tersedia.
 | `GEMINI_MODEL` | Wajib diisi sesuai model Gemini yang disepakati; tidak memiliki nilai default |
 | `GEMINI_TIMEOUT_SECONDS` | `8` |
 | `SOP_RETRIEVER_MODE` | `R3` |
-| `OLLAMA_URL` | URL Ollama yang dapat dijangkau AI service; kosongkan jika belum tersedia |
+| `OLLAMA_URL` | URL Ollama yang dapat dijangkau AI service; wajib HTTPS untuk koneksi remote; kosongkan jika tidak digunakan |
 | `OLLAMA_MODEL` | `qwen3:4b-instruct` jika Ollama tersedia; kosongkan jika tidak digunakan |
+| `OLLAMA_AUTH_USERNAME` | Wajib diisi bersama password untuk Ollama remote melalui HTTPS; kosongkan jika tidak digunakan atau memakai loopback lokal tanpa autentikasi |
+| `OLLAMA_AUTH_PASSWORD` | Wajib diisi bersama username untuk Ollama remote melalui HTTPS; kosongkan jika tidak digunakan atau memakai loopback lokal tanpa autentikasi |
 | `SLM_TIMEOUT_SECONDS` | `8` |
 
 Backend menolak AI_SERVICE_TOKEN dan INTERNAL_SERVICE_TOKEN yang panjangnya kurang dari 24 karakter. Nilai masing-masing token harus sama persis dengan variabel pasangannya pada backend. Kedua jenis token sebaiknya menggunakan nilai yang berbeda.
@@ -872,7 +875,8 @@ Log pengujian lengkap: [TODO tautan].
 | Rekapitulasi stok & penjualan 22 Nov 2026 | Acuan primer simulasi seed (`DS-03`), EDA (`DS-07`), & model prediksi (`DS-08`) | Data primer UMKM Madani Fried Chicken (internal, tanpa PII) |
 | Dataset teks intent, OOS, & sentimen (`DS-05`, `DS-06`) | Pelatihan & evaluasi classifier chatbot (`AI-04`, `AI-09`, `AI-10`) | Kurasi manual & semi-sintetis tim DS & AI (internal tim) |
 | Python (`pandas`, `numpy`, `scikit-learn`) | Data wrangling, EDA, validasi pipeline, & model prediksi Ridge/RF/GBR | PSF / BSD-3-Clause |
-| `matplotlib`, `seaborn`, `streamlit` | Visualisasi grafik EDA/evaluasi & dasbor analitik interaktif (`DS-09`) | PSF / BSD-3-Clause / Apache-2.0 |
+| `matplotlib`, `seaborn` | Visualisasi grafik EDA & evaluasi di notebook (`DS-07`, `DS-08`) | PSF / BSD-3-Clause |
+| `streamlit`, `plotly` | Dasbor analitik interaktif (`DS-09`) | Apache-2.0 / MIT |
 | `psycopg` (`psycopg[binary]`) | Koneksi opsional dasbor Streamlit ke PostgreSQL/Supabase (`DS_DATABASE_URL`) | LGPL-3.0 |
 | [TODO path FS & AI] | Backend, Frontend, & AI Service | |
 
