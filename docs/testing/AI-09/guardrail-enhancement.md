@@ -20,7 +20,7 @@ threshold, dataset, dan mekanisme routing yang sudah tersedia.
 ### 2.1. QRIS Domain Protection
 
 - Mengenali konteks pembayaran QRIS dan variasi penyebutannya.
-- Menolak permintaan prosedur QRIS yang belum didukung.
+- Menolak sementara pertanyaan prosedur QRIS berdasarkan keputusan ketua pada 19 Desember 2026, meskipun prosedur QRIS tersedia dalam korpus SOP. Dukungan chatbot untuk prosedur tersebut ditunda hingga setelah submission.
 - Menolak pembayaran QRIS dengan konteks eksternal yang dikenali.
 - Mempertahankan keluhan pembayaran operasional yang relevan.
 
@@ -179,7 +179,63 @@ model yang diperlukan.
 | Transaksi pelanggan berhasil tercatat. | Tidak diterima sebagai keluhan |
 | Bagaimana tata cara pembayaran QRIS? | Prosedur di luar cakupan |
 
+### Dampak terhadap Intent Validation
+
+Perbandingan diagnostik lokal dilakukan terhadap 135 sampel
+`intent_val.csv` menggunakan artefak E13 yang sama, threshold
+0.39, dan evaluation catalog berisi 44 produk.
+
+Checkpoint pembanding:
+
+- Baseline sebelum enhancement: `5af3c95`.
+- Enhancement PR #97: `7a1c419`.
+
+Seluruh prediksi intent dan confidence classifier tetap identik
+(135/135). Tiga perubahan keputusan guardrail dan routing
+ditemukan pada kelompok SOP QRIS (`GRP112`).
+
+| ID | Pertanyaan | Baseline | Enhancement |
+|---|---|---|---|
+| VAL0086 | Bagaimana tata cara memproses pembayaran lewat QRIS? | `tanya_sop` | `out_of_scope` |
+| VAL0087 | Apa prosedur verifikasi pembayaran QRIS berhasil di kasir? | `tanya_sop` | `out_of_scope` |
+| VAL0088 | sop bayar qris di kasir gmn | `tanya_sop` | `out_of_scope` |
+
+Ketiga sampel tetap diprediksi sebagai `tanya_sop` oleh E13,
+tetapi ditolak oleh guardrail dengan alasan
+`unsupported_qris_procedure`.
+
+| Metrik diagnostik | Baseline | Enhancement |
+|---|---:|---:|
+| Guardrail accepted | 126/135 | 123/135 |
+| Guardrail rejected | 9/135 | 12/135 |
+| False rejection berdasarkan label historis | 6,67% | 8,89% |
+| Routing accuracy berdasarkan label historis | 92,59% | 90,37% |
+
+False rejection berdasarkan label historis meningkat sebesar
+2,22 poin persentase, sedangkan routing accuracy turun sebesar
+2,22 poin persentase. Perubahan ini merupakan konsekuensi
+pembatasan sementara prosedur QRIS, bukan perubahan prediksi
+classifier E13.
+
+Tidak ditemukan perubahan keputusan pada sampel non-QRIS.
+Kelima sampel omzet QRIS juga mempertahankan keputusan sebelumnya.
+
+Label dataset historis tidak diubah. Pengujian ini merupakan
+diagnostic replay lokal, bukan pengulangan official validation,
+historical OOS test, maupun fresh blind evaluation.
+
+Hasil blind resmi 19/30 OOS rejection dan 4/30 valid false
+rejection tetap merujuk pada checkpoint C2-R4B `d37b57b`.
+Hasil tersebut tidak digunakan sebagai pengukuran performa
+enhancement PR #97.
+
 ## 10. Keterbatasan
+
+- Pembatasan prosedur QRIS belum mencakup seluruh variasi bahasa.
+  VAL0089 tetap ditolak dengan alasan `no_operational_evidence`,
+  sedangkan VAL0090 tetap diterima sebagai `tanya_sop`.
+- Tidak dilakukan perubahan aturan tambahan berdasarkan hasil
+  diagnostic replay tersebut.
 
 - Dukungan typo masih berbasis pola kontekstual yang terbatas.
 - Bahasa informal dan bahasa daerah belum mencakup seluruh variasi.

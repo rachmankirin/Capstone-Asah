@@ -5586,6 +5586,34 @@ dan evaluation limitations tersedia pada QA Report.
 Configuration lock dan final OOS evaluation
 hanya dilakukan setelah persetujuan tim.
 
+### Guardrail Enhancement - 19 December 2026
+
+Following the project lead's decision in PR #97, the guardrail
+rule lock established on 16 December 2026 was opened specifically
+for the reviewed enhancement and is locked again after this change.
+
+The official fresh blind results of 19/30 OOS rejections and
+4/30 valid false rejections belong to the historical C2-R4B
+checkpoint `d37b57b`. They are not measurements of the enhanced
+guardrail. Internal acceptance remains FAIL, and the official
+blind evaluation was not repeated.
+
+The E13 classifier artifact, confidence threshold of 0.39,
+and historical datasets remain unchanged.
+
+The implementation fingerprints of `domain_rules.py`,
+`intent_evidence.py`, and `guardrail_service.py` no longer match
+their historical values in `guardrail_candidate.json`.
+The manifest is preserved as an evaluation record and is not
+regenerated to describe the enhanced implementation.
+
+QRIS procedure questions are intentionally rejected temporarily,
+although QRIS procedures exist in the SOP corpus. Support for
+these questions is deferred until after submission.
+
+See the [guardrail enhancement report](../docs/testing/AI-09/guardrail-enhancement.md)
+for the implementation scope, diagnostic results, and limitations.
+
 ### Finalisasi C2-R4B (checkpoint evaluasi resmi)
 
 | Parameter | Value |
@@ -5618,7 +5646,10 @@ locked C2-R4B candidate at commit `d37b57b`, with classifier
 E13, confidence threshold 0.39, and evidence mode C2.
 
 No tuning, threshold changes, retraining, or repeated
-official evaluation was performed after configuration lock.
+official evaluation was performed during the locked
+evaluation cycle. The subsequent rule enhancement authorized
+on 19 December 2026 is documented separately above and does
+not replace these historical evaluation results.
 
 ##### Acceptance Results
 
