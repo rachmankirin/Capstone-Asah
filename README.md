@@ -756,14 +756,14 @@ serta confidence score.
 Confidence berasal dari `predict_proba` dan belum
 dikalibrasi.
 
-Hasil sentimen direncanakan tampil pada tab Ulasan
-di halaman `/owner/reports` melalui FS-11 (PR #74),
-termasuk penanda data dummy dan status ulasan yang
-belum dianalisis.
+Hasil sentimen tampil pada tab Ulasan di halaman
+`/owner/reports` (FS-11), termasuk penanda data dummy dan
+status ulasan yang belum dianalisis. Owner menambah ulasan
+lewat form di tab yang sama, yang memakai `POST /reviews`.
 
-Jalur input ulasan operasional melalui `POST /reviews`,
-pemanggilan AI service dari backend online, dan verifikasi
-tampilan website masih menunggu konfirmasi serta acceptance.
+Form sudah diuji dengan API tiruan. Pemanggilan AI service
+dari backend online masih menunggu acceptance, dan sumber
+ulasan menunggu konfirmasi mitra (asumsi H11).
 
 **Keterbatasan.** Pada delapan contoh manual tambahan,
 accuracy model hanya 37,50%, dengan recall negatif

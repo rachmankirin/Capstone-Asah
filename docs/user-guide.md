@@ -93,6 +93,14 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 10. Tab **Riwayat Asisten** menampilkan pertanyaan dan jawaban chatbot Owner pada periode terpilih, beserta sumber, intent, keyakinan model, waktu respons, dan waktu catatan. Filter sumber menyaring catatan, pagination menampilkan riwayat bertahap, dan jawaban panjang dapat dibuka melalui **Selengkapnya**. Verifikasi jawaban tentang stok dengan halaman **Persediaan**.
 11. Tab **Stok** menampilkan saldo saat dimuat untuk produk aktif yang melacak stok, status habis/menipis, serta riwayat mutasi pada periode terpilih. Cari produk, pilih lokasi, dan gunakan pagination lima baris. Filter jenis mutasi mengambil ulang riwayat. Saldo saat ini tidak mengikuti periode historis. Riwayat dibatasi maksimal 200 catatan terbaru per periode/jenis; pencarian dan lokasi hanya menyaring catatan yang dimuat. Riwayat dapat mencakup simulasi dan bukan rekap total operasional. Tekan **Perbarui laporan** untuk memuat ulang; CSV penjualan tidak tersedia pada tab Stok.
 
+### Menambah ulasan pelanggan
+
+1. Buka **Laporan**, lalu tab **Ulasan**.
+2. Tulis ulasan dari pelanggan di kolom **Tambah ulasan**. Jangan tulis nama atau nomor HP pelanggan.
+3. Tekan **Simpan ulasan**. Label positif atau negatif muncul setelah dianalisis.
+
+Kalau muncul pesan bahwa sentimen belum bisa dianalisis, ulasannya sudah tersimpan dan tidak perlu dikirim ulang. Ulasan diketik oleh owner sesuai asumsi H11 yang masih menunggu konfirmasi mitra.
+
 ## 9. Dashboard per role
 
 Setelah login, halaman **Dashboard** menampilkan ringkasan sesuai role:
