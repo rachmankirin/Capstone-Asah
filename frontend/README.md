@@ -93,7 +93,8 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Pembayaran tunai dan QRIS dengan verifikasi manual; tidak terintegrasi dengan payment gateway.
 - Riwayat transaksi, detail, status pembayaran, pembatalan beralasan dan pelunasan kerugian oleh Owner.
 - Buka toko, tutup toko, buka ulang dengan alasan dan recovery sesi lama.
-- Tutup toko memerlukan penyelesaian transaksi draft dan pencocokan stok fisik ayam etalase. Selisih dikoreksi oleh Owner melalui Persediaan sebelum penutupan.
+- Tutup toko memerlukan penyelesaian transaksi draft dan pencocokan stok fisik ayam etalase. Form tutup toko membaca `/store/closing-items` sehingga produk ayam nonaktif yang masih bersaldo etalase tetap tampil dengan label **Nonaktif**. Selisih dikoreksi oleh Owner melalui Persediaan sebelum penutupan.
+- Menu Makanan Owner memuat produk nonaktif (`include_inactive=true`) agar dapat diaktifkan kembali; produk yang masih memiliki stok ditolak untuk dinonaktifkan.
 - Sisa ayam dicatat sebagai bahan perkedel; hasil produksi aktual dicatat terpisah oleh Owner atau Staf Dapur. Ringkasan alokasi berdasarkan tanggal WIB bukan saldo bahan baku.
 - Tampilan responsif dan feedback aksi.
 
@@ -108,9 +109,10 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 
 - Tab Prediksi membaca keluaran model DS-08 per tanggal dari backend. Hasil `ridge-v1` diberi penanda sumber data simulasi dan bukan saldo aktual.
 - Rekomendasi jadwal goreng merangkum EDA DS-07 dan diberi konteks bahwa hasilnya berbasis simulasi.
+- Kartu **Dasbor analisis data** di akhir tab Prediksi membuka dasbor Streamlit tim DS (DS-09, keputusan D6) di tab baru. Alamatnya konstanta `DS_DASHBOARD_URL` di `ReportsInsightsPanels.tsx`.
 - Tab Ulasan merangkum sentimen positif/negatif dan menampilkan ulasan yang tersimpan di backend, termasuk ulasan yang belum berhasil dianalisis.
-- Tab Riwayat Asisten menampilkan pertanyaan, jawaban, sumber, intent, confidence, dan waktu respons dari riwayat Owner.
-- Tab Stok tetap menunggu integrasi ringkasan mutasi.
+- Form **Tambah ulasan** di tab yang sama mengirim `POST /reviews` (maksimal 1.000 karakter) dan menampilkan label dari AI service. Batas waktunya 35 detik karena backend menunggu AI sampai 25 detik. Kalau label gagal atau koneksi putus, form meminta owner tidak mengirim ulang supaya ulasan tidak tercatat dua kali.
+- Tab Riwayat Asisten menampilkan pertanyaan, jawaban, sumber, intent, keyakinan, waktu respons, dan waktu catatan dari riwayat Owner.
 
 ### Notifikasi ringan
 
@@ -122,6 +124,7 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 
 - Owner membuka Asisten Madani AI melalui tombol robot bulat bertanda **AI** di pojok kanan bawah pada HP, tablet, dan desktop.
 - Panel percakapan mengirim pertanyaan melalui backend, menampilkan jawaban atau pesan error, serta memuat riwayat berdasarkan tanggal WIB.
+- Jawaban Asisten menampilkan penekanan tebal, daftar bernomor/bullet, dan tautan **Lihat di Persediaan** khusus jawaban terkait stok. Tautan menutup panel saat membuka halaman Persediaan. Pemilih tanggal memuat riwayat percakapan pada panel yang sama.
 - Tutup panel melalui tombol **X** atau area di luar panel. Sidebar pada layar tablet dapat dibuka dan ditutup melalui menu hamburger.
 
 ## Struktur frontend
@@ -160,3 +163,13 @@ Uji fitur pada layar desktop dan HP sebelum mengajukan Pull Request. Lampirkan s
 ### Penyempurnaan persediaan (FS-06, draft)
 
 Owner membuka Koreksi Stok, mencari produk atau memilih lokasi, mengisi stok aktual di beberapa halaman, menulis alasan, lalu mengonfirmasi semua perubahan. Staf dapur/owner membuka Produksi Perkedel, memilih sumber bahan, mengisi bahan yang dipakai dan hasil aktual, lalu menyimpan. Gunakan hanya bahan yang layak konsumsi. Jika stok berubah atau permintaan gagal, tutup modal dan muat ulang sebelum mencoba lagi.
+
+
+
+### Pembaruan tampilan panel FS-11
+
+Panel Prediksi, Ulasan, dan Riwayat Asisten di halaman Laporan diperbarui untuk layar kecil, dengan status memuat, kosong, dan gagal. Prediksi memilih tanggal/versi model dan mengurutkan produk berdasarkan jumlah perkiraan; model `ridge-v1` menampilkan label Data simulasi dekat judul. Ulasan menyediakan filter sentimen dan pagination. Riwayat Asisten menyediakan filter sumber, pagination, kontrol untuk membuka jawaban panjang, serta metadata intent, keyakinan, dan waktu respons. Hasil uji DB testing dan batas analisis sentimen dicatat di `docs/testing/FS-11/reports-panels.md`.
+
+### Laporan stok owner (FS-08)
+
+Tab Stok pada Laporan menampilkan saldo saat ini, status per lokasi produk, pencarian, filter lokasi, riwayat periode/jenis, dan pagination lima baris. Saldo tidak mengikuti periode historis. Riwayat maksimal 200 catatan dan dapat mencakup simulasi; bukan agregat mutasi lengkap. Menggunakan endpoint yang sudah tersedia, tanpa migrasi. Bukti pengujian: `docs/testing/FS-08/laporan-stok.md`.

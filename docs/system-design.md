@@ -43,7 +43,7 @@ Versi dan pilihan cadangan mengikuti Project Plan revisi (19 Nov) bagian D; hany
 | Vector database | ChromaDB (embedding dokumen SOP) | PostgreSQL | AI |
 | Data science | Python di Google Colab atau lokal; Streamlit untuk dasbor | Google Data Studio / halaman dashboard khusus | DS |
 | Pengujian API | Postman v12 | Katalon Studio v11.7.0 | Semua |
-| Desain UI | Figma | Figcraft | FS |
+| Desain UI | [Figma](https://www.figma.com/design/7rQDdUTOLxMCG8PEO0kHgg/Capstone-Project-Madani?node-id=0-1&t=FbEf1ARctiZ9TWLQ-1) | Figcraft | FS |
 | Kolaborasi | GitHub (kode, Issues), Notion (tugas, log QA), Google Spreadsheet monitoring pengujian | — | Semua |
 
 Library tambahan (mis. untuk ML atau embedding) boleh dipakai, tetapi wajib dicatat beserta sumbernya di README (checklist Gen AI D6).
@@ -188,7 +188,7 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 | PATCH | /users/:id | Owner | Ubah nama/role atau nonaktifkan (`is_active = false`) | FS-05 |
 | PATCH | /users/:id/password | Owner | Reset kata sandi karyawan | FS-05 |
 | DELETE | /users/:id | Owner | Hapus karyawan tanpa riwayat aktivitas | FS-05 |
-| GET | /products | Semua | Daftar menu, harga, batas minimum, komposisi paket | FS-06 |
+| GET | /products?include_inactive=true | Semua (include_inactive hanya owner) | Daftar menu, harga, batas minimum, komposisi paket; owner dapat melihat produk nonaktif untuk diaktifkan kembali | FS-06 |
 | POST, PUT, DELETE | /products, /products/:id | Owner | Kelola menu dan paket (CRUD); paket wajib disertai resep | FS-06 |
 | PUT | /paket/:id/items | Owner | Ganti resep paket (`paket_items`) | FS-06 |
 | GET | /stock?location= | Semua | Saldo per produk per lokasi + status di bawah minimum | FS-06, FS-07, FS-13 |
@@ -212,6 +212,7 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 | POST | /store/close | Kasir, owner | Tutup sesi aktif (termasuk sesi lama): validasi fisik, catat sisa etalase sebagai bahan perkedel, hentikan penjualan | FS-06, FS-07 |
 | POST | /store/reopen | Kasir, owner | Buka ulang setelah tutup; alasan wajib, tercatat sebagai sesi baru (`session_no` naik) | FS-06 |
 | GET | /store/current | Kasir, owner | Status buka/tutup hari ini dan informasi sesi tertunda | FS-06 |
+| GET | /store/closing-items | Kasir, owner | Daftar ayam kategori `potongan_ayam` dengan saldo etalase > 0, termasuk produk nonaktif, untuk pencocokan fisik saat tutup toko | FS-06 |
 | GET | /notifications | Semua role | Notifikasi ringan role-aware: stok perlu perhatian dan status sesi toko (owner/kasir) dengan waktu buka/tutup | FS-13 (tambahan) |
 | GET | /reports/daily?date= | Owner | Omzet, jumlah transaksi, item terlaris, kerugian | FS-08 |
 | GET | /reports/hourly?from=&to= | Owner | Penjualan/penggorengan per jam dan peringkat produk sepanjang periode | FS-08, DS-07 |
@@ -516,6 +517,7 @@ Respons `200`: `{ "intent": "cek_stok_potongan", "confidence": 0.92, "answer": "
 - Classifier menentukan label berdasarkan teks pesan pengguna, tanpa mengakses dokumen SOP atau data aktual backend.
 - Pemeriksaan domain mempertimbangkan maksud pesan, variasi bahasa, dan konteks produk dinamis bila diperlukan. Nama produk dan paket mengikuti respons `/internal/stock-summary`; ketiadaan nama produk tidak otomatis menyebabkan penolakan OOS.
 - Retrieval dokumen SOP dilakukan setelah klasifikasi dan pemeriksaan guardrail pada jalur `tanya_sop`. Ketiadaan informasi SOP tidak mengubah intent menjadi `out_of_scope`.
+- Setelah guardrail, pertanyaan yang jelas tetapi salah tebak atau ditolak karena kurang bukti diarahkan ulang dengan aturan tanpa LLM (`intent-definition.md` §6.2.1). Bentuk request dan respons tidak berubah. Pada pesan yang diarahkan ulang, `confidence` tetap nilai mentah classifier untuk tebakan awalnya.
 - Pengembangan dan evaluasi guardrail mengikuti `intent-definition.md` §6.2 dan §8.4. Confidence > 80% pada PRD AI-04 merupakan kriteria pelaporan evaluasi, bukan threshold penolakan wajib.
 - **`clarification` (AI-13):** berisi pilihan ketika chatbot bertanya balik pada `cek_stok_potongan` atau `cek_omzet`. Pada jawaban biasa, **AI service tidak menyertakan field ini**, sedangkan **backend selalu mengirimnya ke frontend dengan nilai `null`**. Bentuknya `{ "options": [{ "label": "Ayam di freezer", "text": "Berapa stok ayam di freezer?" }] }`, 1–5 pilihan, `label` maksimal 120 dan `text` maksimal 2000 karakter; backend membuang pilihan yang tidak sah. `answer` berisi pertanyaan baliknya, `source` tetap `database`, dan `fallback` tetap `false`. `text` adalah pertanyaan lengkap yang dikirim apa adanya ke `POST /chat` saat dipilih. Aturannya ada di [intent-definition.md](intent-definition.md) §4.6.
 - **Siapa menyusun jawaban:** untuk jalur database (`cek_stok_potongan`, `cek_omzet`), backend mengirim data terstruktur dari endpoint internal dan AI Service menyusun kalimatnya dengan **template**, tanpa LLM. Template wajib memakai angka, satuan, lokasi, dan periode persis dari data backend. Ini syarat AI-06 dan menjaga target < 5 detik. Generation (Gemini, cadangan Ollama) hanya untuk `tanya_sop`.
@@ -626,7 +628,7 @@ Detail evaluasi dan keterbatasan model tersedia pada [AI Service README](../ai-s
 
 - **Auth** — `POST /auth/login` `{ "email", "password" }` → `{ "access_token", "refresh_token", "expires_in", "token_type": "bearer", "user": { "id", "nama", "role" } }`; `POST /auth/refresh` `{ "refresh_token" }` → token tanpa `user`; `POST /auth/logout` (Bearer dan/atau cookie `madani_rt`, body opsional) → `{ "logged_out": true }` + cookie dihapus; `GET /auth/me` → `{ "id", "nama", "role", "is_active" }`.
 - **Users (owner)** — `POST /users` `{ "email", "password", "nama", "role" }`; `PATCH /users/:id` `{ "nama"?, "role"?, "is_active"? }`; `GET /users` → daftar profil + email.
-- **Menu** — `GET /products` → `{ "products": [ { "id", "nama", "kategori", "unit", "harga", "track_stock", "ambang_minimum": { "etalase": 2 } } ], "paket": [ { "product_id", "nama", "harga", "komposisi": [ { "product_id", "nama", "qty" } ], "ketersediaan": { "available", "komponen_penghambat" } } ] }`; `POST /products` `{ "nama", "kategori", "unit", "harga", "track_stock"? }`; `PUT /products/:id` subset; `DELETE /products/:id` → `{ "terhapus": true }` atau 409 `PRODUCT_HAS_HISTORY`; `PUT /paket/:id/items` `{ "items": [ { "product_id", "qty" } ] }`.
+- **Menu** — `GET /products` → `{ "products": [ { "id", "nama", "kategori", "unit", "harga", "track_stock", "ambang_minimum": { "etalase": 2 } } ], "paket": [ { "product_id", "nama", "harga", "komposisi": [ { "product_id", "nama", "qty" } ], "ketersediaan": { "available", "komponen_penghambat" } } ] }`; owner dapat memakai `?include_inactive=true` untuk melihat produk nonaktif di Menu; `POST /products` `{ "nama", "kategori", "unit", "harga", "track_stock"? }`; `PUT /products/:id` subset (menonaktifkan produk bersaldo ditolak 409 `PRODUCT_HAS_STOCK`); `DELETE /products/:id` → `{ "terhapus": true }` atau 409 `PRODUCT_HAS_HISTORY`; `PUT /paket/:id/items` `{ "items": [ { "product_id", "qty" } ] }`.
 - **Stok produk** — `GET /stock?location=` → baris `v_stock_current`. `POST /stock/in` menerima `{client_ref, items:[{product_id, qty, alokasi_perkedel?, total_potong?}], note?}` dengan `qty + alokasi_perkedel = total_potong` bila ada alokasi. `POST /stock/fry` menerima `{client_ref, items:[{product_id, qty}], note?}`. `PUT /stock/thresholds` menerima `{items:[{product_id, location, min_stock}]}` dengan `min_stock` berupa angka atau `null`. `POST /stock/corrections` menerima `{product_id, location, qty, direction, reason, opname_session_id?}` dengan `direction` berupa `tambah` atau `kurang`. Mutasi dari `GET /stock/movements?from=&to=&type=` menyertakan `petugas_nama`.
 - **Koreksi stok batch (owner)** — `POST /stock/corrections-batch` menerima `{client_ref, reason, items:[{product_id, location, expected_qty, actual_qty}]}` dan mengembalikan 201 dengan `data: {dikoreksi}`. Alasan setelah trim 5–500 karakter, 1–200 baris unik per produk dan lokasi, serta selisih per baris 1–999. Saldo yang sudah berubah membatalkan seluruh batch dengan 409 `STOCK_INSUFFICIENT`.
 - **Bahan dan produksi perkedel (owner, staf dapur)** — `GET /stock/production-balance` mengembalikan `data: {alokasi_perkedel, sisa_ke_perkedel, since}` dari ledger non-dummy. `since` adalah waktu mulai ledger. `GET /stock/production-allocations` mengembalikan `data: {date, alokasi_perkedel, sisa_ke_perkedel}` dari alokasi hari itu (WIB). `POST /stock/perkedel-production` menerima `{client_ref, used_cut, used_left, items:[{product_id, qty}], note?}` dengan dua jumlah bahan integer nonnegatif dan total 1–999. `items` berisi satu perkedel aktif yang melacak stok dengan `qty` hasil 1–999. Respons 201 berisi `data: {diproduksi, used_cut, used_left}`. Saldo bahan kurang ditolak dengan 409 `STOCK_INSUFFICIENT`.
@@ -683,6 +685,7 @@ Detail evaluasi dan keterbatasan model tersedia pada [AI Service README](../ai-s
 | 409 | TRANSACTION_CANCELLED | Membatalkan transaksi yang sudah dibatalkan |
 | 409 | USER_HAS_HISTORY | Pengguna memiliki referensi riwayat aktivitas; nonaktifkan akun sebagai alternatif |
 | 409 | PRODUCT_HAS_HISTORY | Menghapus produk, atau mengubah `kategori`/`track_stock`-nya, padahal produk itu sudah punya riwayat transaksi/stok (`database-schema.md` §5.2) |
+| 409 | PRODUCT_HAS_STOCK | Menonaktifkan produk yang masih memiliki saldo stok lebih dari 0 di salah satu lokasi |
 | 429 | RATE_LIMITED | Terlalu banyak permintaan login/refresh/ubah password dari satu IP (rate limit 20 permintaan per 15 menit) |
 | 422 | (bawaan Pydantic) | Input tidak valid di AI service, mis. teks kosong atau lebih dari 2000 karakter; backend memetakannya menjadi `VALIDATION_ERROR` |
 | 502 | AI_ERROR | AI Service membalas error autentikasi 401 atau 503, error 5xx lainnya yang tidak dipetakan secara khusus, JSON rusak, atau respons tidak sesuai kontrak |
@@ -778,8 +781,15 @@ Semua komponen kecuali Ollama cadangan harus online di layanan gratis paling lam
 | --- | --- |
 | Frontend | VITE_API_BASE_URL |
 | Backend | SUPABASE_URL, SUPABASE_ANON_KEY (dipakai backend untuk login/refresh; kunci publik by design), SUPABASE_SERVICE_KEY, AI_SERVICE_URL, AI_SERVICE_TOKEN, AI_REQUEST_TIMEOUT_MS, INTERNAL_SERVICE_TOKEN, CORS_ORIGIN, PORT, LOG_LEVEL, NODE_ENV, INCLUDE_DUMMY_DATA (`true` hanya di project demo) |
-| AI service | BACKEND_URL, AI_SERVICE_TOKEN, INTERNAL_SERVICE_TOKEN, INTERNAL_REQUEST_TIMEOUT_MS, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_SECONDS, OLLAMA_URL, OLLAMA_MODEL, SLM_TIMEOUT_SECONDS, CHROMA_PATH |
+| AI service | BACKEND_URL, AI_SERVICE_TOKEN, INTERNAL_SERVICE_TOKEN, INTERNAL_REQUEST_TIMEOUT_MS, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_SECONDS, OLLAMA_URL, OLLAMA_MODEL, OLLAMA_AUTH_USERNAME, OLLAMA_AUTH_PASSWORD, SLM_TIMEOUT_SECONDS, CHROMA_PATH |
 | Data science | DS_DATABASE_URL (connection string Postgres, role `ds_reader`/`ds_writer` — `SUPABASE_READONLY_KEY` tidak ada di Supabase) |
+
+Untuk Ollama remote, `OLLAMA_URL` wajib menggunakan HTTPS dan
+`OLLAMA_AUTH_USERNAME` serta `OLLAMA_AUTH_PASSWORD` wajib diisi
+keduanya. Kredensial disimpan melalui environment service, bukan
+di dalam URL atau repository. Kosongkan kedua variabel autentikasi
+jika Ollama tidak digunakan atau menggunakan loopback lokal tanpa
+autentikasi.
 
 **Keamanan:**
 
