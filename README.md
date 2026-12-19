@@ -77,7 +77,7 @@ Status per 16 Des 2026:
 | Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: endpoint `/chat` (AI-06), guardrail (AI-09), pipeline RAG SOP (AI-07, mode R3 untuk online), dan panel owner (FS-10) sudah di `main`, dan guardrail serta RAG sudah terpasang ke `/chat` (#72); AI service belum di-deploy, draf SOP v0 menunggu konfirmasi Mas Fawad |
 | Chatbot bertanya balik dengan tombol pilihan | Tambahan | AI | Selesai (AI-13): tombol pilihan untuk pertanyaan stok atau omzet yang kurang jelas; ikut aktif setelah AI service di-deploy |
 | Sentiment analysis ulasan | Tambahan | AI | Berjalan: model T09 dan endpoint `/analyze-sentiment` tersedia; tab Ulasan di `/owner/reports` menampilkan ringkasan sentimen dan ulasan yang sudah tersimpan |
-| Dasbor analisis interaktif | Tambahan | DS | Selesai (dasbor Streamlit lokal siap; deploy URL menyusul) |
+| Dasbor analisis interaktif | Tambahan | DS | Selesai: dasbor online di Streamlit dan bisa dibuka owner lewat tombol **Buka dasbor analisis** di Laporan → Prediksi |
 | Prediksi kebutuhan stok harian | Tambahan | DS | Selesai: model Ridge dievaluasi pada data simulasi; tab Prediksi laporan menampilkan hasil tersimpan per tanggal dengan batasan sumbernya |
 | Peringatan stok menipis | Tambahan | FS | Selesai; nilai batas minimum menunggu Mas Fawad |
 | Notifikasi lonceng ringan | Tambahan | FS | Selesai: stok perlu perhatian (fallback stok habis) dan status sesi toko dengan waktu buka/tutup; dihitung dari endpoint `/notifications` tanpa tabel baru |

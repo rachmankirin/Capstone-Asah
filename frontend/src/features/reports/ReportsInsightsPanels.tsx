@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
 import {
   AlertCircle,
+  BarChart3,
   Bot,
   CalendarDays,
   Check,
@@ -9,12 +10,16 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  ExternalLink,
   MessageSquareText,
   Package,
   Star,
 } from 'lucide-react';
 import api from '../../services/api';
 import ChatAnswer from '../chatbot/ChatAnswer';
+
+// Dasbor Streamlit buatan tim DS (DS-09), keputusan D6: ditautkan dari web.
+const DS_DASHBOARD_URL = 'https://madani-pos-dashboard.streamlit.app';
 
 type ApiResponse<T> = { success: true; data: T };
 type Forecast = {
@@ -329,6 +334,24 @@ export function ForecastPanel({ refreshKey }: { refreshKey: number }) {
           </li>)}
         </ol>
         <p className="mt-4 text-xs leading-5 text-gray-500">Puncak penjualan simulasi ada di sekitar 11.00–12.30 dan 18.15–20.00 WIB. Sesuaikan dengan transaksi nyata sebelum dijadikan jadwal tetap.</p>
+      </section>
+
+      <section className={`${card} @container`}>
+        <PanelHeader
+          title="Dasbor analisis data"
+          description="Grafik yang lebih lengkap: jam sibuk, tren per potongan ayam, dan perbandingan prediksi. Terbuka di tab baru."
+          icon={<BarChart3 size={18} />}
+          action={<Badge>Data simulasi</Badge>}
+        />
+        <a
+          href={DS_DASHBOARD_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 @min-[520px]:w-auto ${focusRing}`}
+        >
+          Buka dasbor analisis
+          <ExternalLink size={16} aria-hidden="true" />
+        </a>
       </section>
     </div>
   );
