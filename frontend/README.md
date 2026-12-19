@@ -109,6 +109,7 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 
 - Tab Prediksi membaca keluaran model DS-08 per tanggal dari backend. Hasil `ridge-v1` diberi penanda sumber data simulasi dan bukan saldo aktual.
 - Rekomendasi jadwal goreng merangkum EDA DS-07 dan diberi konteks bahwa hasilnya berbasis simulasi.
+- Kartu **Dasbor analisis data** di akhir tab Prediksi membuka dasbor Streamlit tim DS (DS-09, keputusan D6) di tab baru. Alamatnya konstanta `DS_DASHBOARD_URL` di `ReportsInsightsPanels.tsx`.
 - Tab Ulasan merangkum sentimen positif/negatif dan menampilkan ulasan yang tersimpan di backend, termasuk ulasan yang belum berhasil dianalisis.
 - Tab Riwayat Asisten menampilkan pertanyaan, jawaban, sumber, intent, keyakinan, waktu respons, dan waktu catatan dari riwayat Owner.
 
