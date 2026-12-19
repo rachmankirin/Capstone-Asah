@@ -18,7 +18,7 @@ npm run dev             # http://localhost:3000/api/v1/health
 | `npm run dev` | server + reload otomatis (tsx watch) |
 | `npm run build` / `npm start` | build ke `dist/` dan jalankan (deploy) |
 | `npm run typecheck` | tsc strict |
-| `npm test` | vitest (41 tes; Supabase di-mock, tanpa kunci) |
+| `npm test` | vitest (Supabase di-mock, tanpa kunci) |
 
 ## Endpoint
 
@@ -52,7 +52,7 @@ Detail request/response: `docs/system-design.md` bagian Kontrak API.
 
 ## Bot Telegram owner (FS-16)
 
-Opsional. Tanpa variabel di bawah, webhook membalas 503 dan fitur lain tidak terpengaruh.
+Opsional. Tanpa variabel di bawah, webhook membalas 503 dan fitur lain tidak terpengaruh. Jalankan semua perintah dari folder `backend/` supaya `backend/.env` terbaca.
 
 1. Buat bot di `@BotFather` (`/newbot`), lalu simpan tokennya di `backend/.env` sebagai `TELEGRAM_BOT_TOKEN`. Jangan kirim token ke chat, grup, atau PR.
 2. Jalankan `node scripts/telegram-webhook.mjs secret`, lalu isi hasilnya ke `TELEGRAM_WEBHOOK_SECRET` di `backend/.env` **dan** di environment Vercel backend.
