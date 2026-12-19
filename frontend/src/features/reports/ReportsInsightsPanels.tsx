@@ -14,6 +14,7 @@ import {
   Star,
 } from 'lucide-react';
 import api from '../../services/api';
+import ChatAnswer from '../chatbot/ChatAnswer';
 
 type ApiResponse<T> = { success: true; data: T };
 type Forecast = {
@@ -519,7 +520,10 @@ export function AssistantHistoryPanel({ from, to, refreshKey }: { from: string; 
                   </div>
                   <div className="min-w-0 rounded-lg bg-gray-50 p-3.5">
                     <p className="text-xs font-medium text-gray-500">Jawaban</p>
-                    <p className={`mt-1.5 whitespace-pre-wrap break-words text-sm leading-6 text-gray-800 ${isLong && !open ? 'line-clamp-3' : ''}`}>{answer}</p>
+                    <div className={`relative mt-1.5 ${isLong && !open ? 'max-h-24 overflow-hidden' : ''}`}>
+                      <ChatAnswer text={answer} source={row.source} question={row.question} showLink={false} />
+                      {isLong && !open && <div className="pointer-events-none absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-gray-50 to-transparent" aria-hidden="true" />}
+                    </div>
                     {isLong && <button
                       type="button"
                       aria-expanded={open}
