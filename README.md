@@ -690,6 +690,29 @@ Mode R3 dipilih sebagai konfigurasi ringan untuk deployment online. Mode R4C tet
 6. Jika Gemini gagal atau hasil generation tidak valid, sistem mencoba Ollama sebagai cadangan.
 7. Jika kedua provider gagal, sistem mengembalikan respons fallback.
 
+#### Versi lokal dan versi online
+
+| | R4C (lokal) | R3 (online) |
+| --- | --- | --- |
+| Cara mencari | Gabungan makna (embedding) dan kata kunci | Kata kunci (BM25) |
+| Vector database | ChromaDB | Tidak dipakai |
+| Dipakai untuk | Evaluasi dan demo lokal | Deployment Render |
+
+Versi online memakai R3 karena R4C butuh sekitar 1,3 GB RAM saat diukur di laptop ([profil RAM](docs/testing/AI-07/RAM-PROFILE.md)), terlalu besar untuk server gratis. Keduanya memakai dokumen SOP, prompt, dan pemeriksaan kutipan yang sama. Mode dipilih lewat `SOP_RETRIEVER_MODE`, dan cara menjalankan R4C ada di [README AI service](ai-service/README.md).
+
+#### Prompt terstruktur
+
+Prompt disusun oleh `build_sop_prompt()` di [`sop_grounding_service.py`](ai-service/app/services/sop_grounding_service.py) dan terdiri dari empat bagian:
+
+| Bagian | Isi |
+| --- | --- |
+| Peran | Asisten SOP operasional Madani POS |
+| Aturan | 15 aturan, misalnya hanya memakai isi dokumen, tidak mengarang angka, tidak membuka resep, memakai bahasa Indonesia yang mudah dipahami, dan menyertakan kutipan bukti |
+| Format jawaban | Template JSON untuk jawaban tersedia (`answered`) dan tidak tersedia (`unavailable`) |
+| Data | Pertanyaan pengguna dan potongan SOP yang ditemukan, diperlakukan sebagai data dan bukan perintah |
+
+Jawaban hanya ditampilkan kalau formatnya benar dan kutipannya cocok dengan dokumen. Prompt ini belum memakai contoh tanya jawab (few-shot); konsistensinya dijaga lewat aturan, template JSON, dan pemeriksaan kutipan.
+
 #### Perilaku ketika informasi tidak tersedia
 
 Chatbot tidak seharusnya mengarang prosedur yang tidak didukung dokumen. Pertanyaan SOP yang valid tetapi tidak memiliki informasi pendukung tetap berada dalam intent `tanya_sop`, bukan otomatis menjadi `out_of_scope`.
