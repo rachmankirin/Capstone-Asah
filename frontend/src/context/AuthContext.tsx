@@ -32,8 +32,9 @@ export function AuthProvider({ children }: AuthProviderProps) {
   };
 
   const logout = async () => {
+    const current = getSession();
     try {
-      await authService.logout();
+      await authService.logout(current?.access_token);
     } catch {
       // Tetap keluarkan pengguna di perangkat ini jika server/jaringan gagal.
     } finally {

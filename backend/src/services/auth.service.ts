@@ -81,12 +81,23 @@ export async function refresh(refreshToken: string) {
   };
 }
 
+function warnRevokeFailure(error: unknown): void {
+  const detail = (error ?? {}) as { code?: unknown; status?: unknown; name?: unknown };
+  console.warn('[auth.logout] gagal mencabut sesi Supabase', {
+    code: typeof detail.code === 'string' ? detail.code : null,
+    status: typeof detail.status === 'number' ? detail.status : null,
+    name: typeof detail.name === 'string' ? detail.name : 'Error',
+  });
+}
+
 async function revokeAccessToken(accessToken: string | undefined): Promise<void> {
   if (!accessToken) return;
   try {
-    await supabaseAdmin().auth.admin.signOut(accessToken, 'local');
-  } catch {
+    const { error } = await supabaseAdmin().auth.admin.signOut(accessToken, 'local');
+    if (error) warnRevokeFailure(error);
+  } catch (error) {
     // Token bisa saja sudah kedaluwarsa/dicabut; logout tetap idempoten.
+    warnRevokeFailure(error);
   }
 }
 

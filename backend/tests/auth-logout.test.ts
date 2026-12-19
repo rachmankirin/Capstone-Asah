@@ -68,6 +68,7 @@ describe('POST /api/v1/auth/logout', () => {
   });
 
   it('tetap sukses dan menghapus cookie meski Supabase gagal', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     signOut.mockRejectedValue(new Error('supabase down'));
     refreshSession.mockRejectedValue(new Error('supabase down'));
 
@@ -79,6 +80,8 @@ describe('POST /api/v1/auth/logout', () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ success: true, data: { logged_out: true } });
     expect(setCookieHeader(res)).toContain('madani_rt=');
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
   });
 
   it('tanpa token tetap sukses dan menghapus cookie (idempoten)', async () => {

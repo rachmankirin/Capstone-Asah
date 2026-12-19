@@ -45,7 +45,7 @@ Buka alamat yang ditampilkan Vite (biasanya `http://localhost:5173`). Jangan mem
 
 ### FS-05 — Authentication
 
-- Login dan logout melalui aplikasi. Logout memanggil `POST /auth/logout` agar server mencabut sesi refresh dan menghapus cookie HttpOnly, lalu membersihkan sesi lokal dan menyinkronkan logout ke tab lain melalui `BroadcastChannel`.
+- Login dan logout melalui aplikasi. Logout memanggil `POST /auth/logout` tanpa menunggu refresh token; header `Authorization` dikirim dari sesi bila ada dan cookie HttpOnly menjadi fallback. Server mencabut sesi refresh dan menghapus cookie, lalu frontend membersihkan sesi lokal dan menyinkronkan logout ke tab lain melalui `BroadcastChannel`.
 - Pengelolaan sesi dan proteksi halaman berdasarkan role.
 - Dashboard dasar, sidebar, dan navbar responsif.
 - Penyimpanan sesi dan pembaruan access token otomatis melalui backend.

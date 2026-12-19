@@ -151,11 +151,37 @@ describe('auth.service', () => {
   it('logout tetap sukses saat sesi sudah tidak valid atau Supabase gagal', async () => {
     const signOut = vi.fn().mockRejectedValue(new Error('session not found'));
     const refreshSession = vi.fn().mockRejectedValue(new Error('refresh token invalid'));
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     state.admin = { auth: { admin: { signOut } } };
     state.auth = { auth: { refreshSession } };
 
     await expect(authService.logout('at-kedaluwarsa', 'rt-lama')).resolves.toEqual({ logged_out: true });
     expect(signOut).toHaveBeenCalledWith('at-kedaluwarsa', 'local');
+    expect(warn).toHaveBeenCalled();
+    const logged = JSON.stringify(warn.mock.calls);
+    expect(logged).not.toContain('at-kedaluwarsa');
+    expect(logged).not.toContain('rt-lama');
+    warn.mockRestore();
+  });
+
+  it('logout dengan bearer kedaluwarsa tetap mencabut sesi dari cookie', async () => {
+    const signOut = vi.fn()
+      .mockResolvedValueOnce({ data: null, error: { code: 'session_not_found', status: 403 } })
+      .mockResolvedValueOnce({ data: null, error: null });
+    const refreshSession = vi.fn().mockResolvedValue({
+      data: { session: { access_token: 'at-cookie', refresh_token: 'rt-baru', expires_in: 3600, user: { id: 'u1' } } },
+      error: null,
+    });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    state.admin = { auth: { admin: { signOut } } };
+    state.auth = { auth: { refreshSession } };
+
+    await expect(authService.logout('at-kedaluwarsa', 'rt-cookie')).resolves.toEqual({ logged_out: true });
+    expect(signOut).toHaveBeenNthCalledWith(1, 'at-kedaluwarsa', 'local');
+    expect(signOut).toHaveBeenNthCalledWith(2, 'at-cookie', 'local');
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify(warn.mock.calls)).not.toContain('at-kedaluwarsa');
+    warn.mockRestore();
   });
 
   it('logout tanpa token mengembalikan sukses tanpa memanggil Supabase', async () => {
