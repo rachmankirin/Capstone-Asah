@@ -176,7 +176,7 @@ AI membangun chatbot asisten owner: model klasifikasi 4 intent (cek stok, cek om
 | AI-12 | Evaluasi dan dokumentasi AI bersama DS: metrik, perbandingan model, uji out-of-scope, keterbatasan, cara menjalankan, sumber data/library | Meiza + Abdur, Anggun | Wajib | D6, D8, D14, D21 | AI-04, AI-09 | H-13 | 4 | Semua poin tersebut ada di README |
 | AI-13 | Chatbot bertanya balik dengan tombol pilihan saat pertanyaan stok/omzet kurang jelas (di luar MVP) | Abdur | Tambahan | — | AI-06, AI-09, FS-10 | — | Setelah tugas Wajib | Kasus di `intent-definition.md` §4.6 memunculkan pilihan, setiap pilihan bisa dijawab, dan pertanyaan di luar topik tetap ditolak |
 
-Checklist D26 (integrasi WhatsApp/Telegram) dan D7 (API proprietary) tidak diambil di Project Plan, jadi di luar rencana kecuali tim memutuskan lain.
+Checklist D26 (integrasi WhatsApp/Telegram) dan D7 (API proprietary) tidak diambil di Project Plan, jadi di luar rencana kecuali tim memutuskan lain. Keputusan ketua 19 Des: D26 dikerjakan lewat Telegram khusus owner (FS-16, PJ Abdur dan Fawwaz). Chatbot WhatsApp untuk pelanggan tetap di luar scope.
 
 ## Full-Stack — Fawwaz Prayitno, Raditya Meyka Harry Sandhiva
 
@@ -201,6 +201,7 @@ FS membangun aplikasi inti (login, stok dua tahap, POS, stock opname, dashboard)
 | FS-13 | Peringatan stok menipis | Fawwaz, Raditya | Tambahan | PP | FS-06, nilai batas minimum dari Mas Fawad | — | 3 | Item di bawah batas ditandai di halaman stok |
 | FS-14 | Deploy frontend (Vercel) dan backend ke URL publik, saling terhubung | Fawwaz, Raditya | Wajib | B8, B31 | FS-05 s.d. FS-09 | H-12 → semua | 3 | Semua fitur utama bisa dipakai dari HP lewat URL publik |
 | FS-15 | Payment gateway: QR otomatis sesuai nominal | Fawwaz, Raditya | Tambahan | PP | Semua tugas FS Wajib selesai | — | 3 | QR sesuai nominal dan status pembayaran ter-update |
+| FS-16 | Bot Telegram untuk owner: bertanya ke chatbot yang sama tanpa membuka web (di luar rencana awal) | Abdur, Fawwaz | Tambahan | D26 | FS-10, AI-06 | — | 4 | Owner terdaftar bertanya stok, omzet, dan SOP di Telegram dan jawabannya sama dengan web; akun lain ditolak |
 
 ## Timeline
 
@@ -247,6 +248,7 @@ Sebuah tugas dianggap selesai hanya jika kolom "Selesai jika"-nya terpenuhi, kod
 | Pengurangan stok otomatis | Transaksi penjualan | Transaksi tersimpan, stok berkurang sesuai jumlah | FS-07 |
 | Peringatan stok menipis | Kurangi stok di bawah batas | Peringatan tampil | FS-13 |
 | Payment gateway | Masukkan nominal, pindai QR | QR sesuai nominal, status ter-update | FS-15 |
+| Bot Telegram owner | Tanya stok, omzet, dan SOP dari akun terdaftar; coba dari akun lain | Jawaban sama dengan web; akun lain ditolak | FS-16 |
 | Deploy | Akses URL publik, coba fitur ber-API | Frontend dan backend terhubung | FS-14 |
 | Pengolahan & validasi data | Jalankan pipeline dengan data normal + data bermasalah | Stok negatif/null ditolak, tidak ada leakage, total omzet, sisa stok, jam sibuk 100% sama dengan hitungan manual | DS-03, DS-12 |
 | Dasbor & model prediksi | Uji filter tanggal/potongan, unggah file kolom salah/kosong, uji model di test set | Grafik akurat sesuai filter, pesan error jelas, metrik sesuai target | DS-08, DS-09 |
