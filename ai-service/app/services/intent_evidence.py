@@ -1,7 +1,11 @@
 
 import re
 
-from app.services.domain_rules import normalize_domain_text
+from app.services.domain_rules import (
+    QRIS_EXPLICIT_COMPLAINT,
+    QRIS_TOPIC,
+    normalize_domain_text,
+)
 from app.services.product_context_service import (
     match_dynamic_product_context,
 )
@@ -68,6 +72,17 @@ EVIDENCE_PATTERNS = {
 }
 
 
+QRIS_RECORDING_PROBLEM = re.compile(
+    r"\b(?:belum|tidak|tdk|nggak|ngga|gak|ga)"
+    r"\s+(?:tercatat|terekam|terdaftar)\b"
+)
+
+QRIS_OPERATIONAL_CONTEXT = re.compile(
+    r"\b(?:pelanggan|pembeli|kasir|toko|"
+    r"transaksi|pesanan|nota|struk)\b"
+)
+
+
 COMPILED_EVIDENCE = {
     name: re.compile(pattern)
     for name, pattern in EVIDENCE_PATTERNS.items()
@@ -116,6 +131,82 @@ def normalize_evidence_text(text: str) -> str:
         )
 
     return normalized
+
+
+COMPLAINT_FOOD_QUALITY_CONTEXT = re.compile(
+    r"\b(?:pelanggan|customer|pembeli|pesanan)\b"
+)
+
+COMPLAINT_FOOD_QUALITY_PROBLEM = re.compile(
+    r"\b(?:makanan(?:nya)?|nasi(?:nya)?|ayam(?:nya)?)"
+    r"\s+(?:(?:masih|terlalu|sudah|udah)\s+)?"
+    r"(?:dingin|mentah|basi|belum\s+matang)\b"
+)
+
+COMPLAINT_CASHIER_FAILURE = re.compile(
+    r"\b(?:aplikasi|sistem|program)\s+kasir"
+    r"\s+(?:(?:tiba-tiba|mendadak|sering|selalu)\s+)?"
+    r"(?:berhenti|macet|error|eror|tidak\s+berfungsi)\b"
+)
+
+COMPLAINT_CASH_RECORDING = re.compile(
+    r"\b(?:pembayaran\s+tunai|transaksi\s+tunai)"
+    r"(?:\s+pelanggan)?"
+    r"\s+(?:belum|tidak)\s+(?:tercatat|terekam)\b"
+)
+
+COMPLAINT_REGIONAL_UNCOOKED = re.compile(
+    r"\b(?:hayam(?:na)?|ayam(?:nya)?|ayame)"
+    r"\s+(?:can\s+asak|teu\s+asak|"
+    r"durung\s+mateng|durung\s+matang)\b"
+)
+
+COMPLAINT_EXTERNAL_CONTEXT = re.compile(
+    r"\b(?:di\s+rumah(?!\s+makan\b)|"
+    r"uang\s+kuliah|biaya\s+sekolah|"
+    r"tagihan\s+listrik|tiket\s+konser)\b"
+)
+
+
+# Recognize common typos only in operational complaint contexts.
+COMPLAINT_OPERATIONAL_TYPO = re.compile(
+    r"(?:(?:kak|min|admin|mas|mbak),?\s+)?"
+    r"(?:"
+    r"pri?nter\s+(?:kasir|toko)"
+    r"\s+(?:(?:masih|tadi|sekarang)\s+)?"
+    r"(?:gk|gak|ga|nggak|ngga|tidak|tdk)"
+    r"\s+(?:berfungsi|bisa\s+(?:mencetak|cetak)\s+struk)"
+    r"|"
+    r"(?:transa?ksi\s+pelanggan"
+    r"|pembayaran\s+tunai(?:\s+pelanggan)?"
+    r"|pembayaran\s+qris\s+pelanggan)"
+    r"\s+(?:(?:masih|tadi|sekarang)\s+)?"
+    r"(?:blm|belum|gk|gak|ga|nggak|ngga|tidak|tdk)"
+    r"\s+(?:tercatat|terekam|masuk\s+sistem)"
+    r")"
+    r"(?:\s+di\s+(?:sistem|aplikasi|kasir))?"
+    r"(?:\s+(?:sejak|dari)\s+"
+    r"(?:tadi|pagi|siang|sore|kemarin))?"
+    r"[.!?]*"
+)
+
+
+def _has_extended_complaint_evidence(text: str) -> bool:
+    if COMPLAINT_EXTERNAL_CONTEXT.search(text):
+        return False
+
+    food_quality = bool(
+        COMPLAINT_FOOD_QUALITY_CONTEXT.search(text)
+        and COMPLAINT_FOOD_QUALITY_PROBLEM.search(text)
+    )
+
+    return bool(
+        food_quality
+        or COMPLAINT_CASHIER_FAILURE.search(text)
+        or COMPLAINT_CASH_RECORDING.search(text)
+        or COMPLAINT_REGIONAL_UNCOOKED.search(text)
+        or COMPLAINT_OPERATIONAL_TYPO.fullmatch(text)
+    )
 
 
 def extract_intent_evidence(
@@ -225,8 +316,30 @@ def extract_intent_evidence(
             )
         ),
         "keluhan": (
-            signals["problem"]
-            and complaint_context
+            ((
+                signals["problem"]
+                and complaint_context
+            )
+            or (
+                bool(QRIS_TOPIC.search(normalized_text))
+                and (
+                    bool(
+                        QRIS_RECORDING_PROBLEM.search(
+                            normalized_text
+                        )
+                    )
+                    or bool(
+                        QRIS_EXPLICIT_COMPLAINT.search(
+                            normalized_text
+                        )
+                    )
+                )
+                and bool(
+                    QRIS_OPERATIONAL_CONTEXT.search(
+                        normalized_text
+                    )
+                )
+            ) or _has_extended_complaint_evidence(original_text))
         ),
     }
 

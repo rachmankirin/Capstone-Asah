@@ -440,7 +440,6 @@ def test_extended_operational_complaint_accepted(
     [
         "Wastafel di rumah saya mampet",
         "Saluran cuci piring di rumah tersumbat",
-        "Pembayaran QR uang kuliah gagal",
         "Tutup gelas di rumah saya rusak",
         "Hasil ujian sekolah saya jelek",
         "Saya tidak dapat tiket konser",
@@ -485,3 +484,16 @@ def test_refined_operational_context_accepted(
     assert result.accepted is True
     assert result.evidence_passed is True
     assert result.reason == "accepted"
+
+
+# QRIS enhancement: explicit domain rejection.
+# Final rejection remains unchanged; only the
+# rejection stage and reason are intentional changes.
+@pytest.mark.parametrize('text', ['Pembayaran QR uang kuliah gagal'])
+def test_external_qris_context_rejected_by_domain(service, text):
+    result = service.evaluate(text=text, predicted_intent='keluhan', confidence=0.95, product_names=[])
+    assert result.accepted is False
+    assert result.domain_passed is False
+    assert result.confidence_passed is True
+    assert result.evidence_passed is False
+    assert result.reason == 'unsupported_qris_external_context'
