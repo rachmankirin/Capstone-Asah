@@ -95,3 +95,23 @@ Hasil: penyimpanan ulasan dan penayangan status Belum dianalisis berhasil berdas
 - Screenshot Prediksi memperlihatkan tombol chatbot menutupi sebagian angka pada posisi gulir tersebut. Screenshot tidak membuktikan seluruh posisi gulir bebas tumpang tindih; ini dicatat untuk tindak lanjut tampilan.
 - Screenshot merupakan bukti manual pengguna, bukan pengujian end-to-end otomatis. Perubahan pembaruan bukti ini hanya dokumen dan gambar; tidak menjalankan migrasi atau menulis database.
 - Catatan pelaksana dan tanggal impor masih menunggu konfirmasi. Setelah catatan ini lengkap, minta review ulang FS dan ketua sebelum merge.
+
+### Tautan dasbor analisis (F16), 19 Desember 2026
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| `npx tsc -b`, `npx eslint src`, `npx vite build` | Lulus |
+| Viewport 375×812 dengan API tiruan | Tombol 301×44 px, tidak ada geser ke samping, tidak ada error console |
+| Tujuan tombol | `https://madani-pos-dashboard.streamlit.app/`, tab baru, `rel="noopener noreferrer"` |
+
+![Kartu dasbor analisis di HP](screenshots/dasbor-analisis-375.jpg)
+
+Data di layar uji berasal dari API tiruan, bukan database demo.
+
+### Impor prediksi ke project demo (F27)
+
+Pemeriksaan ketua pada 18 Desember 2026 di web demo: tab Prediksi menampilkan keadaan kosong. Impornya tidak bisa dilakukan lewat PR karena butuh kunci database. Langkahnya ada di [README seed](../../../backend/supabase/seed/README.md#impor-prediksi-ds-08-desember).
+
+- [ ] Dry-run menunjukkan 155 baris dan nama produk cocok semua.
+- [ ] `--apply` dijalankan di project **demo**.
+- [ ] Tab Prediksi tanggal 18 Desember 2026 menampilkan 5 produk dengan total 659 potong.
