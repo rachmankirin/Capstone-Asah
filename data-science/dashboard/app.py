@@ -11,10 +11,9 @@ Menampilkan:
 
 import os
 import sys
-import matplotlib.pyplot as plt
-import numpy as np
 import pandas as pd
-import seaborn as sns
+import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -36,8 +35,6 @@ st.set_page_config(
     page_icon="🍗",
     layout="wide",
 )
-
-sns.set_theme(style="whitegrid", palette="Set2")
 
 st.title("🍗 Dasbor Analitik & Prediksi Stok — Madani Fried Chicken")
 st.caption("DS-09 · Pemantauan jam sibuk penggorengan, tren potongan & paket, rasio perkedel, serta prediksi stok harian (DS-08).")
@@ -208,19 +205,34 @@ with tab1:
     hours = list(range(7, 21))
     h_fry = fry_f.groupby("jam")["qty"].sum() / n_days
     h_sell = leaf_chicken.groupby("jam")["qty"].sum() / n_days
+    hour_labels = [f"{h:02d}:00" for h in hours]
 
-    fig, ax = plt.subplots(figsize=(11, 4.2))
-    x = np.arange(len(hours))
-    w = 0.38
-    ax.bar(x - w / 2, [h_fry.get(h, 0.0) for h in hours], width=w, label="Goreng (Freezer -> Etalase)", color="#e67e22")
-    ax.bar(x + w / 2, [h_sell.get(h, 0.0) for h in hours], width=w, label="Terjual (Transaksi Terfilter)", color="#2980b9")
-    ax.set_xticks(x)
-    ax.set_xticklabels([f"{h:02d}:00" for h in hours])
-    ax.set_ylabel("Rata-rata Potong / Hari")
-    ax.set_title("Jam Sibuk Penggorengan vs Penjualan Ayam")
-    ax.legend()
-    st.pyplot(fig)
-    plt.close(fig)
+    fig = go.Figure()
+    fig.add_trace(go.Bar(
+        x=hour_labels,
+        y=[round(float(h_fry.get(h, 0.0)), 2) for h in hours],
+        name="Goreng (Freezer -> Etalase)",
+        marker_color="#e67e22",
+        hovertemplate="%{y:.1f} potong/hari<extra>Goreng</extra>",
+    ))
+    fig.add_trace(go.Bar(
+        x=hour_labels,
+        y=[round(float(h_sell.get(h, 0.0)), 2) for h in hours],
+        name="Terjual (Transaksi Terfilter)",
+        marker_color="#2980b9",
+        hovertemplate="%{y:.1f} potong/hari<extra>Terjual</extra>",
+    ))
+    fig.update_layout(
+        title="Jam Sibuk Penggorengan vs Penjualan Ayam",
+        xaxis_title="Jam (WIB)",
+        yaxis_title="Rata-rata Potong / Hari",
+        barmode="group",
+        hovermode="x unified",
+        legend=dict(orientation="h", yanchor="top", y=-0.3, xanchor="left", x=0),
+        margin=dict(l=20, r=20, t=60, b=20),
+        height=420,
+    )
+    st.plotly_chart(fig, use_container_width=True)
 
     st.caption("Catatan: Filter kanal memengaruhi KPI, penjualan per jam, dan grafik berbasis transaksi; mutasi stok (`goreng` dan `perkedel`) bersifat lintas kanal.")
     st.info(
@@ -232,29 +244,69 @@ with tab1:
 with tab2:
     col_a, col_b = st.columns(2)
     with col_a:
-        daily_c = leaf_chicken.groupby("tanggal")["qty"].sum()
-        fig2, ax2 = plt.subplots(figsize=(6.5, 4))
-        ax2.plot(pd.to_datetime(daily_c.index), daily_c.values, marker="o", color="#2c3e50")
-        ax2.set_title("Tren Penjualan Potongan Ayam Harian")
-        ax2.set_ylabel("Potong Terjual")
-        ax2.tick_params(axis="x", rotation=35)
-        st.pyplot(fig2)
-        plt.close(fig2)
+        daily_c = leaf_chicken.groupby("tanggal", as_index=False)["qty"].sum()
+        daily_c["tanggal"] = pd.to_datetime(daily_c["tanggal"])
+        fig2 = px.line(
+            daily_c,
+            x="tanggal",
+            y="qty",
+            markers=True,
+            title="Tren Penjualan Potongan Ayam Harian",
+            labels={"tanggal": "Tanggal", "qty": "Potong Terjual"},
+        )
+        fig2.update_traces(
+            line_color="#3498db",
+            marker_size=7,
+            hovertemplate="Tanggal: %{x|%d %b %Y}<br>Terjual: %{y:,} potong<extra></extra>",
+        )
+        fig2.update_layout(hovermode="x unified", margin=dict(l=20, r=20, t=50, b=20), height=390)
+        st.plotly_chart(fig2, use_container_width=True)
 
     with col_b:
-        cut_tot = leaf_chicken.groupby("potongan")["qty"].sum().sort_values(ascending=True)
-        fig3, ax3 = plt.subplots(figsize=(6.5, 4))
-        ax3.barh(cut_tot.index, cut_tot.values, color="#27ae60")
-        ax3.set_title("Total Penjualan per Jenis Potongan")
-        ax3.set_xlabel("Potong Terjual")
-        st.pyplot(fig3)
-        plt.close(fig3)
+        cut_tot = (
+            leaf_chicken.groupby("potongan", as_index=False)["qty"]
+            .sum()
+            .sort_values("qty", ascending=True)
+        )
+        fig3 = px.bar(
+            cut_tot,
+            x="qty",
+            y="potongan",
+            orientation="h",
+            text_auto=",",
+            title="Total Penjualan per Jenis Potongan",
+            labels={"qty": "Potong Terjual", "potongan": "Jenis Potongan"},
+        )
+        fig3.update_traces(
+            marker_color="#27ae60",
+            hovertemplate="%{y}: %{x:,} potong<extra></extra>",
+        )
+        fig3.update_layout(margin=dict(l=20, r=20, t=50, b=20), height=390)
+        st.plotly_chart(fig3, use_container_width=True)
 
     pkg_tx = tx_f[tx_f["product_kode"].str.startswith("pkt-")]
     if not pkg_tx.empty:
         st.markdown("**Penjualan Menu Paket pada Periode Terpilih:**")
         pkg_summary = pkg_tx.groupby("produk", as_index=False)["qty"].sum().sort_values("qty", ascending=False)
-        st.dataframe(pkg_summary, use_container_width=True)
+        col_p1, col_p2 = st.columns([1.3, 1])
+        with col_p1:
+            fig_pkg = px.bar(
+                pkg_summary.sort_values("qty", ascending=True),
+                x="qty",
+                y="produk",
+                orientation="h",
+                text_auto=",",
+                title="Distribusi Penjualan Menu Paket",
+                labels={"qty": "Paket Terjual", "produk": "Menu Paket"},
+            )
+            fig_pkg.update_traces(
+                marker_color="#8e44ad",
+                hovertemplate="%{y}: %{x:,} paket<extra></extra>",
+            )
+            fig_pkg.update_layout(margin=dict(l=20, r=20, t=45, b=20), height=300)
+            st.plotly_chart(fig_pkg, use_container_width=True)
+        with col_p2:
+            st.dataframe(pkg_summary, use_container_width=True)
 
 with tab3:
     alokasi_f = mov_f[mov_f["type"] == "alokasi_perkedel"].groupby("tanggal")["qty"].sum()
@@ -270,16 +322,42 @@ with tab3:
     }).fillna(0).astype(int)
 
     if not perk_tbl.empty:
-        fig4, ax4 = plt.subplots(figsize=(11, 4))
         idx_dt = pd.to_datetime(perk_tbl.index)
-        ax4.bar(idx_dt, perk_tbl["Alokasi Pagi (Potong)"], label="Alokasi Pagi", color="#f39c12")
-        ax4.bar(idx_dt, perk_tbl["Sisa Etalase (Potong)"], bottom=perk_tbl["Alokasi Pagi (Potong)"], label="Sisa Etalase", color="#c0392b")
-        ax4.plot(idx_dt, perk_tbl["Produksi Perkedel (Buah)"], marker="o", color="#27ae60", label="Produksi Perkedel")
-        ax4.set_title("Alokasi Ayam, Sisa Etalase, & Produksi Perkedel Harian")
-        ax4.tick_params(axis="x", rotation=35)
-        ax4.legend()
-        st.pyplot(fig4)
-        plt.close(fig4)
+        fig4 = go.Figure()
+        fig4.add_trace(go.Bar(
+            x=idx_dt,
+            y=perk_tbl["Alokasi Pagi (Potong)"],
+            name="Alokasi Pagi (Potong)",
+            marker_color="#f39c12",
+            hovertemplate="%{y:,} potong<extra>Alokasi Pagi</extra>",
+        ))
+        fig4.add_trace(go.Bar(
+            x=idx_dt,
+            y=perk_tbl["Sisa Etalase (Potong)"],
+            name="Sisa Etalase (Potong)",
+            marker_color="#c0392b",
+            hovertemplate="%{y:,} potong<extra>Sisa Etalase</extra>",
+        ))
+        fig4.add_trace(go.Scatter(
+            x=idx_dt,
+            y=perk_tbl["Produksi Perkedel (Buah)"],
+            name="Produksi Perkedel (Buah)",
+            mode="lines+markers",
+            line=dict(color="#27ae60", width=2.5),
+            marker=dict(size=6),
+            hovertemplate="%{y:,} buah<extra>Produksi Perkedel</extra>",
+        ))
+        fig4.update_layout(
+            title="Alokasi Ayam, Sisa Etalase, & Produksi Perkedel Harian",
+            xaxis_title="Tanggal",
+            yaxis_title="Jumlah (Potong / Buah)",
+            barmode="stack",
+            hovermode="x unified",
+            legend=dict(orientation="h", yanchor="top", y=-0.3, xanchor="left", x=0),
+            margin=dict(l=20, r=20, t=60, b=20),
+            height=410,
+        )
+        st.plotly_chart(fig4, use_container_width=True)
         st.dataframe(perk_tbl, use_container_width=True)
     else:
         st.info("Tidak ada mutasi perkedel pada periode/filter ini.")
@@ -291,8 +369,34 @@ with tab4:
         if selected_cuts:
             fc_plot = fc_plot[fc_plot["product_kode"].isin(selected_cuts)]
         fc_plot["potongan"] = fc_plot["product_kode"].map(CUT_NAMES).fillna(fc_plot["product_kode"])
-        piv = fc_plot.pivot_table(index="forecast_date", columns="potongan", values="predicted_qty", aggfunc="sum").fillna(0)
-        st.bar_chart(piv)
+        fc_plot["forecast_date_dt"] = pd.to_datetime(fc_plot["forecast_date"])
+        chart_mode = st.radio(
+            "Mode grafik proyeksi:",
+            ["Tren Garis", "Batang Bertumpuk"],
+            horizontal=True,
+        )
+        if chart_mode == "Tren Garis":
+            fig5 = px.line(
+                fc_plot.sort_values("forecast_date_dt"),
+                x="forecast_date_dt",
+                y="predicted_qty",
+                color="potongan",
+                markers=True,
+                title="Proyeksi Kebutuhan Stok Harian per Potongan (Desember 2026)",
+                labels={"forecast_date_dt": "Tanggal", "predicted_qty": "Prediksi (Potong)", "potongan": "Potongan"},
+            )
+            fig5.update_layout(hovermode="x unified", margin=dict(l=20, r=20, t=55, b=20), height=420)
+        else:
+            fig5 = px.bar(
+                fc_plot.sort_values("forecast_date_dt"),
+                x="forecast_date_dt",
+                y="predicted_qty",
+                color="potongan",
+                title="Proyeksi Kebutuhan Stok Harian per Potongan (Desember 2026)",
+                labels={"forecast_date_dt": "Tanggal", "predicted_qty": "Prediksi (Potong)", "potongan": "Potongan"},
+            )
+            fig5.update_layout(barmode="stack", hovermode="x unified", margin=dict(l=20, r=20, t=55, b=20), height=420)
+        st.plotly_chart(fig5, use_container_width=True)
         st.dataframe(fc_plot[["forecast_date", "potongan", "predicted_qty", "model_version"]], use_container_width=True)
     else:
         st.info("Belum ada data prediksi stok untuk ditampilkan.")
