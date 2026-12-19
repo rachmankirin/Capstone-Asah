@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
 import {
   AlertCircle,
+  BarChart3,
   Bot,
   CalendarDays,
   Check,
@@ -9,12 +10,16 @@ import {
   ChevronLeft,
   ChevronRight,
   Clock3,
+  ExternalLink,
   MessageSquareText,
   Package,
   Star,
 } from 'lucide-react';
 import api from '../../services/api';
 import ChatAnswer from '../chatbot/ChatAnswer';
+
+// Dasbor Streamlit buatan tim DS (DS-09), keputusan D6: ditautkan dari web.
+const DS_DASHBOARD_URL = 'https://madani-pos-dashboard.streamlit.app';
 
 type ApiResponse<T> = { success: true; data: T };
 type Forecast = {
@@ -330,12 +335,103 @@ export function ForecastPanel({ refreshKey }: { refreshKey: number }) {
         </ol>
         <p className="mt-4 text-xs leading-5 text-gray-500">Puncak penjualan simulasi ada di sekitar 11.00–12.30 dan 18.15–20.00 WIB. Sesuaikan dengan transaksi nyata sebelum dijadikan jadwal tetap.</p>
       </section>
+
+      <section className={`${card} @container`}>
+        <PanelHeader
+          title="Dasbor analisis data"
+          description="Grafik yang lebih lengkap: jam sibuk, tren per potongan ayam, dan perbandingan prediksi. Terbuka di tab baru."
+          icon={<BarChart3 size={18} />}
+          action={<Badge>Data simulasi</Badge>}
+        />
+        <a
+          href={DS_DASHBOARD_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={`inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 @min-[520px]:w-auto ${focusRing}`}
+        >
+          Buka dasbor analisis
+          <ExternalLink size={16} aria-hidden="true" />
+        </a>
+      </section>
     </div>
   );
 }
 
 /* ---------- Ulasan ---------- */
 type SentimentFilter = 'all' | 'positif' | 'negatif' | 'pending';
+
+const MAX_REVIEW_LENGTH = 1000;
+type ReviewNotice = { tone: 'success' | 'warning' | 'error'; text: string };
+
+function ReviewForm({ onSaved }: { onSaved: () => void }) {
+  const [text, setText] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [notice, setNotice] = useState<ReviewNotice | null>(null);
+  // Ref, bukan state: ketukan kedua bisa datang sebelum tombol sempat nonaktif.
+  const sending = useRef(false);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    const isi = text.trim();
+    if (!isi || sending.current) return;
+    sending.current = true;
+    setSaving(true);
+    setNotice(null);
+    try {
+      // Backend menunggu label dari layanan AI sampai 25 detik.
+      const response = await api.post<ApiResponse<Review>>('/reviews', { isi }, { timeout: 35_000 });
+      const { sentiment, confidence } = response.data.data;
+      setText('');
+      setNotice(sentiment
+        ? { tone: 'success', text: `Ulasan tersimpan. Sentimen ${sentiment}${typeof confidence === 'number' ? `, keyakinan model ${number(confidence * 100, 1)}%` : ''}.` }
+        : { tone: 'warning', text: 'Ulasan tersimpan, tetapi sentimennya belum bisa dianalisis. Tidak perlu dikirim ulang.' });
+      onSaved();
+    } catch (reason) {
+      const response = (reason as { response?: { data?: { error?: { message?: string } } } }).response;
+      if (response) {
+        setNotice({ tone: 'error', text: response.data?.error?.message ?? 'Ulasan gagal disimpan. Coba lagi.' });
+      } else {
+        // Tanpa respons, ulasan bisa saja sudah tersimpan: tampilkan daftar terbaru agar tidak dikirim dua kali.
+        setNotice({ tone: 'error', text: 'Koneksi terputus. Periksa daftar di bawah sebelum mengirim ulang, karena ulasan mungkin sudah tersimpan.' });
+        onSaved();
+      }
+    } finally {
+      sending.current = false;
+      setSaving(false);
+    }
+  };
+
+  const noticeStyle = { success: 'bg-green-50 text-green-800', warning: 'bg-amber-50 text-amber-900', error: 'bg-red-50 text-red-800' };
+
+  return (
+    <form onSubmit={(event) => void submit(event)} className="mb-5 rounded-xl border border-gray-200 p-4">
+      <label htmlFor="review-text" className="text-sm font-semibold text-gray-900">Tambah ulasan</label>
+      <p id="review-hint" className="mt-1 text-xs leading-5 text-gray-500">Tulis ulasan yang disampaikan pelanggan, tanpa nama atau nomor HP.</p>
+      <textarea
+        id="review-text"
+        aria-describedby="review-hint"
+        rows={3}
+        maxLength={MAX_REVIEW_LENGTH}
+        value={text}
+        disabled={saving}
+        onChange={(event) => { setText(event.target.value); setNotice(null); }}
+        placeholder="Contoh: Ayamnya renyah dan pelayanannya cepat."
+        className={`mt-3 block w-full resize-y rounded-xl border border-gray-200 bg-white px-3.5 py-3 text-base leading-6 text-gray-800 placeholder:text-gray-400 disabled:bg-gray-50 @min-[640px]:text-sm ${focusRing}`}
+      />
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <span className="text-xs tabular-nums text-gray-500">{number(text.length)}/{number(MAX_REVIEW_LENGTH)}</span>
+        <button
+          type="submit"
+          disabled={saving || !text.trim()}
+          className={`inline-flex min-h-11 items-center justify-center rounded-lg bg-brand px-4 text-sm font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50 ${focusRing}`}
+        >{saving ? 'Menganalisis...' : 'Simpan ulasan'}</button>
+      </div>
+      <div role="status" aria-live="polite">
+        {notice && <p className={`mt-3 rounded-lg px-3.5 py-3 text-sm leading-5 ${noticeStyle[notice.tone]}`}>{notice.text}</p>}
+      </div>
+    </form>
+  );
+}
 
 export function ReviewsPanel({ from, to, refreshKey }: { from: string; to: string; refreshKey: number }) {
   const [rows, setRows] = useState<Review[]>([]);
@@ -388,6 +484,7 @@ export function ReviewsPanel({ from, to, refreshKey }: { from: string; to: strin
         icon={<Star size={18} />}
         action={hasDummy ? <Badge>Data contoh</Badge> : undefined}
       />
+      <ReviewForm onSaved={() => { setFilter('all'); setRetryKey((key) => key + 1); }} />
       {error ? <PanelError text={error} onRetry={() => setRetryKey((key) => key + 1)} /> : loading ? <LoadingRows /> : rows.length ? (
         <>
           <div className="mb-5 grid grid-cols-3 gap-2.5 @min-[480px]:gap-3">
@@ -433,7 +530,7 @@ export function ReviewsPanel({ from, to, refreshKey }: { from: string; to: strin
           </ul> : <Empty title="Tidak ada ulasan untuk filter ini" detail="Pilih filter lain untuk melihat ulasan." />}
           <Pager page={page} total={filtered.length} onChange={setPage} />
         </>
-      ) : <Empty title="Belum ada ulasan pada periode ini" detail="Ulasan akan muncul setelah dicatat oleh kasir atau owner." />}
+      ) : <Empty title="Belum ada ulasan pada periode ini" detail="Tambahkan ulasan pertama lewat kolom di atas." />}
     </section>
   );
 }

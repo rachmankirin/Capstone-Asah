@@ -15,7 +15,7 @@ Capstone Project Asah 2026 led by Dicoding supported by GoTo · Tim **A26-CS177*
 | --- | --- |
 | Aplikasi web (mobile-first) | https://madani-pos-madanipos.vercel.app |
 | Mockup UI/UX (Figma) | https://www.figma.com/design/7rQDdUTOLxMCG8PEO0kHgg/Capstone-Project-Madani?node-id=0-1&t=FbEf1ARctiZ9TWLQ-1 |
-| Dokumentasi API AI service (Swagger) | [TODO]/docs |
+| Dokumentasi API AI service (Swagger) | https://capstone-asah.onrender.com/docs |
 | Dasbor analisis (Streamlit) | https://madani-pos-dashboard.streamlit.app |
 | Video demo (10 menit) | [TODO] |
 | Panduan pengguna | [docs/user-guide.md](docs/user-guide.md) |
@@ -77,7 +77,7 @@ Status per 16 Des 2026:
 | Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: endpoint `/chat` (AI-06), guardrail (AI-09), pipeline RAG SOP (AI-07, mode R3 untuk online), dan panel owner (FS-10) sudah di `main`, dan guardrail serta RAG sudah terpasang ke `/chat` (#72); AI service belum di-deploy, draf SOP v0 menunggu konfirmasi Mas Fawad |
 | Chatbot bertanya balik dengan tombol pilihan | Tambahan | AI | Selesai (AI-13): tombol pilihan untuk pertanyaan stok atau omzet yang kurang jelas; ikut aktif setelah AI service di-deploy |
 | Sentiment analysis ulasan | Tambahan | AI | Berjalan: model T09 dan endpoint `/analyze-sentiment` tersedia; tab Ulasan di `/owner/reports` menampilkan ringkasan sentimen dan ulasan yang sudah tersimpan |
-| Dasbor analisis interaktif | Tambahan | DS | Selesai (dasbor Streamlit lokal siap; deploy URL menyusul) |
+| Dasbor analisis interaktif | Tambahan | DS | Selesai: dasbor online di Streamlit dan bisa dibuka owner lewat tombol **Buka dasbor analisis** di Laporan → Prediksi |
 | Prediksi kebutuhan stok harian | Tambahan | DS | Selesai: model Ridge dievaluasi pada data simulasi; tab Prediksi laporan menampilkan hasil tersimpan per tanggal dengan batasan sumbernya |
 | Peringatan stok menipis | Tambahan | FS | Selesai; nilai batas minimum menunggu Mas Fawad |
 | Notifikasi lonceng ringan | Tambahan | FS | Selesai: stok perlu perhatian (fallback stok habis) dan status sesi toko dengan waktu buka/tutup; dihitung dari endpoint `/notifications` tanpa tabel baru |
@@ -690,6 +690,29 @@ Mode R3 dipilih sebagai konfigurasi ringan untuk deployment online. Mode R4C tet
 6. Jika Gemini gagal atau hasil generation tidak valid, sistem mencoba Ollama sebagai cadangan.
 7. Jika kedua provider gagal, sistem mengembalikan respons fallback.
 
+#### Versi lokal dan versi online
+
+| | R4C (lokal) | R3 (online) |
+| --- | --- | --- |
+| Cara mencari | Gabungan makna (embedding) dan kata kunci | Kata kunci (BM25) |
+| Vector database | ChromaDB | Tidak dipakai |
+| Dipakai untuk | Evaluasi dan demo lokal | Deployment Render |
+
+Versi online memakai R3 karena R4C butuh sekitar 1,3 GB RAM saat diukur di laptop ([profil RAM](docs/testing/AI-07/RAM-PROFILE.md)), terlalu besar untuk server gratis. Keduanya memakai dokumen SOP, prompt, dan pemeriksaan kutipan yang sama. Mode dipilih lewat `SOP_RETRIEVER_MODE`, dan cara menjalankan R4C ada di [README AI service](ai-service/README.md).
+
+#### Prompt terstruktur
+
+Prompt disusun oleh `build_sop_prompt()` di [`sop_grounding_service.py`](ai-service/app/services/sop_grounding_service.py) dan terdiri dari empat bagian:
+
+| Bagian | Isi |
+| --- | --- |
+| Peran | Asisten SOP operasional Madani POS |
+| Aturan | 15 aturan, misalnya hanya memakai isi dokumen, tidak mengarang angka, tidak membuka resep, memakai bahasa Indonesia yang mudah dipahami, dan menyertakan kutipan bukti |
+| Format jawaban | Template JSON untuk jawaban tersedia (`answered`) dan tidak tersedia (`unavailable`) |
+| Data | Pertanyaan pengguna dan potongan SOP yang ditemukan, diperlakukan sebagai data dan bukan perintah |
+
+Jawaban hanya ditampilkan kalau formatnya benar dan kutipannya cocok dengan dokumen. Prompt ini belum memakai contoh tanya jawab (few-shot); konsistensinya dijaga lewat aturan, template JSON, dan pemeriksaan kutipan.
+
 #### Perilaku ketika informasi tidak tersedia
 
 Chatbot tidak seharusnya mengarang prosedur yang tidak didukung dokumen. Pertanyaan SOP yang valid tetapi tidak memiliki informasi pendukung tetap berada dalam intent `tanya_sop`, bukan otomatis menjadi `out_of_scope`.
@@ -756,14 +779,14 @@ serta confidence score.
 Confidence berasal dari `predict_proba` dan belum
 dikalibrasi.
 
-Hasil sentimen direncanakan tampil pada tab Ulasan
-di halaman `/owner/reports` melalui FS-11 (PR #74),
-termasuk penanda data dummy dan status ulasan yang
-belum dianalisis.
+Hasil sentimen tampil pada tab Ulasan di halaman
+`/owner/reports` (FS-11), termasuk penanda data dummy dan
+status ulasan yang belum dianalisis. Owner menambah ulasan
+lewat form di tab yang sama, yang memakai `POST /reviews`.
 
-Jalur input ulasan operasional melalui `POST /reviews`,
-pemanggilan AI service dari backend online, dan verifikasi
-tampilan website masih menunggu konfirmasi serta acceptance.
+Form sudah diuji dengan API tiruan. Pemanggilan AI service
+dari backend online masih menunggu acceptance, dan sumber
+ulasan menunggu konfirmasi mitra (asumsi H11).
 
 **Keterbatasan.** Pada delapan contoh manual tambahan,
 accuracy model hanya 37,50%, dengan recall negatif
@@ -830,7 +853,7 @@ Referensi: [Pengujian integrasi guardrail](docs/testing/AI-09/guardrail-integrat
 <!-- Diisi: FS-01 + AI-02 (Fawwaz, Ulya) · Checklist Gen AI D24, D27 -->
 
 - Backend: semua endpoint diawali `/api/v1`; kontrak lengkap di [docs/api-contract.md](docs/api-contract.md) (rincian keputusan dan spesifikasi internal di [docs/system-design.md](docs/system-design.md)).
-- AI service: dokumentasi interaktif di `[TODO URL]/docs` (Swagger UI).
+- AI service: dokumentasi interaktif di https://capstone-asah.onrender.com/docs (Swagger UI). Halamannya terbuka untuk umum, sedangkan `/chat`, `/analyze-sentiment`, `/predict-intent`, dan `/health` membutuhkan token service. Server gratis bisa tidur, jadi pembukaan pertama mungkin lambat.
 
 | Endpoint AI service | Fungsi |
 | --- | --- |
@@ -878,7 +901,20 @@ Log pengujian lengkap: [TODO tautan].
 | `matplotlib`, `seaborn` | Visualisasi grafik EDA & evaluasi di notebook (`DS-07`, `DS-08`) | PSF / BSD-3-Clause |
 | `streamlit`, `plotly` | Dasbor analitik interaktif (`DS-09`) | Apache-2.0 / MIT |
 | `psycopg` (`psycopg[binary]`) | Koneksi opsional dasbor Streamlit ke PostgreSQL/Supabase (`DS_DATABASE_URL`) | LGPL-3.0 |
-| [TODO path FS & AI] | Backend, Frontend, & AI Service | |
+| `react`, `react-dom`, `react-router-dom`, `axios`, `vite`, `tailwindcss` | Tampilan web, navigasi, dan pemanggilan API | MIT |
+| `lucide-react` | Ikon | ISC |
+| Font Fraunces, Inter, Plus Jakarta Sans (`@fontsource-variable`) | Huruf di web | OFL-1.1 |
+| `express`, `cors`, `helmet`, `cookie-parser`, `express-rate-limit`, `pino`, `pino-http`, `@supabase/supabase-js` | Backend, keamanan, log, dan akses database | MIT |
+| `joi`, `dotenv` | Validasi input dan konfigurasi backend | BSD-3-Clause / BSD-2-Clause |
+| `typescript`, `eslint`, `vitest`, `supertest`, `tsx` | Pengembangan dan pengujian web serta backend | Apache-2.0 (`typescript`), lainnya MIT |
+| `fastapi`, `pydantic`, `uvicorn`, `httpx`, `python-dotenv` | AI service | MIT (`fastapi`, `pydantic`), lainnya BSD-3-Clause |
+| `scikit-learn`, `scipy`, `joblib` | Model intent dan sentimen | BSD-3-Clause |
+| `google-genai` | Pemanggilan Gemini API | Apache-2.0 |
+| `chromadb`, `sentence-transformers`, `transformers`, `torch` | RAG versi lokal (R4C) | Apache-2.0; `torch` BSD-3-Clause dan lisensi lain |
+| `pytest` | Pengujian AI service dan data science | MIT |
+| Gemini API (`gemini-3.5-flash-lite`) | Menyusun jawaban SOP | Layanan Google, mengikuti ketentuan Gemini API |
+| Qwen3 4B lewat Ollama (`qwen3:4b-instruct`) | Cadangan saat Gemini gagal | Apache-2.0 |
+| `intfloat/multilingual-e5-small` | Embedding RAG versi lokal (R4C) | MIT |
 
 ## 14. Tim
 
