@@ -43,3 +43,27 @@ Backend lokal dijalankan dengan konfigurasi `.env` demo, lalu diuji tanpa menuli
 - Uji tombol logout UI lokal (Edge headless, 390 × 844): `/owner/dashboard` → klik Keluar → `/login`, `madani_session` hilang, cookie `madani_rt` hilang, refresh dengan cookie lama **401**, akses token lama **401**; satu-satunya respons gagal adalah `/favicon.ico` (404, sudah ada sebelumnya).
 - Uji browser saat access token masuk ambang refresh (≤30 detik) dan `/auth/refresh` disimulasikan gagal **429**: selama logout terjadi **0** panggilan refresh; `POST /api/v1/auth/logout` tetap terkirim dengan `Authorization: Bearer` dari sesi + cookie, cookie `madani_rt` terhapus, dan pengguna diarahkan ke `/login`.
 - Tes unit backend mencakup bearer kedaluwarsa + fallback cookie serta memastikan log peringatan tidak memuat access/refresh token.
+
+## Isolasi klien refresh/logout dan uji race (19 Desember 2026)
+
+`refresh()` dan `logout()` sekarang memakai `createIsolatedAuth()` agar setiap pemanggilan punya instance `supabase-js` sendiri (sama seperti `changePassword()`), bukan client `supabaseAuth()` bersama. Mock `createIsolatedAuth` ditambahkan di `auth.service.test.ts` dan `auth-logout.test.ts`, dan tes baru `backend/tests/auth.refresh-concurrency.test.ts` memakai `@supabase/supabase-js` asli dengan server Auth tiruan: dua refresh bersamaan untuk token berbeda menghasilkan dua sesi berbeda dan dua request token terpisah. Tes ini gagal pada kode lama (kedua pemanggil menerima sesi yang sama) dan lulus setelah perbaikan.
+
+### Pemeriksaan otomatis (setelah merge `upstream/main`)
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| Backend `npm run typecheck` | Lulus |
+| Backend `npm test` | 150 tes lulus (25 file), termasuk tes konkurensi refresh |
+| Frontend `npx tsc -b`, `npx eslint src`, `npm run build` | Lulus (hanya peringatan ukuran chunk yang sudah ada) |
+
+### Uji race `/auth/refresh` + `/auth/logout` di Supabase demo
+
+Backend lokal dengan kode perbaikan dijalankan memakai konfigurasi `.env` demo dan akun uji demo, tanpa menulis data bisnis dan tanpa mencatat token. Setiap iterasi login untuk mendapat cookie `madani_rt`, lalu `/auth/refresh` dan `/auth/logout` dikirim hampir bersamaan dengan cookie yang sama; bila refresh berhasil, cookie barunya dipakai untuk `/auth/refresh` sekali lagi. Total 7 iterasi: 3 serentak tanpa Bearer, 2 serentak dengan Bearer, dan 2 dengan refresh didahulukan 5 ms tanpa Bearer.
+
+| Skenario | Iterasi | Refresh | Logout | Refresh cookie baru sesudah logout | Refresh cookie lama sesudah logout |
+| --- | --- | --- | --- | --- | --- |
+| Serentak, cookie saja | 3 | 200 + cookie baru (3/3) | 200 (3/3) | 401 (3/3) | 401 (3/3) |
+| Serentak, Bearer + cookie | 2 | 200 + cookie baru (2/2) | 200 (2/2) | 401 (2/2) | 401 (2/2) |
+| Refresh didahulukan 5 ms, cookie saja | 2 | 200 + cookie baru (2/2) | 200 (2/2) | 401 (2/2) | 401 (2/2) |
+
+Hasil ini menjawab pertanyaan lanjutan review AI: meskipun respons refresh yang terlambat membawa `Set-Cookie` baru, refresh token hasil rotasi itu sudah tidak berlaku setelah logout server-side dan ditolak **401**; cookie lama juga **401**. Tidak ada sesi yang bisa dipulihkan dari cookie tersebut.
