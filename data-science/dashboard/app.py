@@ -228,7 +228,7 @@ with tab1:
         yaxis_title="Rata-rata Potong / Hari",
         barmode="group",
         hovermode="x unified",
-        legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+        legend=dict(orientation="h", yanchor="top", y=-0.3, xanchor="left", x=0),
         margin=dict(l=20, r=20, t=60, b=20),
         height=420,
     )
@@ -255,7 +255,7 @@ with tab2:
             labels={"tanggal": "Tanggal", "qty": "Potong Terjual"},
         )
         fig2.update_traces(
-            line_color="#2c3e50",
+            line_color="#3498db",
             marker_size=7,
             hovertemplate="Tanggal: %{x|%d %b %Y}<br>Terjual: %{y:,} potong<extra></extra>",
         )
@@ -353,7 +353,7 @@ with tab3:
             yaxis_title="Jumlah (Potong / Buah)",
             barmode="stack",
             hovermode="x unified",
-            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1),
+            legend=dict(orientation="h", yanchor="top", y=-0.3, xanchor="left", x=0),
             margin=dict(l=20, r=20, t=60, b=20),
             height=410,
         )
