@@ -180,6 +180,7 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 | GET | /health | — | Health check backend + status koneksi DB (tambahan implementasi FS-04; konfirmasi kontrak saat review AI) | FS-04 |
 | POST | /auth/login | Semua | Login, mengembalikan token + role | FS-05 |
 | POST | /auth/refresh | Semua | Perbarui access token (Supabase 1 jam; shift kasir ±12 jam) | FS-05 |
+| POST | /auth/logout | Publik (Bearer/cookie opsional) | Cabut sesi Supabase (scope local) dan hapus cookie refresh; idempoten, tidak butuh access token valid | FS-05 |
 | GET | /auth/me | Semua | Profil dan role user aktif; backend menolak token milik akun `is_active = false` | FS-05 |
 | PATCH | /auth/password | Semua (terautentikasi) | Ubah kata sandi sendiri dengan verifikasi kata sandi lama | FS-05 |
 | POST | /users | Owner | Buat akun staf (Supabase Auth + baris `profiles`) | FS-05 |
@@ -232,10 +233,11 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 
 **Detail pengelolaan akun (FS-05 — usulan perubahan kontrak untuk review tim)**
 
-Semua endpoint berikut memerlukan `Authorization: Bearer <access_token>` dan memakai envelope respons backend. ID pengguna berupa UUID.
+Semua endpoint berikut memakai envelope respons backend; kecuali `POST /auth/logout`, endpoint memerlukan `Authorization: Bearer <access_token>`. ID pengguna berupa UUID.
 
 | Method dan path | Body JSON | Respons sukses (HTTP 200) |
 | --- | --- | --- |
+| POST /auth/logout | Tidak ada | `{"success":true,"data":{"logged_out":true}}` |
 | PATCH /auth/password | `{"current_password":"<password lama>","new_password":"<password baru>"}` | `{"success":true,"data":{"updated":true}}` |
 | PATCH /users/:id/password | `{"password":"<password baru>"}` | `{"success":true,"data":{"updated":true}}` |
 | DELETE /users/:id | Tidak ada | `{"success":true,"data":{"deleted":true}}` |
@@ -245,6 +247,7 @@ Semua endpoint berikut memerlukan `Authorization: Bearer <access_token>` dan mem
 - PATCH /users/:id menolak penonaktifan akun sendiri (400), perubahan role sendiri, serta penurunan role atau penonaktifan akun owner (403).
 - Sebelum menghapus akun, backend memeriksa referensi pada `closing_sessions` (opened_by, closed_by), `transactions` (kasir_id, cancelled_by), `opname_sessions` (opened_by, locked_by), `stock_movements` (created_by), `chat_logs` (user_id), dan `reviews` (created_by). Jika ada riwayat, respons 409 `USER_HAS_HISTORY`; gunakan penonaktifan akun. Kegagalan pemeriksaan atau penghapusan dapat menghasilkan 500 `INTERNAL_ERROR`. Pemeriksaan dan penghapusan bukan satu transaksi atomik.
 - Frontend memperbarui token otomatis melalui /auth/refresh ketika diperlukan; jika sesi tidak dapat diperbarui karena token tidak valid, pengguna harus login kembali. Pemeriksaan status aktif pada refresh mengikuti hardening FS-12 saat integrasi. Pencabutan seluruh sesi setelah reset password belum diverifikasi.
+- `POST /auth/logout` membaca access token dari `Authorization` (bila ada) dan refresh token dari cookie HttpOnly `madani_rt`, lalu mencabut sesi Supabase dengan `auth.admin.signOut(jwt, 'local')`. Jika access token sudah kedaluwarsa, backend memakai refresh cookie untuk mendapatkan access token sesi baru lalu mencabutnya. Kegagalan pencabutan dicatat sebagai peringatan server tanpa memuat token. Cookie dihapus dengan atribut yang sama saat dibuat (`Path=/api/v1/auth`, `HttpOnly`, `SameSite=Lax`, `Secure` di produksi). Endpoint idempoten dan tetap 200 bila sesi sudah tidak aktif atau Supabase gagal; frontend mengecualikan `auth/logout` dari auto-refresh interceptor, mengirim `Authorization` dari sesi bila ada (cookie tetap fallback), membersihkan sesi lokal di `finally`, dan menyinkronkan logout ke tab lain melalui `BroadcastChannel`. Logout hanya mencabut sesi perangkat ini; pencabutan semua perangkat belum dibuat.
 - Pada branch FS-05 saat ini, limiter per IP (20 permintaan/15 menit) juga diterapkan pada PATCH /auth/password.
 
 **Endpoint internal backend (dipanggil AI Service, bukan frontend)**
@@ -624,7 +627,7 @@ Detail evaluasi dan keterbatasan model tersedia pada [AI Service README](../ai-s
 
 **Bentuk payload endpoint backend (implementasi 29 Nov; tabel kontrak di atas + ringkasan ini = acuan frontend)**
 
-- **Auth** — `POST /auth/login` `{ "email", "password" }` → `{ "access_token", "refresh_token", "expires_in", "token_type": "bearer", "user": { "id", "nama", "role" } }`; `POST /auth/refresh` `{ "refresh_token" }` → token tanpa `user`; `GET /auth/me` → `{ "id", "nama", "role", "is_active" }`.
+- **Auth** — `POST /auth/login` `{ "email", "password" }` → `{ "access_token", "refresh_token", "expires_in", "token_type": "bearer", "user": { "id", "nama", "role" } }`; `POST /auth/refresh` `{ "refresh_token" }` → token tanpa `user`; `POST /auth/logout` (Bearer dan/atau cookie `madani_rt`, body opsional) → `{ "logged_out": true }` + cookie dihapus; `GET /auth/me` → `{ "id", "nama", "role", "is_active" }`.
 - **Users (owner)** — `POST /users` `{ "email", "password", "nama", "role" }`; `PATCH /users/:id` `{ "nama"?, "role"?, "is_active"? }`; `GET /users` → daftar profil + email.
 - **Menu** — `GET /products` → `{ "products": [ { "id", "nama", "kategori", "unit", "harga", "track_stock", "ambang_minimum": { "etalase": 2 } } ], "paket": [ { "product_id", "nama", "harga", "komposisi": [ { "product_id", "nama", "qty" } ], "ketersediaan": { "available", "komponen_penghambat" } } ] }`; owner dapat memakai `?include_inactive=true` untuk melihat produk nonaktif di Menu; `POST /products` `{ "nama", "kategori", "unit", "harga", "track_stock"? }`; `PUT /products/:id` subset (menonaktifkan produk bersaldo ditolak 409 `PRODUCT_HAS_STOCK`); `DELETE /products/:id` → `{ "terhapus": true }` atau 409 `PRODUCT_HAS_HISTORY`; `PUT /paket/:id/items` `{ "items": [ { "product_id", "qty" } ] }`.
 - **Stok produk** — `GET /stock?location=` → baris `v_stock_current`. `POST /stock/in` menerima `{client_ref, items:[{product_id, qty, alokasi_perkedel?, total_potong?}], note?}` dengan `qty + alokasi_perkedel = total_potong` bila ada alokasi. `POST /stock/fry` menerima `{client_ref, items:[{product_id, qty}], note?}`. `PUT /stock/thresholds` menerima `{items:[{product_id, location, min_stock}]}` dengan `min_stock` berupa angka atau `null`. `POST /stock/corrections` menerima `{product_id, location, qty, direction, reason, opname_session_id?}` dengan `direction` berupa `tambah` atau `kurang`. Mutasi dari `GET /stock/movements?from=&to=&type=` menyertakan `petugas_nama`.

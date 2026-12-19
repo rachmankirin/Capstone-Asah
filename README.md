@@ -66,7 +66,7 @@ Status per 16 Des 2026:
 
 | Fitur | Jenis | Path | Status |
 | --- | --- | --- | --- |
-| Authentication berbasis role | Wajib | FS | Selesai |
+| Authentication berbasis role | Wajib | FS | Selesai; logout mencabut sesi server (`POST /auth/logout`) dan menghapus cookie refresh |
 | Manajemen stok dua tahap (Freezer → Etalase) + alokasi perkedel | Wajib | FS | Selesai |
 | POS kasir dengan pengurangan stok otomatis | Wajib | FS | Selesai |
 | Stock opname terkunci | Wajib | FS | Selesai |
