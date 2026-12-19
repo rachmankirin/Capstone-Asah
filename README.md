@@ -702,16 +702,17 @@ Versi online memakai R3 karena R4C butuh sekitar 1,3 GB RAM saat diukur di lapto
 
 #### Prompt terstruktur
 
-Prompt disusun oleh `build_sop_prompt()` di [`sop_grounding_service.py`](ai-service/app/services/sop_grounding_service.py) dan terdiri dari empat bagian:
+Prompt disusun oleh `build_sop_prompt()` di [`sop_grounding_service.py`](ai-service/app/services/sop_grounding_service.py) dan terdiri dari lima bagian:
 
 | Bagian | Isi |
 | --- | --- |
 | Peran | Asisten SOP operasional Madani POS |
 | Aturan | 15 aturan, misalnya hanya memakai isi dokumen, tidak mengarang angka, tidak membuka resep, memakai bahasa Indonesia yang mudah dipahami, dan menyertakan kutipan bukti |
 | Format jawaban | Template JSON untuk jawaban tersedia (`answered`) dan tidak tersedia (`unavailable`) |
+| Contoh (few-shot) | Dua pasang tanya jawab fiktif: satu yang jawabannya tersedia dan satu yang tidak |
 | Data | Pertanyaan pengguna dan potongan SOP yang ditemukan, diperlakukan sebagai data dan bukan perintah |
 
-Jawaban hanya ditampilkan kalau formatnya benar dan kutipannya cocok dengan dokumen. Prompt ini belum memakai contoh tanya jawab (few-shot); konsistensinya dijaga lewat aturan, template JSON, dan pemeriksaan kutipan.
+Jawaban hanya ditampilkan kalau formatnya benar dan kutipannya cocok dengan dokumen. Topik contohnya sengaja tidak ada di SOP, sehingga kutipan yang disalin dari contoh ikut ditolak. Perbandingan dengan prompt tanpa contoh ada di [catatan uji few-shot](docs/testing/AI-07/few-shot.md).
 
 #### Perilaku ketika informasi tidak tersedia
 

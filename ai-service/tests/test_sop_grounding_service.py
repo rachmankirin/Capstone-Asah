@@ -11,6 +11,7 @@ from app.services.sop_grounding_service import (
     CONFIRMATION_NOTICE,
     GroundedAnswer,
     InvalidGroundedAnswer,
+    FEW_SHOT_EXAMPLES,
     build_sop_prompt,
     parse_grounded_answer,
 )
@@ -261,3 +262,67 @@ def test_duplicate_context(chunks):
             "Pertanyaan pengujian",
             chunks + [chunks[0]],
         )
+
+def test_few_shot_examples_follow_the_output_contract():
+    """Examples must be valid themselves, or they teach invalid output."""
+
+    for example_input, example_output in FEW_SHOT_EXAMPLES:
+        example_chunks = [
+            SopChunk(
+                chunk_id=row["chunk_id"],
+                title=row["title"],
+                text=row["text"],
+                source="few-shot",
+                section_index=1,
+                requires_partner_confirmation=False,
+            )
+            for row in example_input["context"]
+        ]
+
+        result = parse_grounded_answer(
+            json.dumps(example_output, ensure_ascii=False),
+            example_chunks,
+        )
+
+        assert (result is None) == (
+            example_output["status"] == "unavailable"
+        )
+
+    assert {
+        output["status"] for _, output in FEW_SHOT_EXAMPLES
+    } == {"answered", "unavailable"}
+
+
+def test_prompt_keeps_real_input_last_and_marks_examples(chunks):
+    prompt = build_sop_prompt("Siapa yang mengoreksi stok?", chunks)
+
+    assert "Isinya fiktif" in prompt
+    assert prompt.index("CONTOH:") < prompt.index("INPUT DATA JSON:")
+
+    real_input = json.loads(prompt.split("INPUT DATA JSON:\n")[1])
+    assert real_input["question"] == "Siapa yang mengoreksi stok?"
+    assert "CONTOH-1" not in json.dumps(real_input)
+
+
+def test_prompt_without_examples(chunks):
+    prompt = build_sop_prompt("Pertanyaan", chunks, examples=())
+
+    assert "CONTOH" not in prompt
+
+
+def test_copied_example_is_rejected(chunks):
+    """A model that copies an example must not reach the owner."""
+
+    copied = json.dumps(FEW_SHOT_EXAMPLES[0][1], ensure_ascii=False)
+
+    with pytest.raises(InvalidGroundedAnswer, match="unknown SOP context"):
+        parse_grounded_answer(copied, chunks)
+
+
+def test_example_content_is_not_in_the_sop():
+    from app.services.sop_document_service import load_sop_chunks
+
+    documents = load_sop_chunks()
+
+    assert all(chunk.chunk_id != "CONTOH-1" for chunk in documents)
+    assert not any("tanaman" in chunk.text.lower() for chunk in documents)

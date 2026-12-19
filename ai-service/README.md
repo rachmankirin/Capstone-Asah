@@ -3333,6 +3333,20 @@ terinterupsi oleh Gemini ServerError dan tidak dimasukkan
 ke agregat putaran lengkap. Keberhasilan Ollama aktual
 untuk SOP RAG belum terverifikasi.
 
+#### Contoh few-shot pada prompt SOP - 19 Desember 2026
+
+`build_sop_prompt()` menyisipkan `FEW_SHOT_EXAMPLES` sebelum data
+asli. Contohnya fiktif dan memakai `chunk_id` `CONTOH-1`, sehingga
+jawaban yang menyalin contoh ditolak grounding validator. Prompt
+menjadi sekitar 25-30% lebih panjang.
+
+Bandingkan dengan prompt tanpa contoh memakai penyedia asli:
+
+    python -m scripts.compare_sop_prompt
+    python -m scripts.compare_sop_prompt --engine ollama --rounds 1
+
+Hasilnya dicatat di `docs/testing/AI-07/few-shot.md`.
+
 #### Revisi Ollama Structured Output - 19 Desember 2026
 
 Revisi 18 Desember merupakan checkpoint historis ketika

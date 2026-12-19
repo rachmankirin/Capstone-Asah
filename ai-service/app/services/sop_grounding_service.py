@@ -21,6 +21,60 @@ CONFIRMATION_NOTICE = (
 )
 
 
+# Contoh few-shot (D20). Topiknya sengaja fiktif dan tidak ada di SOP:
+# kalau model menyalin contoh, chunk_id-nya ditolak validator.
+EXAMPLE_CONTEXT = {
+    "chunk_id": "CONTOH-1",
+    "title": "Prosedur menyiram tanaman depan toko",
+    "document_status": "draft",
+    "requires_partner_confirmation": False,
+    "text": (
+        "## Prosedur menyiram tanaman depan toko\n\n"
+        "1. Isi **gembor** di keran belakang.\n"
+        "2. Siram setiap pot sampai tanahnya lembap.\n\n"
+        "Penyiraman dilakukan sebelum toko buka."
+    ),
+}
+
+FEW_SHOT_EXAMPLES = (
+    (
+        {
+            "question": "cara nyiram tanaman gimana?",
+            "context": [EXAMPLE_CONTEXT],
+        },
+        {
+            "status": "answered",
+            "answer": (
+                "Siram tanaman sebelum toko buka:\n"
+                "1. Isi gembor di keran belakang.\n"
+                "2. Siram setiap pot sampai tanahnya lembap."
+            ),
+            "evidence": [
+                {
+                    "chunk_id": "CONTOH-1",
+                    "quote": "1. Isi **gembor** di keran belakang.",
+                },
+                {
+                    "chunk_id": "CONTOH-1",
+                    "quote": "Penyiraman dilakukan sebelum toko buka.",
+                },
+            ],
+        },
+    ),
+    (
+        {
+            "question": "pupuk tanamannya merek apa?",
+            "context": [EXAMPLE_CONTEXT],
+        },
+        {
+            "status": "unavailable",
+            "answer": "",
+            "evidence": [],
+        },
+    ),
+)
+
+
 class InvalidGroundedAnswer(ValueError):
     """Generated output does not satisfy the grounding contract."""
 
@@ -115,11 +169,44 @@ def validate_question(question: str) -> str:
     return question
 
 
+def render_examples(examples) -> str:
+    """Render few-shot pairs in the same JSON format as the real input."""
+
+    if not examples:
+        return ""
+
+    parts = [
+        "CONTOH:\n"
+        "Contoh berikut hanya menunjukkan gaya bahasa dan format\n"
+        "keluaran. Isinya fiktif. Jangan memakai isi, kutipan,\n"
+        "atau chunk_id dari contoh untuk menjawab pertanyaan asli."
+    ]
+
+    for number, (example_input, example_output) in enumerate(
+        examples,
+        start=1,
+    ):
+        parts.append(
+            f"Contoh {number} - input:\n"
+            + json.dumps(example_input, ensure_ascii=False)
+            + f"\nContoh {number} - keluaran:\n"
+            + json.dumps(example_output, ensure_ascii=False)
+        )
+
+    return "\n\n" + "\n\n".join(parts)
+
+
 def build_sop_prompt(
     question: str,
     chunks: Sequence[SopChunk],
+    *,
+    examples=FEW_SHOT_EXAMPLES,
 ) -> str:
-    """Build a document-grounded generation prompt."""
+    """Build a document-grounded generation prompt.
+
+    Pass ``examples=()`` to get the prompt without few-shot pairs,
+    e.g. to compare both variants.
+    """
 
     question = validate_question(question)
 
@@ -219,6 +306,7 @@ Jangan menambahkan field lain.
 
     return (
         instructions
+        + render_examples(examples)
         + "\n\nINPUT DATA JSON:\n"
         + serialized
     )
