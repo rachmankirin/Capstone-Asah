@@ -221,6 +221,7 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 | GET | /opname/:id | Owner | Hasil opname per sesi: selisih per item + akurasi per kategori | FS-09 |
 | POST | /opname/:id/lock | Owner | Kunci sesi; selisih otomatis menjadi movement `koreksi` | FS-09 |
 | POST | /chat | Owner | Teruskan ke AI service, simpan chat_logs | FS-10 |
+| POST | /telegram/webhook | Server Telegram (secret header) | Pintu masuk chatbot owner dari bot Telegram; memakai alur `/chat` yang sama dan menyimpan chat_logs | FS-16 |
 | GET | /chat-logs?from=&to=&source=&intent= | Owner | Riwayat chatbot: bukti uji OOS, failover, dan latency (checklist B21) | FS-10, AI-09 |
 | POST | /reviews | Kasir, owner | Simpan ulasan, minta label sentimen ke AI service | FS-08, AI-10 |
 | GET | /reviews?from=&to=&sentiment= | Kasir (hari ini), owner | Daftar ulasan berlabel untuk dasbor sentimen | FS-08, AI-10 |
@@ -777,7 +778,7 @@ Semua komponen kecuali Ollama cadangan harus online di layanan gratis paling lam
 | Service | Variabel |
 | --- | --- |
 | Frontend | VITE_API_BASE_URL |
-| Backend | SUPABASE_URL, SUPABASE_ANON_KEY (dipakai backend untuk login/refresh; kunci publik by design), SUPABASE_SERVICE_KEY, AI_SERVICE_URL, AI_SERVICE_TOKEN, AI_REQUEST_TIMEOUT_MS, INTERNAL_SERVICE_TOKEN, CORS_ORIGIN, PORT, LOG_LEVEL, NODE_ENV, INCLUDE_DUMMY_DATA (`true` hanya di project demo) |
+| Backend | SUPABASE_URL, SUPABASE_ANON_KEY (dipakai backend untuk login/refresh; kunci publik by design), SUPABASE_SERVICE_KEY, AI_SERVICE_URL, AI_SERVICE_TOKEN, AI_REQUEST_TIMEOUT_MS, INTERNAL_SERVICE_TOKEN, CORS_ORIGIN, PORT, LOG_LEVEL, NODE_ENV, INCLUDE_DUMMY_DATA (`true` hanya di project demo), TELEGRAM_WEBHOOK_SECRET dan TELEGRAM_OWNER_LINKS (opsional, FS-16) |
 | AI service | BACKEND_URL, AI_SERVICE_TOKEN, INTERNAL_SERVICE_TOKEN, INTERNAL_REQUEST_TIMEOUT_MS, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_SECONDS, OLLAMA_URL, OLLAMA_MODEL, OLLAMA_AUTH_USERNAME, OLLAMA_AUTH_PASSWORD, SLM_TIMEOUT_SECONDS, CHROMA_PATH |
 | Data science | DS_DATABASE_URL (connection string Postgres, role `ds_reader`/`ds_writer` — `SUPABASE_READONLY_KEY` tidak ada di Supabase) |
 
@@ -794,6 +795,7 @@ autentikasi.
 - CORS backend hanya mengizinkan domain frontend.
 - Backend dan AI service saling memanggil dengan token service masing-masing; AI service tidak bisa diakses langsung dari browser.
 - API key Gemini hanya ada di `.env` AI service; tidak pernah di frontend, backend, atau repo.
+- Bot Telegram (FS-16) hanya menjawab chat pribadi yang terdaftar di `TELEGRAM_OWNER_LINKS`, dan role owner serta status aktif dicek ulang setiap pesan. Token bot tidak disimpan di server; token hanya dipakai di laptop saat mendaftarkan webhook. Pertanyaan dan jawabannya, termasuk angka omzet, melewati server Telegram.
 - Tidak ada secret di kode frontend; kunci Supabase di frontend tidak dipakai (keputusan D2).
 
 **Penanganan kegagalan** (Project Plan bagian E dan F, checklist B6, B24, D25):
@@ -808,6 +810,7 @@ autentikasi.
 | Chat runtime atau guardrail unavailable | AI Service: 503 CHAT_UNAVAILABLE; mapping sesuai C4 | Asisten sementara tidak tersedia, bukan OOS |
 | Lokasi saldo tidak sesuai kategori | Isolasi produk dan penahanan ketersediaan paket F47-04 | Informasi stok terdampak belum tersedia |
 | AI service mati | Backend → 503 AI_UNAVAILABLE | Pesan bahwa asisten sedang tidak tersedia; fitur lain tetap jalan |
+| Bot Telegram gagal menjawab | Backend membalas 200 berisi pesan maaf agar Telegram tidak mengirim ulang | "Asisten sedang tidak tersedia. Coba lagi beberapa saat lagi." |
 | Pertanyaan di luar topik | Guardrail AI Service: HTTP 200, out_of_scope, confidence null | Penolakan sopan |
 | Jawaban tidak ada di dokumen SOP | Pipeline RAG | "Informasi belum tersedia" dan arahan ke manager |
 | Data grafik bermasalah | Backend / dashboard | Laporan ditampilkan sebagai tabel |

@@ -31,7 +31,13 @@ export function createApp() {
   app.use(
     pinoHttp({
       level: env.LOG_LEVEL,
-      redact: { paths: ['req.headers.authorization', 'req.headers.cookie'] },
+      redact: {
+        paths: [
+          'req.headers.authorization',
+          'req.headers.cookie',
+          'req.headers["x-telegram-bot-api-secret-token"]',
+        ],
+      },
     }),
   );
   app.use('/api/v1', apiRouter);

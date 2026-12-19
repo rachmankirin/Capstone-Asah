@@ -66,6 +66,7 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 | PUT | /opname/:id | owner | Isi jumlah fisik (ditolak bila terkunci) | 09 |
 | POST | /opname/:id/lock | owner | Kunci sesi; selisih jadi koreksi | 09 |
 | POST | /chat | owner | Tanya chatbot (proxy AI service, simpan `chat_logs`) | 10 |
+| POST | /telegram/webhook | server Telegram | Chatbot owner lewat bot Telegram | 16 |
 | GET | /chat-logs?from=&to=&source=&intent= | owner | Riwayat chatbot | 10 |
 | POST | /reviews | kasir, owner | Simpan ulasan + minta label sentimen | 08/AI-10 |
 | GET | /reviews?from=&to=&sentiment= | kasir (hari ini), owner | Daftar ulasan berlabel | 08/AI-10 |
@@ -157,6 +158,17 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 Bentuk lengkap endpoint internal dan skema AI service: `system-design.md` bagian
 **Endpoint internal backend** dan **AI service (FastAPI)**.
 
+
+### FS-16 — Bot Telegram owner
+
+`POST /telegram/webhook` dipanggil server Telegram, bukan frontend.
+
+- Wajib membawa header `X-Telegram-Bot-Api-Secret-Token` yang sama dengan `TELEGRAM_WEBHOOK_SECRET`. Salah atau tidak ada → 401 `UNAUTHORIZED`. Secret di server kosong atau kurang dari 24 karakter → 503 `AI_UNAVAILABLE`.
+- Body mengikuti [Update Telegram](https://core.telegram.org/bots/api#update). Hanya `message` berupa teks dari chat pribadi yang diproses; jenis lain dibalas 200 dengan `{}`.
+- **Pengecualian envelope:** respons 200 tidak memakai `{ success, data }`, karena body-nya dibaca Telegram sebagai pemanggilan `sendMessage`: `{ "method": "sendMessage", "chat_id", "text", "reply_markup" }`.
+- Chat yang belum terdaftar, akun nonaktif, dan role selain owner hanya dibalas chat ID miliknya. Pertanyaannya tidak diteruskan ke AI service.
+- Pertanyaan diproses `chat.service` yang sama dengan `POST /chat`, jadi tercatat di `chat_logs`. `clarification.options[].text` menjadi tombol balasan.
+- Batas 30 pesan per 15 menit per chat. Kegagalan AI service tetap dibalas 200 dengan pesan maaf.
 
 ### FS-06 — Koreksi stok dan saldo bahan perkedel
 

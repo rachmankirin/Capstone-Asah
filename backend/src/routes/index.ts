@@ -15,6 +15,7 @@ import reviewsRouter from './reviews.js';
 import forecastsRouter from './forecasts.js';
 import notificationsRouter from './notifications.js';
 import internalRouter from './internal.js';
+import telegramRouter from './telegram.js';
 
 const api = Router();
 
@@ -34,5 +35,6 @@ api.use('/reviews', reviewsRouter);
 api.use('/forecasts', forecastsRouter);
 api.use('/notifications', notificationsRouter);
 api.use('/internal', internalRouter);
+api.use(telegramRouter);
 
 export default api;

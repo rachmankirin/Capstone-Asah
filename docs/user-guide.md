@@ -129,6 +129,16 @@ Kalau pertanyaan stok atau omzet kurang jelas, Asisten bertanya balik dan menamp
 
 Jawaban pendek yang diketik sendiri, seperti "yang atas", belum dipahami. Tombol juga hilang setelah riwayat dimuat ulang; cukup kirim lagi pertanyaannya.
 
+### Bertanya lewat Telegram
+
+Owner yang sudah didaftarkan bisa bertanya ke Asisten yang sama dari Telegram, tanpa membuka web.
+
+1. Buka bot Madani di Telegram, lalu tekan **Start**.
+2. Jika bot menjawab **Bot ini hanya untuk owner Madani yang terdaftar**, kirim chat ID yang tertera ke pengelola aplikasi supaya akun didaftarkan.
+3. Tulis pertanyaan seperti biasa. Kalau Asisten bertanya balik, pilih salah satu tombol yang muncul.
+
+Percakapannya juga muncul di Riwayat Asisten di web. Bot hanya melayani chat pribadi, tidak bisa dipakai di grup.
+
 ## 11. Notifikasi
 
 Ikon lonceng di kanan atas menampilkan pemberitahuan singkat sesuai role. Badge pada lonceng menunjukkan jumlah notifikasi yang perlu ditindaklanjuti (stok perlu perhatian atau peringatan sesi toko); notifikasi informasi seperti status toko biasa tetap tampil di panel tanpa menambah badge. Buka ikon untuk melihat rinciannya, lalu tekan notifikasi untuk menuju halaman terkait.
