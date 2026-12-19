@@ -6,6 +6,38 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 4 · 11–20 Des 2026
 
+- 2026-12-19 · [AI-07][AI-12] Jelaskan versi RAG lokal dan online, susunan prompt SOP, alamat Swagger, serta sumber library dan model · README
+
+- 2026-12-19 · [FS-11][DS-10] Tombol ke dasbor Streamlit di tab Prediksi dan daftar cek impor prediksi ke project demo · README, frontend/README, user-guide, docs/testing/FS-11
+
+- 2026-12-19 · [FS-11][AI-10] Form tambah ulasan dengan label sentimen di tab Ulasan · README, frontend/README, user-guide, docs/testing/FS-11
+
+- 2026-12-19 · [DS-09] Ganti grafik dasbor Streamlit dari gambar statis menjadi grafik Plotly interaktif beserta mode tren/batang prediksi · data-science/README
+
+- 2026-12-19 · [FS-03] Cantumkan tautan mockup Figma di README dan system design · README, system-design
+
+- 2026-12-19 · [FS-10] Rapikan format jawaban chatbot, saran pertanyaan, dan tautan Persediaan · frontend/README, user-guide, docs/testing/FS-10
+
+- 2026-12-19 · [FS-11] Perbarui panel Prediksi, Ulasan, dan Riwayat Asisten pada Laporan Owner · README, frontend/README, user-guide, docs/testing/FS-11
+
+- 2026-12-19 · [AI-06] Peningkatan parsing stok dan omzet untuk bahasa informal dan bahasa daerah serta penyelarasan mekanisme klarifikasi chatbot · ai-service/README, docs/testing/AI-06
+
+- 2026-12-19 · [AI-08] Perbaikan structured output Ollama untuk SOP RAG, integrasi validator-aware failover, dan pengamanan autentikasi remote dengan integrated regression 1839/1839 PASS · ai-service/README, docs/testing/AI-08, ai-service/.env.example
+
+- 2026-12-18 · [AI-09] Pertanyaan sehari-hari yang jelas (mis. "jumlah ayam ada berapa", "hari ini laku berapa") tidak lagi ditolak atau dicatat sebagai keluhan, lewat aturan setelah guardrail tanpa mengubah E13 dan C2-R4B; stok menipis bisa ditanyakan · intent-definition, system-design, user-guide, ai-service/README, docs/testing/AI-09
+
+- 2026-12-18 · [FS-06] Tangani produk ayam nonaktif bersaldo pada alur tutup toko: endpoint item tutup toko, label Nonaktif, blokir penonaktifan produk bersaldo, dan tampilan produk nonaktif di Menu · api-contract, system-design, user-guide, frontend/README, docs/testing/FS-06
+
+- 2026-12-18 · [FS-08] Aktifkan tab Stok pada Laporan: saldo saat ini, filter lokasi/produk, dan riwayat mutasi dengan batas data yang jelas · README, frontend/README, user-guide, docs/testing/FS-08
+
+- 2026-12-18 · [AI-07] Perbaikan konsistensi kutipan bukti SOP RAG dan penerapan Gemini Structured Output tanpa mengubah validator grounding, guardrail, serta kontrak failover Ollama; regresi penuh 1.671/1.671 PASS dan pengujian Gemini aktual lokal 15/15 pada tiga putaran lengkap · ai-service/README
+
+- 2026-12-18 · [FS-13] Notifikasi ringan stok dan sesi toko: stok perlu perhatian dengan fallback stok habis dan status sesi toko beserta waktu buka/tutup · api-contract, system-design, user-guide, README, frontend/README, docs/testing/notifikasi
+
+- 2026-12-18 · [docs] Catatan audit desain web demo 18 Des (13 temuan; tindak lanjut di #87) · docs/testing/audit-desain-18des
+
+- 2026-12-18 · [FS-08] Rapikan bahasa dan keterbacaan layar, status pemuatan katalog, label stok Dashboard, ruang launcher Asisten, serta kontrol grafik dan navigasi mobile berdasarkan audit #86 · README, user-guide, docs/testing/FS-08
+
 - 2026-12-18 · [FS-11] Tampilkan prediksi DS, ringkasan sentimen, dan riwayat Asisten di `/owner/reports` (bukti dari DB testing); riwayat berisi data dan sentimen aktual diuji setelah AI service terhubung · README, frontend/README, user-guide, docs/testing/FS-11
 
 - 2026-12-18 · [AI-12] Lengkapi dokumentasi sentimen T09, model Ollama, panduan AI service lintas sistem operasi, dan konfigurasi provider · README
