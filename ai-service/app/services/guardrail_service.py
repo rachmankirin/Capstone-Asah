@@ -7,6 +7,8 @@ from app.services.domain_rules import check_domain
 from app.services.intent_evidence import (
     extract_intent_evidence,
 )
+import re
+from app.services.domain_rules import normalize_domain_text
 
 
 SUPPORTED_INTENTS = frozenset({
@@ -55,6 +57,36 @@ def validate_probability(
         )
 
     return value
+
+
+NEUTRAL_RECORDING_STATEMENT = re.compile(
+    r"(?:transa?ksi|pembayaran)"
+    r"(?:\s+(?:qris|tunai))?"
+    r"\s+pelanggan"
+    r"\s+(?:sudah|udah|berhasil)"
+    r"\s+(?:tercatat|terekam|masuk\s+sistem)"
+    r"[.!]*"
+)
+
+NEUTRAL_PRINTER_STATEMENT = re.compile(
+    r"pri?nter\s+(?:kasir|toko)"
+    r"\s+(?:tidak|gak|gk|nggak)"
+    r"\s+(?:mengalami\s+masalah|bermasalah)"
+    r"[.!]*"
+)
+
+
+def _neutral_complaint_reason(text: str) -> str | None:
+    """Identify explicit neutral statements after evidence validation."""
+    value = normalize_domain_text(text)
+
+    if NEUTRAL_RECORDING_STATEMENT.fullmatch(value):
+        return "neutral_recording_statement"
+
+    if NEUTRAL_PRINTER_STATEMENT.fullmatch(value):
+        return "neutral_printer_statement"
+
+    return None
 
 
 class GuardrailService:
@@ -137,6 +169,13 @@ class GuardrailService:
         elif not evidence_passed:
             accepted = False
             reason = "no_operational_evidence"
+
+        elif (
+            predicted_intent == "keluhan"
+            and (neutral := _neutral_complaint_reason(text)) is not None
+        ):
+            accepted = False
+            reason = neutral
 
         else:
             accepted = True
