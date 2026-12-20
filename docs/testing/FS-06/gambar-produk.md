@@ -35,6 +35,8 @@ Frontend hasil build dijalankan dengan backend lokal + Supabase demo (Edge headl
 - Klik **Proses pesanan** → modal pembayaran menampilkan section **Ringkasan pesanan** berisi nama menu, `1 × Rp 5.000`, subtotal, dan gambar thumbnail yang berhasil dimuat (`naturalWidth=320`).
 - Tidak ada overflow horizontal (`scrollWidth` = viewport) dan tidak ada error console.
 
+![Ringkasan pesanan dengan gambar produk di HP 375×812](screenshots/gambar-produk-375.png)
+
 ## Batasan
 
 - Uji ini memakai produk sementara yang dihapus setelah selesai; tidak menguji unggahan massal atau batas kuota Storage produksi.
