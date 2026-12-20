@@ -69,7 +69,7 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 
 1. Buka **Pesanan** dan pastikan toko sudah dibuka.
 2. Pilih menu atau paket yang tersedia, atur jumlah di keranjang dan isi catatan bila diperlukan.
-3. Tekan **Proses pesanan**. Ringkasan pesanan di modal pembayaran menampilkan daftar menu yang dipesan beserta gambar/thumbnail (atau placeholder jika menu belum bergambar), jumlah, harga satuan, dan subtotal. Periksa total, pilih kanal penjualan dan metode pembayaran, lalu konfirmasi.
+3. Tekan **Proses pesanan**. Ringkasan pesanan di modal pembayaran menampilkan daftar menu yang dipesan beserta gambar/thumbnail kecil (atau placeholder jika menu belum bergambar), jumlah, harga satuan, dan subtotal—termasuk di HP. Di layar HP, katalog dan keranjang tidak menampilkan gambar agar lebih ringkas dan hemat kuota; gambar baru dimuat saat ringkasan pesanan dibuka. Periksa total, pilih kanal penjualan dan metode pembayaran, lalu konfirmasi.
 4. Untuk tunai, periksa uang yang diterima dan kembalian. Untuk QRIS, periksa bukti pembayaran pada perangkat merchant sebelum menandai berhasil. Sistem tidak memverifikasi pembayaran melalui payment gateway.
 5. Jika pembayaran QR gagal, selesaikan dengan mengganti ke tunai atau membatalkan sesuai kondisi sebenarnya. Jangan membuat transaksi duplikat untuk pembayaran yang sama.
 6. Gunakan riwayat transaksi untuk melihat detail dan status. Pembatalan membutuhkan kode alasan dan alasan minimal lima karakter. Kasir hanya dapat melakukan void transaksi sendiri karena salah input; Owner memiliki akses sesuai aturan. Pembatalan tidak mengembalikan stok atau uang secara otomatis. Owner dapat mencatat pelunasan kerugian kasir.

@@ -92,6 +92,7 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Halaman Pesanan untuk Owner dan Kasir (`/owner/orders` dan `/kasir/orders`).
 - Katalog menu dan paket, pencarian, keranjang, jumlah item, catatan dan konfirmasi total.
 - Kartu katalog dan keranjang memakai `thumbnail_url`/`image_url` dari backend dengan placeholder yang sama ukurannya; setelah **Proses pesanan**, modal pembayaran menampilkan ringkasan menu yang dipesan beserta gambar/thumbnail, jumlah, harga satuan, dan subtotal.
+- Di layar <640 px, katalog dan keranjang **tidak merender elemen `<img>`** (bukan sekadar `display:none`) sehingga gambar produk tidak diunduh di mobile; thumbnail kecil (dari `thumbnail_url`) tetap tampil di ringkasan **Proses pesanan**. Di ≥640 px, thumbnail katalog/keranjang tampil.
 - Pembayaran tunai dan QRIS dengan verifikasi manual; tidak terintegrasi dengan payment gateway.
 - Riwayat transaksi, detail, status pembayaran, pembatalan beralasan dan pelunasan kerugian oleh Owner.
 - Buka toko, tutup toko, buka ulang dengan alasan dan recovery sesi lama.

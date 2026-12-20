@@ -35,6 +35,12 @@ Frontend hasil build dijalankan dengan backend lokal + Supabase demo (Edge headl
 - Klik **Proses pesanan** → modal pembayaran menampilkan section **Ringkasan pesanan** berisi nama menu, `1 × Rp 5.000`, subtotal, dan gambar thumbnail yang berhasil dimuat (`naturalWidth=320`).
 - Tidak ada overflow horizontal (`scrollWidth` = viewport) dan tidak ada error console.
 
+### Perilaku mobile vs desktop (20 Desember 2026)
+
+- **Mobile 375×812:** katalog dan keranjang tidak merender `<img>` gambar produk (`img_count = 0`) dan **0 request** ke bucket `product-images` sebelum modal dibuka; thumbnail baru diunduh saat **Proses pesanan** ditekan (1 request, WebP `naturalWidth=320`), tanpa overflow horizontal. Implementasi memakai `matchMedia('(min-width: 640px)')` sehingga gambar tidak sekadar disembunyikan CSS.
+- **Desktop 1024×800:** thumbnail katalog dan keranjang dirender dan berhasil dimuat; seluruh request gambar hanya ke `product-images`.
+- Produk uji dan object Storage dibersihkan setelah pengujian; tidak ada error console.
+
 ![Ringkasan pesanan dengan gambar produk di HP 375×812](screenshots/gambar-produk-375.png)
 
 ## Batasan
