@@ -18,6 +18,7 @@ Capstone Project Asah 2026 led by Dicoding supported by GoTo · Tim **A26-CS177*
 | Dasbor analisis (Streamlit) | https://madani-pos-dashboard.streamlit.app |
 | Video demo (10 menit) | https://youtu.be/RBPdeiofu_4 |
 | Panduan pengguna | [docs/pdf/MANUAL-BOOK.pdf](docs/pdf/MANUAL-BOOK.pdf)  | 
+| Artefak model AI (6 file) | [Google Drive - Madani POS AI Models](https://drive.google.com/drive/folders/1sIohSw8AD_j9Ge4HAJMrNgEQ6A3BxTfh?usp=sharing) |
 
 > Aplikasi ini adalah prototype/MVP untuk demonstrasi dan validasi bersama UMKM, bukan sistem produksi. Sebagian data adalah data dummy; lihat [Data](#7-data).
 
