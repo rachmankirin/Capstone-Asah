@@ -1,6 +1,6 @@
 # Pengujian gambar produk opsional — 20 Desember 2026
 
-Cakupan: FS-06 (menu) dan tampilan gambar di FS-07 (ringkasan pesanan). Gambar produk bersifat opsional; file disimpan di Supabase Storage `product-images`, bukan di PostgreSQL.
+Cakupan: FS-06 (menu dan paket) dan tampilan gambar di FS-07 (katalog, keranjang, ringkasan pesanan). Gambar produk bersifat opsional; file disimpan di Supabase Storage `product-images`, bukan di PostgreSQL. Form Tambah/Edit Paket memakai alur upload/delete yang sama dengan menu melalui `POST/DELETE /products/:id/image`.
 
 ## Pemeriksaan otomatis
 
@@ -23,7 +23,7 @@ Backend lokal dijalankan dengan konfigurasi `.env` demo, membuat produk uji seme
 - SVG berisi `<script>` → **400 VALIDATION_ERROR** "Format gambar harus JPEG, PNG, atau WebP"; request tanpa file → **400**.
 - `DELETE /products/:id/image` → **200**, `image_url`/`thumbnail_url` menjadi `null`; `products.image_path` dan `image_thumb_path` dikosongkan.
 - Upload ulang lalu `DELETE /products/:id` → **200**, produk dan object Storage dibersihkan.
-- Pemeriksaan akhir: jumlah produk uji = **0**, jumlah object di bucket `product-images` = **0**.
+- Pemeriksaan akhir: jumlah produk/paket uji sisa = **0**; object uji sisa = **0** (gambar produk demo yang sudah ada tidak diubah; jumlah object bucket tetap 8 untuk 4 produk demo).
 - Catatan cache: URL publik lama dapat tetap dilayani CDN untuk sementara karena cache immutable; object sudah tidak ada di bucket dan API tidak lagi memberikan URL lama.
 
 ## Uji browser HP 375×812
@@ -31,15 +31,34 @@ Backend lokal dijalankan dengan konfigurasi `.env` demo, membuat produk uji seme
 Frontend hasil build dijalankan dengan backend lokal + Supabase demo (Edge headless, viewport 375×812):
 
 - Login Owner → `/owner/menu` → Edit produk uji → field **Gambar Menu (opsional)** ada, preview lokal tampil, klik Simpan Perubahan → notifikasi "Menu ... berhasil diperbarui." dan `image_url`/`thumbnail_url` tersimpan di API.
-- `/owner/orders`: kartu katalog produk uji menampilkan `<img>` dengan alt `Gambar <nama menu>`; tambah ke keranjang berhasil.
+- `/owner/orders`: di mobile 375 px, katalog dan keranjang tidak merender `<img>` produk; tambah ke keranjang berhasil.
 - Klik **Proses pesanan** → modal pembayaran menampilkan section **Ringkasan pesanan** berisi nama menu, `1 × Rp 5.000`, subtotal, dan gambar thumbnail yang berhasil dimuat (`naturalWidth=320`).
 - Tidak ada overflow horizontal (`scrollWidth` = viewport) dan tidak ada error console.
 
-### Perilaku mobile vs desktop (20 Desember 2026)
+### Aturan tampilan gambar di mobile vs desktop (20 Desember 2026)
 
-- **Mobile 375×812:** katalog dan keranjang tidak merender `<img>` gambar produk (`img_count = 0`) dan **0 request** ke bucket `product-images` sebelum modal dibuka; thumbnail baru diunduh saat **Proses pesanan** ditekan (1 request, WebP `naturalWidth=320`), tanpa overflow horizontal. Implementasi memakai `matchMedia('(min-width: 640px)')` sehingga gambar tidak sekadar disembunyikan CSS.
-- **Desktop 1024×800:** thumbnail katalog dan keranjang dirender dan berhasil dimuat; seluruh request gambar hanya ke `product-images`.
-- Produk uji dan object Storage dibersihkan setelah pengujian; tidak ada error console.
+| Lokasi | Mobile (<640 px) | Desktop (≥640 px) |
+| --- | --- | --- |
+| Katalog menu dan paket | Gambar **disembunyikan** — `<img>` tidak dirender dan **0 request** ke `product-images` | Thumbnail tampil dan dimuat |
+| Keranjang | Gambar **disembunyikan** — `<img>` tidak dirender dan **0 request** | Thumbnail tampil dan dimuat |
+| Ringkasan pesanan (klik **Proses pesanan**) | Thumbnail kecil tetap **tampil** dan dimuat (WebP `naturalWidth=320`) | Thumbnail kecil tampil dan dimuat |
+
+Implementasi memakai `matchMedia('(min-width: 640px)')` (`useShowProductImage`) sehingga di mobile elemen gambar tidak sekadar disembunyikan CSS, melainkan tidak dirender sama sekali. Aturan ini berlaku untuk menu maupun paket.
+
+### Uji browser HP 375×812 — paket (20 Desember 2026)
+
+Paket uji sementara `AAA Paket Gambar Uji` dibuat dan dihapus setelah pengujian; gambar produk demo yang sudah ada tidak diubah.
+
+- **Tambah Paket:** modal menampilkan field **Gambar Paket (opsional)** dengan teks bantuan maksimal 4 MB; memilih PNG menampilkan preview lokal; **Simpan Paket** berhasil dan API mengembalikan `image_url`/`thumbnail_url` paket. Tanpa overflow horizontal. Bukti: `screenshots/paket-tambah-375.png`.
+- **Edit Paket:** preview gambar existing dimuat dari `product-images` dan tombol **Hapus gambar** tampil. Mengganti gambar mengubah `image_url`/`thumbnail_url` (path content-hash baru). Menekan **Hapus gambar** lalu **Simpan Perubahan** mengosongkan `image_url`/`thumbnail_url` di API dan menghapus object Storage (jumlah object kembali ke kondisi awal). Upload ulang mengembalikan gambar. Tanpa overflow horizontal. Bukti: `screenshots/paket-edit-375.png`.
+- **Pesanan mobile:** paket uji muncul di katalog dengan `img_count = 0`; keranjang juga `img_count = 0`; total **0 request** ke `product-images` sebelum modal. Setelah **Proses pesanan**, **Ringkasan pesanan** menampilkan thumbnail paket (`alt = Gambar <nama paket>`, `naturalWidth=320`), 1 request gambar, tanpa overflow horizontal dan tanpa error console. Bukti: `screenshots/paket-konfirmasi-375.png`.
+- Setelah pengujian: paket uji dan object Storage-nya terhapus; 8 object gambar milik 4 produk demo tetap utuh.
+
+![Tambah Paket dengan gambar di HP 375×812](screenshots/paket-tambah-375.png)
+
+![Edit Paket dengan gambar existing di HP 375×812](screenshots/paket-edit-375.png)
+
+![Ringkasan pesanan paket bergambar di HP 375×812](screenshots/paket-konfirmasi-375.png)
 
 ![Ringkasan pesanan dengan gambar produk di HP 375×812](screenshots/gambar-produk-375.png)
 
@@ -53,4 +72,4 @@ Frontend hasil build dijalankan dengan backend lokal + Supabase demo (Edge headl
 
 - Uji ini memakai produk sementara yang dihapus setelah selesai; tidak menguji unggahan massal atau batas kuota Storage produksi.
 - Browser tidak dapat menghapus pesan/gambar dari cache CDN; perubahan/penghapusan gambar berlaku untuk URL baru dan API.
-- Panel detail transaksi lama belum menampilkan gambar produk; gambar ditampilkan pada katalog, keranjang, dan ringkasan pesanan saat **Proses pesanan** sesuai kebutuhan fitur.
+- Panel detail transaksi lama belum menampilkan gambar produk; gambar ditampilkan pada katalog/keranjang (desktop) dan ringkasan pesanan saat **Proses pesanan**, sedangkan di mobile katalog/keranjang menyembunyikan gambar dan ringkasan tetap menampilkannya.

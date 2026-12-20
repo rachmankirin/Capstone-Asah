@@ -178,7 +178,7 @@ Bentuk lengkap endpoint internal dan skema AI service: `system-design.md` bagian
 ### FS-06 — Gambar produk (opsional)
 
 - Respons produk di `GET /products` (produk dan daftar `paket`) serta respons `POST/PUT/DELETE /products(/:id/image)` menambahkan `image_url` dan `thumbnail_url` (nullable). Field tersebut berisi URL publik Supabase Storage `product-images`; tidak ada binary/base64 di JSON.
-- `POST /products/:id/image` menerima `multipart/form-data` dengan satu field `image`. File divalidasi magic bytes (JPEG/PNG/WebP), diproses server menjadi WebP maksimal 1200 px dan thumbnail 320 px, lalu disimpan ke Storage. Format lain, SVG, gambar animasi, file kosong, atau ukuran > 4 MB ditolak 400 `VALIDATION_ERROR`.
+- `POST /products/:id/image` menerima `multipart/form-data` dengan satu field `image`. File divalidasi magic bytes (JPEG/PNG/WebP), diproses server menjadi WebP maksimal 1200 px dan thumbnail 320 px, lalu disimpan ke Storage. Format lain, SVG, gambar animasi, file kosong, atau ukuran > 4 MB ditolak 400 `VALIDATION_ERROR`. Endpoint gambar berlaku sama untuk menu dan paket karena paket juga disimpan sebagai baris `products`; `id` pada endpoint adalah id produk paket.
 - `DELETE /products/:id/image` menghapus gambar dan object Storage secara best-effort; produk tetap ada tanpa gambar. Mengganti gambar memakai path content-hash baru dan membersihkan object lama; objek publik yang sudah di-cache CDN dapat tetap terlihat sementara di URL lama.
 - `GET /products/:id/image` bukan endpoint unduhan; URL gambar dilayani langsung oleh Storage/CDN publik. Frontend hanya memakai `image_url`/`thumbnail_url` yang diberikan backend.
 
