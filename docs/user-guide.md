@@ -35,6 +35,7 @@ Akun owner dan akun sendiri tidak dapat dihapus atau direset melalui manajemen p
 Buka **Menu Makanan**. Gunakan pencarian, filter kategori/status dan sorting nama atau harga. Daftar menu dan paket memiliki pagination masing-masing.
 
 - **Tambah Menu:** isi nama, kategori, harga, satuan sesuai pilihan yang tersedia dan minimum stok jika dilacak. Stok awal dicatat melalui Persediaan.
+- **Gambar menu (opsional):** pada form Tambah/Edit Menu, pilih satu file JPEG, PNG, atau WebP maksimal 5 MB. Sistem mengubahnya otomatis menjadi WebP dan membuat thumbnail; gambar bisa dihapus kapan saja. Menu tanpa gambar tetap tampil dengan placeholder.
 - **Edit Menu:** tekan ikon edit, ubah data yang diizinkan dan simpan.
 - **Nonaktifkan menu:** hilangkan centang **Status Aktif** lalu simpan. Menu yang sudah nonaktif tetap terlihat di daftar Menu Makanan dengan status **Nonaktif** (gunakan filter status) dan dapat diaktifkan kembali. Menu yang masih memiliki stok tidak dapat dinonaktifkan; kosongkan stok atau catat sisa etalase saat tutup toko terlebih dahulu.
 - **Tambah Paket:** isi nama, harga, komponen menu dan jumlah masing-masing. Paket tidak boleh berisi paket lain.
@@ -68,7 +69,7 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 
 1. Buka **Pesanan** dan pastikan toko sudah dibuka.
 2. Pilih menu atau paket yang tersedia, atur jumlah di keranjang dan isi catatan bila diperlukan.
-3. Periksa total, pilih kanal penjualan dan metode pembayaran, lalu konfirmasi.
+3. Tekan **Proses pesanan**. Ringkasan pesanan di modal pembayaran menampilkan daftar menu yang dipesan beserta gambar/thumbnail (atau placeholder jika menu belum bergambar), jumlah, harga satuan, dan subtotal. Periksa total, pilih kanal penjualan dan metode pembayaran, lalu konfirmasi.
 4. Untuk tunai, periksa uang yang diterima dan kembalian. Untuk QRIS, periksa bukti pembayaran pada perangkat merchant sebelum menandai berhasil. Sistem tidak memverifikasi pembayaran melalui payment gateway.
 5. Jika pembayaran QR gagal, selesaikan dengan mengganti ke tunai atau membatalkan sesuai kondisi sebenarnya. Jangan membuat transaksi duplikat untuk pembayaran yang sama.
 6. Gunakan riwayat transaksi untuk melihat detail dan status. Pembatalan membutuhkan kode alasan dan alasan minimal lima karakter. Kasir hanya dapat melakukan void transaksi sendiri karena salah input; Owner memiliki akses sesuai aturan. Pembatalan tidak mengembalikan stok atau uang secara otomatis. Owner dapat mencatat pelunasan kerugian kasir.

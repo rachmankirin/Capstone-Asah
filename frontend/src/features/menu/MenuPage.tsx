@@ -36,8 +36,10 @@ import {
   createProduct,
   updateProduct,
   deleteProduct,
+  deleteProductImage,
   updateThresholds,
   updatePackageRecipe,
+  uploadProductImage,
 } from './services/menu.service';
 
 // ==========================================
@@ -193,6 +195,8 @@ export default function MenuPage() {
 
   async function handleSaveMenu(
     product: MenuProduct,
+    image?: File | null,
+    removeImage = false,
   ): Promise<void> {
     if (!accessToken) {
       throw new Error(
@@ -267,6 +271,23 @@ export default function MenuPage() {
           ' Jangan membuat ulang menu tersebut.',
       });
 
+      handleReload();
+      return;
+    }
+
+    // Simpan gambar opsional setelah produk dan minimum stok tersimpan.
+    try {
+      if (image) {
+        await uploadProductImage(productId, image, accessToken);
+      } else if (removeImage) {
+        await deleteProductImage(productId, accessToken);
+      }
+    } catch (error) {
+      handleCloseMenuModal();
+      setNotice({
+        type: 'error',
+        message: `Menu "${product.nama}" sudah tersimpan, tetapi gambar gagal diproses. ${getMenuError(error)} Buka kembali menu tersebut untuk mencoba lagi.`,
+      });
       handleReload();
       return;
     }

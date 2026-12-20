@@ -1,12 +1,54 @@
 import { Router } from 'express';
+import type { NextFunction, Request, Response } from 'express';
+import { rateLimit } from 'express-rate-limit';
 import Joi from 'joi';
+import multer from 'multer';
+import { AppError } from '../lib/errors.js';
+import { MAX_PRODUCT_IMAGE_BYTES } from '../lib/imageProcessing.js';
 import { requireAuth } from '../middleware/auth.js';
 import { requireRole } from '../middleware/requireRole.js';
 import { validate } from '../middleware/validate.js';
+import * as productImagesService from '../services/productImages.service.js';
 import * as productsService from '../services/products.service.js';
 import { ok } from '../utils/response.js';
 
 const router = Router();
+
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: MAX_PRODUCT_IMAGE_BYTES, files: 1, fields: 4 },
+});
+
+const uploadLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 40,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req: Request) => `product-image:${req.auth?.id ?? 'anon'}`,
+  handler: (_req, res) => {
+    res.status(429).json({
+      success: false,
+      error: { code: 'RATE_LIMITED', message: 'Terlalu banyak unggahan gambar. Coba lagi beberapa menit lagi.', details: [] },
+    });
+  },
+});
+
+function uploadSingleImage(req: Request, res: Response, next: NextFunction): void {
+  upload.single('image')(req, res, (error: unknown) => {
+    if (error instanceof multer.MulterError) {
+      const message = error.code === 'LIMIT_FILE_SIZE'
+        ? 'Ukuran gambar maksimal 5 MB'
+        : 'Unggahan gambar tidak valid; kirim satu file pada field image';
+      next(new AppError('VALIDATION_ERROR', message));
+      return;
+    }
+    if (error) {
+      next(error);
+      return;
+    }
+    next();
+  });
+}
 
 // Semua endpoint produk butuh auth; tulis hanya owner.
 router.use(requireAuth);
@@ -80,5 +122,30 @@ router.delete('/:id', requireAuth, requireRole('owner'), validate({ params: idSc
   const params = req.validated!.params as { id: string };
   ok(res, await productsService.deleteProduct(params.id));
 });
+
+router.post(
+  '/:id/image',
+  requireAuth,
+  requireRole('owner'),
+  validate({ params: idSchema }),
+  uploadLimiter,
+  uploadSingleImage,
+  async (req, res) => {
+    const params = req.validated!.params as { id: string };
+    if (!req.file?.buffer) throw new AppError('VALIDATION_ERROR', 'Pilih satu gambar produk');
+    ok(res, await productImagesService.uploadProductImage(params.id, req.file.buffer));
+  },
+);
+
+router.delete(
+  '/:id/image',
+  requireAuth,
+  requireRole('owner'),
+  validate({ params: idSchema }),
+  async (req, res) => {
+    const params = req.validated!.params as { id: string };
+    ok(res, await productImagesService.removeProductImage(params.id));
+  },
+);
 
 export default router;

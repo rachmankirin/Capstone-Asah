@@ -2,6 +2,7 @@ import { Plus } from 'lucide-react';
 import Pagination from '../../components/ui/Pagination';
 import { getMenuStatus } from '../menu/types/menu.types';
 import { formatRupiah, validateCart } from './orders.utils';
+import ProductThumb from './ProductThumb';
 import type { CartItem, OrderProduct } from './types/orders.types';
 export default function ProductCatalog({ products, catalog, cart, page, size, onPage, onSize, onAdd, disabled, loading, failed }: {
   products: OrderProduct[];
@@ -37,6 +38,14 @@ export default function ProductCatalog({ products, catalog, cart, page, size, on
           key={p.id}
           className="flex min-w-0 flex-col gap-2 rounded-xl border border-gray-200 bg-white p-3"
         >
+          <div className="aspect-[4/3] w-full overflow-hidden rounded-lg">
+            <ProductThumb
+              key={p.thumbnail_url ?? p.image_url ?? p.id}
+              src={p.thumbnail_url ?? p.image_url}
+              alt={`Gambar ${p.nama}`}
+              className="h-full w-full"
+            />
+          </div>
           <div className="flex flex-wrap items-start justify-between gap-1">
             <h3 className="text-sm font-semibold">
               {p.nama}
