@@ -30,8 +30,9 @@ CRUD menu/paket, persediaan, sorting dan pagination dilaporkan berjalan normal. 
 
 ## Bukti pengujian
 
-Lampirkan screenshot Postman dan tampilan desktop/HP aktual pada PR atau folder dokumentasi ini. Samarkan data sensitif. Bukti gambar belum disertakan.
-
-Hasil fitur gambar produk opsional dan tampilan gambar di ringkasan pesanan: [gambar-produk.md](gambar-produk.md).
+- Bukti Postman: [postman-result.png](postman-result.png)
+- Penyempurnaan persediaan: [inventory-enhancement.md](inventory-enhancement.md) dan [inventory-enhancement-result.png](inventory-enhancement-result.png)
+- Tutup toko produk nonaktif: [tutup-toko-produk-nonaktif.md](tutup-toko-produk-nonaktif.md) dan [screenshot HP](tutup-toko-produk-nonaktif-hp-375.png)
+- Gambar produk opsional (menu dan paket) serta ringkasan pesanan: [gambar-produk.md](gambar-produk.md) dan screenshot di `screenshots/`
 
 Stock opname (FS-09) dan transaksi POS (FS-07) tidak dinyatakan selesai berdasarkan pengujian ini.

@@ -1201,25 +1201,35 @@ Variabel di `data-science/.env.example` diganti dari `SUPABASE_URL`/`SUPABASE_RE
 | Login & lihat profil sendiri | ✅ | ✅ | ✅ |
 | Lihat stok (`GET /stock`) | ✅ | ✅ | ✅ |
 | Lihat peringatan stok menipis | ✅ | ✅ | ✅ |
+| Terima notifikasi role-aware (`GET /notifications`) | ✅ | ✅ | ✅ |
 | Input stok masuk (`POST /stock/in`) | ✅ | ❌ | ✅ |
 | Mutasi goreng (`POST /stock/fry`) | ✅ | ❌ | ✅ |
 | Catat alokasi perkedel saat potong | ✅ | ❌ | ✅ |
+| Produksi perkedel (`POST /stock/perkedel-production`) | ✅ | ❌ | ✅ |
+| Lihat saldo bahan perkedel (`GET /stock/production-balance`) | ✅ | ❌ | ✅ |
 | Buat transaksi kasir (`POST /transactions`) | ✅ | ✅ | ❌ |
 | Void transaksi salah input | ✅ (semua kode) | ✅ **hanya `salah_input`** | ❌ |
 | Batalkan pesanan ojol | ✅ | ✅ | ❌ |
 | Buka toko (`fn_open_store`) | ✅ | ✅ | ❌ |
 | Tutup toko (`fn_close_store`) — termasuk `sisa_ke_perkedel` (produksi perkedel lewat Persediaan sejak 0018) | ✅ | ✅ | ❌ |
 | Buka ulang toko setelah tutup (`fn_open_store`, `session_no` naik) | ✅ | ✅ | ❌ |
-| Lihat omzet & laporan | ✅ | ❌ | ❌ |
-| Lihat dashboard & prediksi | ✅ | ❌ | ❌ |
+| Lihat item tutup toko (`GET /store/closing-items`) | ✅ | ✅ | ❌ |
+| Lihat dashboard (ringkasan sesuai role) | ✅ | ✅ | ✅ |
+| Lihat omzet & transaksi hari ini (Dashboard, `GET /transactions?date=`) | ✅ | ✅ | ❌ |
+| Lihat laporan penjualan lengkap & prediksi (`/reports/daily|hourly|losses`, `/forecasts`) | ✅ | ❌ | ❌ |
+| Lihat buku pembatalan (`GET /reports/cancellations`) | ✅ | ✅ (hari ini) | ❌ |
 | Stock opname (buka, isi, kunci) | ✅ | ❌ | ❌ |
-| Koreksi stok (`fn_correct_stock`) | ✅ | ❌ | ❌ |
+| Koreksi stok (`fn_correct_stock`, `POST /stock/corrections-batch`) | ✅ | ❌ | ❌ |
 | Kelola produk & paket (CRUD) | ✅ | ❌ | ❌ |
+| Kelola gambar produk/paket (`POST/DELETE /products/:id/image`) | ✅ | ❌ | ❌ |
 | Baca chat log | ✅ | ❌ | ❌ |
 | Baca daftar ulasan | ✅ | ✅ | ❌ |
 | Tandai kerugian kasir sudah disetor | ✅ | ❌ | ❌ |
 | Catat ulasan | ✅ | ✅ | ❌ |
 | Chatbot asisten | ✅ | ❌ | ❌ |
+| Bot Telegram owner (FS-16) | ✅ | ❌ | ❌ |
+
+Matriks di atas diperbarui 20 Desember 2026 agar sesuai dengan role dashboard, notifikasi, produksi perkedel, `closing-items`, gambar produk, dan bot Telegram yang sudah berjalan.
 
 **Catatan penting yang membedakan jawaban ini dari asumsi awal saya:**
 

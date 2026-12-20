@@ -167,3 +167,8 @@ Catatan pengujian:
 ![Dashboard Owner dengan label Data contoh](dashboard-owner-data-contoh-375.png)
 
 ![Dashboard Owner tanpa label Data contoh](dashboard-owner-non-contoh-375.png)
+
+## Dokumen terkait
+
+- [Laporan stok owner](laporan-stok.md)
+- [Audit desain #86](audit-desain-86.md)

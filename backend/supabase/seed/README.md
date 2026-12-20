@@ -38,7 +38,7 @@ node backend/supabase/seed/seed_demo_november.mjs --apply    # tulis, hanya seka
 - Hasil 14 Des 2026: 10.541 transaksi, 20.130 item, 19.780 movement, 30 closing session, omzet November Rp206.933.250.
 - **Rekonsiliasi:** karena saldo Desember sengaja tidak diubah, `v_stock_reconciliation` yang masih menghitung seluruh ledger (termasuk dummy) menunjukkan **18 dari 24** pasangan produk/lokasi berselisih. Ini wajar untuk seed historis, bukan bug operasional. Perbaikan view agar hanya menghitung movement non-dummy direncanakan di PR terpisah.
 - Data seed hanya sampai 30 November 2026. Laporan **7 hari terakhir** bisa kosong dari data dummy; gunakan periode **30 hari** saat demo.
-- `v_hourly_sales` November berisi 4.370 baris (>1.000). Pagination/urutan sudah ditangani di #49 (`readAllPages`); menunggu merge.
+- `v_hourly_sales` November berisi 4.370 baris (>1.000). Pagination/urutan sudah ditangani di #49 (`readAllPages`) dan sudah dipakai di `backend/src/services/reports.service.ts`.
 
 ## Impor prediksi DS-08 (Desember)
 

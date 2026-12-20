@@ -16,7 +16,7 @@ Importer: `backend/supabase/seed/seed_demo_november.mjs` (dry-run default).
 - **Impor sekali jalan.** Jika baris `seed:202611` sudah ada, script berhenti tanpa menulis. Tidak ada `--force`; `stock_movements` append-only sehingga ledger tidak bisa dihapus. Untuk mengulang, reset project demo dari backup.
 - **Selisih rekonsiliasi wajar** untuk seed historis ini; bukan bug operasional. Perbaikan `v_stock_reconciliation` agar hanya menghitung movement non-dummy direncanakan di PR terpisah.
 - Data seed hanya sampai 30 November 2026. Laporan **7 hari terakhir** bisa kosong; gunakan periode **30 hari** saat demo.
-- 4.370 baris > batas 1.000 Supabase PostgREST. Pagination/urutan sudah ditangani di #49 (`readAllPages`); menunggu merge.
+- 4.370 baris > batas 1.000 Supabase PostgREST. Pagination/urutan sudah ditangani di #49 (`readAllPages`) dan sudah dipakai di `backend/src/services/reports.service.ts`.
 
 ## Token internal
 

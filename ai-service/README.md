@@ -108,11 +108,11 @@ diuji secara lokal.
 | Warm Model Testing | 5/5 passed |
 | OpenAPI Specification | Updated |
 | Finalisasi Kontrak C6 | Agreed via WhatsApp; confirmed by Fawwaz in PR #43 |
-| Integrasi /chat | Pending |
-| End-to-End Acceptance Testing | Pending |
+| Integrasi /chat | Selesai — guardrail, RAG, dan failover terpasang di `/chat` (lihat bagian AI-06/AI-07/AI-09) |
+| End-to-End Acceptance Testing | Pending untuk penerimaan online (lihat `ai-service/DEPLOYMENT.md`) |
 
 Integrasi Failover Service ke routing chatbot dan
-pipeline RAG dilanjutkan bersama AI-06 dan AI-07.
+pipeline RAG sudah dikerjakan bersama AI-06 dan AI-07.
 Validasi acceptance criteria AI-08 secara menyeluruh
 dilakukan bersama Full Stack pada integrasi FS-12.
 
@@ -555,6 +555,8 @@ deployment health probe.
 | `GET /` | Public |
 | `GET /health` | Bearer AI_SERVICE_TOKEN |
 | `POST /predict-intent` | Bearer AI_SERVICE_TOKEN |
+| `POST /chat` | Bearer AI_SERVICE_TOKEN |
+| `POST /analyze-sentiment` | Bearer AI_SERVICE_TOKEN |
 
 | HTTP Status | Kondisi |
 | --- | --- |
@@ -763,19 +765,19 @@ Classifier menentukan label berdasarkan teks pesan tanpa membaca dokumen SOP ata
 
 #### Dataset
 
-Dataset disediakan oleh tim Data Science melalui DS-05 berdasarkan `docs/intent-definition.md` versi 1.2.
+Dataset disediakan oleh tim Data Science melalui DS-05 berdasarkan `docs/intent-definition.md` versi 1.4.
 
-Pembaruan dataset melalui PR #36 menambahkan 30 data keluhan dan 50 data OOS development.
+Pembaruan dataset melalui PR #36 menambahkan 30 data keluhan dan 50 data OOS development; PR #42 menambahkan 10 data OOS development manual sehingga totalnya 60.
 
 | Dataset | Jumlah | Penggunaan |
 | --- | ---: | --- |
 | Intent Training | 560 | Training classifier |
 | Intent Validation | 135 | Pemilihan dan evaluasi pengembangan |
 | Intent Testing | 136 | Evaluasi akhir classifier |
-| OOS Development | 50 | Pengembangan guardrail |
+| OOS Development | 60 | Pengembangan guardrail |
 | OOS Validation | 25 | Evaluasi guardrail |
 | OOS Testing | 35 | Evaluasi akhir AI-09 |
-| Total | 941 | |
+| Total | 951 | |
 
 Distribusi kelas training:
 

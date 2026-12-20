@@ -9,7 +9,7 @@ Basis: upstream/main `0b01641`, setelah PR #74 merged. Audit sumber: PR #86. Per
 | 1 | Istilah internal DS/tabel/backend/confirmed diganti bahasa pengguna; catatan sumber teknis tetap di komentar kode | Build dan lint lulus; screenshot browser terlampir |
 | 2 | ProductCatalog menerima loading/failed; tidak menampilkan menu kosong/pagination saat request memuat atau gagal | Regresi render dan browser loading/refresh lulus |
 | 3 | Dashboard memakai Stok perlu perhatian untuk gabungan habis dan di bawah minimum, termasuk kasir/dapur | Browser cocok: 50 perlu perhatian = 1 menipis + 49 habis |
-| 4 | Notifikasi belum dikembangkan sesuai koordinasi Fawwaz; lonceng lama masih tersedia | Ditunda, bukan diklaim selesai |
+| 4 | Notifikasi belum dikembangkan pada saat audit; lonceng lama masih tersedia | Ditindaklanjuti lewat FS-13: `GET /notifications` dan panel lonceng role-aware sudah ada (lihat [dokumentasi pengujian notifikasi](../notifikasi/README.md)) |
 | 5 | Layout Owner memakai padding akhir 112 px + safe area; tinggi viewport tidak dikurangi | Browser memeriksa padding, screenshot akhir Pesanan memperlihatkan Keranjang bebas dari launcher; overlap di tengah masih mungkin |
 | 6 | Teks abu-abu yang ditunjuk audit diperjelas dari gray-400 ke gray-600 | Tidak mengklaim audit WCAG menyeluruh |
 | 7 | Pagination, edit paket/menu, kategori Pesanan, dan kontrol zoom minimal 44 px | Pagination diperiksa lewat render; tampilan mobile terlampir |
@@ -81,5 +81,5 @@ Request GET ditahan lalu diteruskan untuk menangkap state, bukan respons pembaya
 
 ## Batasan yang masih perlu diuji
 - Belum menguji HP fisik, gestur sentuh nyata, atau keyboard virtual. Pemeriksaan grafik memakai pointer/keyboard pada browser desktop dengan viewport mobile.
-- Notifikasi (4) dan email profil non-owner (13) tetap ditunda.
+- Notifikasi (4) sudah dikerjakan lewat FS-13 (lihat [dokumentasi pengujian notifikasi](../notifikasi/README.md)); email profil non-owner (13) tetap ditunda.
 - Bukti wajib review ketua untuk loading, pascatransaksi, Dashboard, grafik jam dan bagian bawah halaman sudah dilengkapi. PR siap diminta review ulang FS/ketua setelah CI hijau. Screenshot audit #86 adalah bukti sebelum perbaikan, bukan hasil revisi.

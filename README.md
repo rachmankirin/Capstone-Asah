@@ -61,21 +61,21 @@ Sumber: wawancara dengan pengelola UMKM pada 18 Oktober 2026.
 
 Web app mobile-first untuk tiga pengguna: **Staf Dapur/Gudang**, **Kasir**, dan **Owner**.
 
-Status per 16 Des 2026:
+Status per 20 Des 2026:
 
 | Fitur | Jenis | Path | Status |
 | --- | --- | --- | --- |
 | Authentication berbasis role | Wajib | FS | Selesai; logout mencabut sesi server (`POST /auth/logout`) dan menghapus cookie refresh |
 | Manajemen stok dua tahap (Freezer → Etalase) + alokasi perkedel | Wajib | FS | Selesai |
 | POS kasir dengan pengurangan stok otomatis | Wajib | FS | Selesai |
-| Gambar produk opsional | Tambahan | FS | Selesai: gambar WebP + thumbnail di Supabase Storage (bukan di PostgreSQL), tampil di katalog dan ringkasan pesanan saat **Proses pesanan** |
+| Gambar produk opsional | Tambahan | FS | Selesai: gambar WebP + thumbnail di Supabase Storage (bukan di PostgreSQL) untuk menu dan paket; di desktop tampil di katalog/keranjang, di mobile katalog/keranjang disembunyikan dan ringkasan **Proses pesanan** tetap menampilkan thumbnail |
 | Stock opname terkunci | Wajib | FS | Selesai |
 | Dashboard penjualan | Wajib | FS | Selesai: `/owner/reports` menampilkan omzet, transaksi, kerugian, produk, aktivitas per jam, dan label data contoh; tab DS-08, sentimen ulasan, serta riwayat chatbot memakai endpoint backend yang tersedia |
-| Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Selesai: model E13 dan endpoint `/predict-intent`; dua target evaluasi belum tercapai (lihat bagian model), AI service belum di-deploy |
-| Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Selesai: failover Gemini → Ollama dengan fallback statis dan health check (AI-08), pemetaan error AI service di backend (FS-12); AI service belum di-deploy |
+| Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Selesai: model E13 dan endpoint `/predict-intent`; dua target evaluasi belum tercapai (lihat bagian model), AI service live di Render (Swagger: https://capstone-asah.onrender.com/docs) |
+| Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Selesai: failover Gemini → Ollama dengan fallback statis dan health check (AI-08), pemetaan error AI service di backend (FS-12) |
 | Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Selesai; rekomendasi masih baseline dari data dummy |
-| Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: endpoint `/chat` (AI-06), guardrail (AI-09), pipeline RAG SOP (AI-07, mode R3 untuk online), dan panel owner (FS-10) sudah di `main`, dan guardrail serta RAG sudah terpasang ke `/chat` (#72); AI service belum di-deploy, draf SOP v0 menunggu konfirmasi Mas Fawad |
-| Chatbot bertanya balik dengan tombol pilihan | Tambahan | AI | Selesai (AI-13): tombol pilihan untuk pertanyaan stok atau omzet yang kurang jelas; ikut aktif setelah AI service di-deploy |
+| Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: endpoint `/chat` (AI-06), guardrail (AI-09), pipeline RAG SOP (AI-07, mode R3 untuk online), dan panel owner (FS-10) sudah di `main`, dan guardrail serta RAG sudah terpasang ke `/chat` (#72); draf SOP v0 menunggu konfirmasi Mas Fawad |
+| Chatbot bertanya balik dengan tombol pilihan | Tambahan | AI | Selesai (AI-13): tombol pilihan untuk pertanyaan stok atau omzet yang kurang jelas |
 | Sentiment analysis ulasan | Tambahan | AI | Berjalan: model T09 dan endpoint `/analyze-sentiment` tersedia; tab Ulasan di `/owner/reports` menampilkan ringkasan sentimen dan ulasan yang sudah tersimpan |
 | Dasbor analisis interaktif | Tambahan | DS | Selesai: dasbor online di Streamlit dan bisa dibuka owner lewat tombol **Buka dasbor analisis** di Laporan → Prediksi |
 | Prediksi kebutuhan stok harian | Tambahan | DS | Selesai: model Ridge dievaluasi pada data simulasi; tab Prediksi laporan menampilkan hasil tersimpan per tanggal dengan batasan sumbernya |
@@ -124,7 +124,7 @@ flowchart TD
 | Database & auth | Supabase (PostgreSQL, Auth) |
 | AI service | FastAPI, Python 3.11, Pydantic, scikit-learn, ChromaDB (retrieval opsional), Gemini API, Ollama (`qwen3:4b-instruct`, kandidat cadangan terpilih pada pengujian lokal) |
 | Data science | Python 3.13, pandas, NumPy, scikit-learn, Matplotlib, seaborn, Plotly, Streamlit, psycopg |
-| Deployment | Vercel (frontend + backend functions), Render untuk AI service (keputusan ketua 17 Des, belum di-deploy), Streamlit Community Cloud (dasbor) |
+| Deployment | Vercel (frontend + backend functions), Render untuk AI service (live: https://capstone-asah.onrender.com), Streamlit Community Cloud (dasbor) |
 
 ## 5. Struktur repo
 
@@ -156,7 +156,7 @@ Salin `.env.example` menjadi `.env` di tiap folder lalu isi nilainya (backend bu
 | AI service | `cd ai-service && python -m pip install -r requirements.txt && python -m uvicorn app.main:app --reload --port 8000` | 8000 |
 | Dasbor | `cd data-science/dashboard && pip install -r requirements.txt && streamlit run app.py` | 8501 |
 
-**Seed data dummy:** katalog master (44 produk + resep paket) dan data operasional demo sudah dimuat di project Supabase demo; skrip akun demo tersedia di `backend/supabase/seed/seed_users.mjs` (`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SEED_PASSWORD` lewat environment). Impor seed historis DS-03 dari `data-science/datasets/` menyusul importer-nya (keputusan Q2).
+**Seed data dummy:** katalog master (44 produk + resep paket) dan data operasional demo sudah dimuat di project Supabase demo; skrip akun demo tersedia di `backend/supabase/seed/seed_users.mjs` (`SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SEED_PASSWORD` lewat environment). Impor data operasional demo November memakai `backend/supabase/seed/seed_demo_november.mjs` (lihat [README seed](backend/supabase/seed/README.md)).
 
 **Akun demo:** `owner-seed@madani.local` (owner), `kasir-seed@madani.local` (kasir), `staf_dapur-seed@madani.local` (staf dapur) — password = nilai `SEED_PASSWORD` yang dipakai saat menjalankan skrip; akun `@gmail.com` hasil signup tetap nonaktif sampai owner mengaktifkannya.
 
@@ -199,6 +199,7 @@ yang sudah tersedia.
 | `GEMINI_MODEL` | Wajib diisi sesuai model Gemini yang disepakati; tidak memiliki nilai default |
 | `GEMINI_TIMEOUT_SECONDS` | `8` |
 | `SOP_RETRIEVER_MODE` | `R3` |
+| `CHROMA_PATH` | `./chroma_db`; hanya untuk R4C lokal (tidak dipakai di R3/online) |
 | `OLLAMA_URL` | URL Ollama yang dapat dijangkau AI service; wajib HTTPS untuk koneksi remote; kosongkan jika tidak digunakan |
 | `OLLAMA_MODEL` | `qwen3:4b-instruct` jika Ollama tersedia; kosongkan jika tidak digunakan |
 | `OLLAMA_AUTH_USERNAME` | Wajib diisi bersama password untuk Ollama remote melalui HTTPS; kosongkan jika tidak digunakan atau memakai loopback lokal tanpa autentikasi |
@@ -262,7 +263,9 @@ Aplikasi demo di-deploy di Vercel sebagai **dua project dari satu repo**:
 
 **URL produksi:** frontend https://madani-pos-madanipos.vercel.app · backend https://madani-backend-madanipos.vercel.app/api/v1
 
-Environment project backend: `NODE_ENV=production`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY`, `CORS_ORIGIN` (domain frontend), `INTERNAL_SERVICE_TOKEN`, dan `INCLUDE_DUMMY_DATA=true` untuk demo. Project frontend hanya membutuhkan `VITE_API_BASE_URL=/api/v1`; tidak ada secret di frontend. AI service belum di-deploy sehingga `AI_SERVICE_URL` dikosongkan dan endpoint chatbot membalas error yang jelas (FS-12).
+Environment project backend: `NODE_ENV=production`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY`, `CORS_ORIGIN` (domain frontend), `INTERNAL_SERVICE_TOKEN`, `AI_SERVICE_URL`, `AI_SERVICE_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_OWNER_LINKS`, `LOG_LEVEL`, dan `INCLUDE_DUMMY_DATA=true` untuk demo. Project frontend hanya membutuhkan `VITE_API_BASE_URL=/api/v1`; tidak ada secret di frontend. AI service live di Render (https://capstone-asah.onrender.com, Swagger di `/docs`).
+
+Sebelum deploy backend yang memuat migrasi baru, terapkan migrasi `backend/supabase/migrations/` secara berurutan (termasuk `0025_product_images.sql` yang membuat bucket `product-images`) dan pastikan bucket tersedia.
 
 ## 7. Data
 
@@ -376,7 +379,7 @@ Guardrail digunakan untuk membatasi pertanyaan di luar cakupan bisnis yang diduk
 
 ### Dataset dan keseimbangan kelas
 
-Dataset intent disediakan oleh tim Data Science melalui DS-05 dengan mengacu pada [Intent Definition v1.2](docs/intent-definition.md).
+Dataset intent disediakan oleh tim Data Science melalui DS-05 dengan mengacu pada [Intent Definition v1.4](docs/intent-definition.md).
 
 Dataset terdiri dari 831 pesan intent dan 120 pesan out-of-scope, dengan variasi bahasa formal, informal, singkatan, typo, bahasa Sunda, dan Jawa Serang.
 
@@ -888,7 +891,7 @@ Referensi: [Pengujian integrasi guardrail](docs/testing/AI-09/guardrail-integrat
 
 **Pengujian otomatis (CI):** setiap PR ke `main` dan push ke `main` menjalankan GitHub Actions di `.github/workflows/ci.yml`, yaitu typecheck + vitest backend, `tsc -b` + ESLint + build frontend, pytest ai-service, dan pytest data-science (uji `DS-12` + dasbor). Job hanya jalan untuk folder yang berubah, tanpa secret (Supabase, Gemini, dan Ollama di-mock); rinciannya di [git-workflow.md](docs/git-workflow.md) bagian "CI (GitHub Actions)".
 
-Log pengujian lengkap: [docs/testing](docs/testing), satu folder untuk tiap tugas.
+Log pengujian lengkap: [docs/testing](docs/testing/README.md), satu folder untuk tiap tugas.
 
 ## 12. Keterbatasan
 
@@ -919,6 +922,7 @@ Log pengujian lengkap: [docs/testing](docs/testing), satu folder untuk tiap tuga
 | Font Fraunces, Inter, Plus Jakarta Sans (`@fontsource-variable`) | Huruf di web | OFL-1.1 |
 | `express`, `cors`, `helmet`, `cookie-parser`, `express-rate-limit`, `pino`, `pino-http`, `@supabase/supabase-js` | Backend, keamanan, log, dan akses database | MIT |
 | `joi`, `dotenv` | Validasi input dan konfigurasi backend | BSD-3-Clause / BSD-2-Clause |
+| `sharp`, `multer` | Validasi/konversi gambar produk ke WebP + thumbnail dan upload multipart (`POST /products/:id/image`) | `sharp` Apache-2.0 (libvips LGPL-3.0); `multer` MIT |
 | `typescript`, `eslint`, `vitest`, `supertest`, `tsx` | Pengembangan dan pengujian web serta backend | Apache-2.0 (`typescript`), lainnya MIT |
 | `fastapi`, `pydantic`, `uvicorn`, `httpx`, `python-dotenv` | AI service | MIT (`fastapi`, `pydantic`), lainnya BSD-3-Clause |
 | `scikit-learn`, `scipy`, `joblib` | Model intent dan sentimen | BSD-3-Clause |

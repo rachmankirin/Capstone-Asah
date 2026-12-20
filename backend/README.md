@@ -25,14 +25,16 @@ npm run dev             # http://localhost:3000/api/v1/health
 | Kelompok | Endpoint | Role |
 | --- | --- | --- |
 | Ops | `GET /health` | publik |
-| Auth (FS-05) | `POST /auth/login` · `POST /auth/refresh` · `GET /auth/me` · `PATCH /auth/password` | login/refresh tanpa access token; me/password semua role |
+| Auth (FS-05) | `POST /auth/login` · `POST /auth/refresh` · `POST /auth/logout` · `GET /auth/me` · `PATCH /auth/password` | login/refresh/logout tanpa access token (logout menerima Bearer/cookie opsional); me/password semua role |
 | User (FS-05) | `GET/POST /users` · `PATCH /users/:id` · `PATCH /users/:id/password` · `DELETE /users/:id` | owner |
 | Menu (FS-06) | `GET /products` · `POST/PUT/DELETE /products(/:id)` · `POST/DELETE /products/:id/image` · `PUT /paket/:id/items` · `GET /paket-availability` | GET semua; tulis owner |
-| Stok (FS-06/13/09) | `GET /stock?location=` · `POST /stock/in` · `POST /stock/fry` · `POST /stock/perkedel-production` | staf dapur, owner (GET semua) |
+| Stok (FS-06/13/09) | `GET /stock?location=` · `POST /stock/in` · `POST /stock/fry` · `POST /stock/perkedel-production` · `GET /stock/production-balance` | staf dapur, owner (GET `/stock` semua) |
 | Stok (FS-07) | `GET /stock/production-allocations` | staf dapur, owner |
-| Stok (FS-13/09/06) | `PUT /stock/thresholds` · `POST /stock/corrections` · `GET /stock/movements?from=&to=&type=` | owner |
+| Stok (FS-13/09/06) | `PUT /stock/thresholds` · `POST /stock/corrections` · `POST /stock/corrections-batch` · `GET /stock/movements?from=&to=&type=` | owner |
 | POS (FS-07) | `POST /transactions` · `POST /transactions/:id/void` · `PATCH /transactions/:id/payment` · `PATCH /transactions/:id/loss-settled` (owner) · `POST /transactions/:id/cancel-ojol` · `GET /transactions?date=` | kasir (dengan batasan), owner |
-| Toko (FS-06/07) | `POST /store/open` · `POST /store/close` · `POST /store/reopen` · `GET /store/current` | kasir, owner |
+| Toko (FS-06/07) | `POST /store/open` · `POST /store/close` · `POST /store/reopen` · `GET /store/current` · `GET /store/closing-items` | kasir, owner |
+| Notifikasi (FS-13) | `GET /notifications` | semua role (isi disesuaikan role) |
+| Telegram (FS-16) | `POST /telegram/webhook` | server Telegram (header secret) |
 | Laporan (FS-08) | `GET /reports/daily?date=` · `GET /reports/hourly?from=&to=` · `GET /reports/losses?from=&to=` · `GET /reports/cancellations?from=&to=` | owner (cancellations + kasir hari ini) |
 | Opname (FS-09) | `POST /opname` · `GET/PUT /opname/:id` · `POST /opname/:id/lock` | owner |
 | Chatbot (FS-10) | `POST /chat` · `GET /chat-logs?from=&to=&source=&intent=` | owner |
@@ -68,7 +70,7 @@ Opsional. Tanpa variabel di bawah, webhook membalas 503 dan fitur lain tidak ter
 
 - `supabase/migrations/` — sumber kebenaran skema (0001–0025); rincian di `supabase/README.md`.
 - `supabase/seed/seed_users.mjs` — akun demo (butuh `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SEED_PASSWORD`).
-- Data dummy untuk pengujian UI/AI sudah dimuat di project demo (7 produk inti + 4 transaksi berpola + chat_logs + reviews).
+- Data demo di project demo berisi katalog 44 produk + resep paket dan seed operasional November (`seed_demo_november.mjs`: 10.541 transaksi, 20.130 item, 19.780 movement, 30 closing session), ditambah prediksi DS-08 (`seed_forecasts_desember.mjs`). Detail di `supabase/seed/README.md`.
 
 ## FS-06 — Konsistensi stok
 
