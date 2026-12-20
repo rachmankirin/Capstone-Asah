@@ -42,12 +42,13 @@ describe('gambar produk: validasi dan normalisasi', () => {
     expect(result.height).toBe(fullMeta.height);
   });
 
-  it('menolak file bukan gambar, file kosong, dan file melebihi batas', async () => {
+  it('menolak file bukan gambar, file kosong, dan file melebihi batas 4 MB', async () => {
+    expect(MAX_PRODUCT_IMAGE_BYTES).toBe(4 * 1024 * 1024);
     await expect(processProductImage(Buffer.alloc(0))).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
     await expect(processProductImage(Buffer.from('<svg></svg>'))).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
     await expect(processProductImage(Buffer.alloc(MAX_PRODUCT_IMAGE_BYTES + 1))).rejects.toMatchObject({
       code: 'VALIDATION_ERROR',
-      message: 'Ukuran gambar maksimal 5 MB',
+      message: 'Ukuran gambar maksimal 4 MB',
     });
   });
 

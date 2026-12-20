@@ -57,7 +57,7 @@ Buka alamat yang ditampilkan Vite (biasanya `http://localhost:5173`). Jangan mem
 
 - Katalog menu dan paket pada `/owner/menu`.
 - Tambah, edit, dan hapus menu serta paket beserta komposisinya.
-- Gambar menu opsional di form Tambah/Edit Menu: unggah/ganti/hapus JPEG/PNG/WebP maksimal 5 MB, preview lokal, dan tampilan placeholder bila kosong. Upload memakai `POST /products/:id/image` multipart dan gambar diproses server menjadi WebP + thumbnail.
+- Gambar menu opsional di form Tambah/Edit Menu: unggah/ganti/hapus JPEG/PNG/WebP maksimal 4 MB, preview lokal, dan tampilan placeholder bila kosong. Upload memakai `POST /products/:id/image` multipart dan gambar diproses server menjadi WebP + thumbnail.
 - Statistik ketersediaan, pencarian, filter kategori dan status.
 - Pengaturan minimum stok jual.
 - Sorting nama A–Z (default), Z–A, harga terendah dan tertinggi.

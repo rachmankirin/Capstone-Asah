@@ -170,7 +170,7 @@ Index: `products(kategori) where is_active`; unique parsial `products(lower(nama
 
 Aturan: `kategori = 'paket'` tidak punya saldo sendiri — stoknya berasal dari item komponen (lihat §5.7 dan §5.8).
 
-**Gambar produk (migrasi 0025).** Gambar bersifat opsional dan tidak disimpan di PostgreSQL. File WebP penuh dan thumbnail berada di bucket Storage publik `product-images`; PostgreSQL hanya menyimpan `image_path`, `image_thumb_path`, dan `image_updated_at`. Objek ditulis/dihapus hanya oleh backend dengan `service_role`; tidak ada policy write untuk `anon`/`authenticated`. Path object dibuat dari UUID produk + hash konten agar aman dan immutable. Backend membentuk `image_url`/`thumbnail_url` di respons API dari path tersebut. Jika produk dihapus permanen atau gambar diganti, object lama dibersihkan best-effort; bucket tetap memiliki batas 5 MB dan hanya menerima `image/webp`.
+**Gambar produk (migrasi 0025).** Gambar bersifat opsional dan tidak disimpan di PostgreSQL. File WebP penuh dan thumbnail berada di bucket Storage publik `product-images`; PostgreSQL hanya menyimpan `image_path`, `image_thumb_path`, dan `image_updated_at`. Objek ditulis/dihapus hanya oleh backend dengan `service_role`; tidak ada policy write untuk `anon`/`authenticated`. Path object dibuat dari UUID produk + hash konten agar aman dan immutable. Backend membentuk `image_url`/`thumbnail_url` di respons API dari path tersebut. Jika produk dihapus permanen atau gambar diganti, object lama dibersihkan best-effort; bucket memiliki batas 5 MB dan hanya menerima `image/webp`, sedangkan backend membatasi upload aplikasi 4 MB agar berada di bawah batas body Vercel 4,5 MB.
 
 ### 5.3 `stock_balances`
 

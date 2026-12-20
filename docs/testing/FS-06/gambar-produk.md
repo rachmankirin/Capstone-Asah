@@ -7,11 +7,11 @@ Cakupan: FS-06 (menu) dan tampilan gambar di FS-07 (ringkasan pesanan). Gambar p
 | Pemeriksaan | Hasil |
 | --- | --- |
 | Backend `npm run typecheck` | Lulus |
-| Backend `npm test` | 173 tes lulus (27 file), termasuk 4 tes validasi/normalisasi gambar |
+| Backend `npm test` | 173 tes lulus (27 file), termasuk 4 tes validasi/normalisasi gambar (batas upload 4 MB) |
 | Frontend `npx tsc -b`, `npx eslint src`, `npm run build` | Lulus (hanya peringatan ukuran chunk yang sudah ada) |
 | Migrasi `0025_product_images.sql` di Supabase demo | Diterapkan: kolom `image_path`, `image_thumb_path`, `image_updated_at`; bucket `product-images` publik, batas 5 MB, hanya `image/webp` |
 
-Tes backend memeriksa: magic bytes JPEG/PNG/WebP dan penolakan teks/SVG, ukuran maksimal 5 MB, konversi PNG 1600×1000 menjadi WebP ≤1200 px + thumbnail ≤320 px, hash SHA-256, path object aman (menolak path traversal), dan pembentukan URL publik. Ekspektasi tes produk lama diperbarui untuk field nullable `image_url`/`thumbnail_url`.
+Tes backend memeriksa: magic bytes JPEG/PNG/WebP dan penolakan teks/SVG, ukuran maksimal 4 MB (di bawah batas body Vercel 4,5 MB; bucket Supabase tetap 5 MB), konversi PNG 1600×1000 menjadi WebP ≤1200 px + thumbnail ≤320 px, hash SHA-256, path object aman (menolak path traversal), dan pembentukan URL publik. Ekspektasi tes produk lama diperbarui untuk field nullable `image_url`/`thumbnail_url`.
 
 ## Uji live backend + Supabase demo
 
@@ -42,6 +42,12 @@ Frontend hasil build dijalankan dengan backend lokal + Supabase demo (Edge headl
 - Produk uji dan object Storage dibersihkan setelah pengujian; tidak ada error console.
 
 ![Ringkasan pesanan dengan gambar produk di HP 375×812](screenshots/gambar-produk-375.png)
+
+## Catatan deploy
+
+1. Terapkan migrasi `0025_product_images.sql` (kolom + bucket `product-images`) sebelum backend naik. Project demo sudah diterapkan; database testing lain harus menyusul.
+2. Deploy **backend dulu**, lalu langsung cek `GET /api/v1/health`, login, dan `GET /api/v1/products` karena `sharp` dimuat saat server menyala. Jika backend gagal start di Vercel, rollback ke deployment sebelumnya.
+3. Setelah backend sehat, deploy frontend. Lalu coba upload satu foto asli dari HP di web online untuk memastikan batas ukuran, konversi WebP, dan tampilan pesanan berjalan.
 
 ## Batasan
 

@@ -120,8 +120,8 @@ export default function MenuModal({
       event.target.value = '';
       return;
     }
-    if (file.size > 5 * 1024 * 1024) {
-      setError('Ukuran gambar maksimal 5 MB.');
+    if (file.size > 4 * 1024 * 1024) {
+      setError('Ukuran gambar maksimal 4 MB.');
       event.target.value = '';
       return;
     }
@@ -469,7 +469,7 @@ export default function MenuModal({
                     />
 
                     <p className="text-xs leading-5 text-gray-500">
-                      JPEG, PNG, atau WebP, maksimal 5 MB. Gambar diubah otomatis ke WebP dan diperkecil.
+                      JPEG, PNG, atau WebP, maksimal 4 MB. Gambar diubah otomatis ke WebP dan diperkecil.
                     </p>
 
                     {previewSrc && (

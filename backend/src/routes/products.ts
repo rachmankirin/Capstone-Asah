@@ -37,7 +37,7 @@ function uploadSingleImage(req: Request, res: Response, next: NextFunction): voi
   upload.single('image')(req, res, (error: unknown) => {
     if (error instanceof multer.MulterError) {
       const message = error.code === 'LIMIT_FILE_SIZE'
-        ? 'Ukuran gambar maksimal 5 MB'
+        ? 'Ukuran gambar maksimal 4 MB'
         : 'Unggahan gambar tidak valid; kirim satu file pada field image';
       next(new AppError('VALIDATION_ERROR', message));
       return;

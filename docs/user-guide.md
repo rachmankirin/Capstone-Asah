@@ -35,7 +35,7 @@ Akun owner dan akun sendiri tidak dapat dihapus atau direset melalui manajemen p
 Buka **Menu Makanan**. Gunakan pencarian, filter kategori/status dan sorting nama atau harga. Daftar menu dan paket memiliki pagination masing-masing.
 
 - **Tambah Menu:** isi nama, kategori, harga, satuan sesuai pilihan yang tersedia dan minimum stok jika dilacak. Stok awal dicatat melalui Persediaan.
-- **Gambar menu (opsional):** pada form Tambah/Edit Menu, pilih satu file JPEG, PNG, atau WebP maksimal 5 MB. Sistem mengubahnya otomatis menjadi WebP dan membuat thumbnail; gambar bisa dihapus kapan saja. Menu tanpa gambar tetap tampil dengan placeholder.
+- **Gambar menu (opsional):** pada form Tambah/Edit Menu, pilih satu file JPEG, PNG, atau WebP maksimal 4 MB. Sistem mengubahnya otomatis menjadi WebP dan membuat thumbnail; gambar bisa dihapus kapan saja. Menu tanpa gambar tetap tampil dengan placeholder.
 - **Edit Menu:** tekan ikon edit, ubah data yang diizinkan dan simpan.
 - **Nonaktifkan menu:** hilangkan centang **Status Aktif** lalu simpan. Menu yang sudah nonaktif tetap terlihat di daftar Menu Makanan dengan status **Nonaktif** (gunakan filter status) dan dapat diaktifkan kembali. Menu yang masih memiliki stok tidak dapat dinonaktifkan; kosongkan stok atau catat sisa etalase saat tutup toko terlebih dahulu.
 - **Tambah Paket:** isi nama, harga, komponen menu dan jumlah masing-masing. Paket tidak boleh berisi paket lain.

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { AppError } from './errors.js';
 
-export const MAX_PRODUCT_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_PRODUCT_IMAGE_BYTES = 4 * 1024 * 1024;
 const MAX_INPUT_PIXELS = 25_000_000;
 const MAX_IMAGE_DIMENSION = 1200;
 const THUMBNAIL_DIMENSION = 320;
@@ -51,7 +51,7 @@ export async function processProductImage(input: Buffer): Promise<ProcessedProdu
     throw new AppError('VALIDATION_ERROR', 'Gambar produk tidak ditemukan');
   }
   if (input.length > MAX_PRODUCT_IMAGE_BYTES) {
-    throw new AppError('VALIDATION_ERROR', 'Ukuran gambar maksimal 5 MB');
+    throw new AppError('VALIDATION_ERROR', 'Ukuran gambar maksimal 4 MB');
   }
   if (!detectImageMime(input)) {
     throw new AppError('VALIDATION_ERROR', 'Format gambar harus JPEG, PNG, atau WebP');

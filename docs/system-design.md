@@ -190,7 +190,7 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 | DELETE | /users/:id | Owner | Hapus karyawan tanpa riwayat aktivitas | FS-05 |
 | GET | /products?include_inactive=true | Semua (include_inactive hanya owner) | Daftar menu, harga, batas minimum, komposisi paket; owner dapat melihat produk nonaktif untuk diaktifkan kembali | FS-06 |
 | POST, PUT, DELETE | /products, /products/:id | Owner | Kelola menu dan paket (CRUD); paket wajib disertai resep. Respons menyertakan `image_url`/`thumbnail_url` nullable | FS-06 |
-| POST, DELETE | /products/:id/image | Owner | Unggah/ganti atau hapus gambar produk opsional; multipart `image`, maks. 5 MB, diproses menjadi WebP + thumbnail | FS-06 |
+| POST, DELETE | /products/:id/image | Owner | Unggah/ganti atau hapus gambar produk opsional; multipart `image`, maks. 4 MB, diproses menjadi WebP + thumbnail | FS-06 |
 | PUT | /paket/:id/items | Owner | Ganti resep paket (`paket_items`) | FS-06 |
 | GET | /stock?location= | Semua | Saldo per produk per lokasi + status di bawah minimum | FS-06, FS-07, FS-13 |
 | POST | /stock/in | Staf dapur, owner | Stok masuk Freezer/gudang, termasuk alokasi bahan perkedel | FS-06 |
@@ -801,7 +801,7 @@ autentikasi.
 - API key Gemini hanya ada di `.env` AI service; tidak pernah di frontend, backend, atau repo.
 - Bot Telegram (FS-16) hanya menjawab chat pribadi yang terdaftar di `TELEGRAM_OWNER_LINKS`, dan role owner serta status aktif dicek ulang setiap pesan. Token bot tidak disimpan di server; token hanya dipakai di laptop saat mendaftarkan webhook. Pertanyaan dan jawabannya, termasuk angka omzet, melewati server Telegram.
 - Tidak ada secret di kode frontend; kunci Supabase di frontend tidak dipakai (keputusan D2).
-- Gambar produk (FS-06) disimpan di bucket Supabase Storage publik `product-images` (5 MB, `image/webp`) dan dilayani CDN; PostgreSQL hanya menyimpan `image_path`/`image_thumb_path`/`image_updated_at`. Hanya backend `service_role` yang menulis/menghapus object. Backend memvalidasi magic bytes JPEG/PNG/WebP, menolak SVG/animasi/file > 5 MB, lalu memproses ulang dengan `sharp` menjadi WebP maksimal 1200 px dan thumbnail 320 px (metadata EXIF/GPS terbuang) dengan path content-hash. Frontend memakai `thumbnail_url` untuk daftar dan `image_url` untuk detail, dengan fallback placeholder saat gambar kosong/gagal dimuat. Detail kontrak: `docs/api-contract.md` bagian FS-06 — Gambar produk.
+- Gambar produk (FS-06) disimpan di bucket Supabase Storage publik `product-images` (batas bucket 5 MB, `image/webp`) dan dilayani CDN; PostgreSQL hanya menyimpan `image_path`/`image_thumb_path`/`image_updated_at`. Hanya backend `service_role` yang menulis/menghapus object. Backend memvalidasi magic bytes JPEG/PNG/WebP, menolak SVG/animasi/file > 4 MB (di bawah batas body Vercel 4,5 MB), lalu memproses ulang dengan `sharp` menjadi WebP maksimal 1200 px dan thumbnail 320 px (metadata EXIF/GPS terbuang) dengan path content-hash. Frontend memakai `thumbnail_url` untuk daftar dan `image_url` untuk detail, dengan fallback placeholder saat gambar kosong/gagal dimuat. Detail kontrak: `docs/api-contract.md` bagian FS-06 — Gambar produk.
 
 **Penanganan kegagalan** (Project Plan bagian E dan F, checklist B6, B24, D25):
 
