@@ -53,6 +53,14 @@ Buka alamat yang ditampilkan Vite (biasanya `http://localhost:5173`). Jangan mem
 - Manajemen pengguna oleh Owner: tambah, edit, nonaktifkan, reset kata sandi, dan hapus akun yang memenuhi aturan keamanan.
 - Konfirmasi penghapusan serta feedback proses, sukses, atau gagal.
 
+### Dashboard per role (FS-08)
+
+- Halaman awal setelah login: `/owner/dashboard`, `/kasir/dashboard`, dan `/staf-dapur/dashboard`.
+- Owner melihat status toko, omzet/transaksi/kerugian hari ini, stok perlu perhatian, produk terlaris, dan tombol cepat ke Pesanan/Persediaan/Laporan.
+- Kasir melihat status toko, transaksi selesai, omzet hari ini, pesanan yang perlu ditindaklanjuti, stok etalase perlu perhatian, dan tombol Buat pesanan.
+- Staf Dapur melihat ayam freezer/etalase, stok perlu perhatian, alokasi/sisa bahan perkedel hari ini, dan saldo bahan lintas hari.
+- Tombol **Muat ulang** mengambil data terbaru; label **Data contoh** mengikuti metadata backend. Detail: `docs/user-guide.md` §9 dan `docs/testing/FS-08/README.md`.
+
 ### FS-06 — Menu Makanan
 
 - Katalog menu dan paket pada `/owner/menu`.
@@ -163,7 +171,7 @@ npm run build
 Lihat [hasil pengujian FS-05](../docs/testing/FS-05/README.md) [FS-06](../docs/testing/FS-06/README.md), dan [FS-07](../docs/testing/FS-07/README.md).
 
 Uji fitur pada layar desktop dan HP sebelum mengajukan Pull Request. Lampirkan screenshot HP untuk perubahan tampilan pengguna.
-### Penyempurnaan persediaan (FS-06, draft)
+### Penyempurnaan persediaan (FS-06)
 
 Owner membuka Koreksi Stok, mencari produk atau memilih lokasi, mengisi stok aktual di beberapa halaman, menulis alasan, lalu mengonfirmasi semua perubahan. Staf dapur/owner membuka Produksi Perkedel, memilih sumber bahan, mengisi bahan yang dipakai dan hasil aktual, lalu menyimpan. Gunakan hanya bahan yang layak konsumsi. Jika stok berubah atau permintaan gagal, tutup modal dan muat ulang sebelum mencoba lagi.
 

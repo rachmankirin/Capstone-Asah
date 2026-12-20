@@ -45,4 +45,4 @@ Panel dijalankan dengan `ChatService`, E13, dan guardrail asli, tetapi backend d
 
 ## Belum diuji
 
-End-to-end dengan backend, Supabase, dan AI service yang sudah di-deploy. Ini menunggu AI-06, AI-09, dan FS-10 di-merge.
+End-to-end dengan backend, Supabase, dan AI service live belum dijalankan. AI-06, AI-09, dan FS-10 sudah ada di `main`; AI service berjalan di Render (lihat `ai-service/DEPLOYMENT.md`).

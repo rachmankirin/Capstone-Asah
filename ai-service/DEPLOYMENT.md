@@ -1,8 +1,8 @@
 # Madani POS - Render Deployment Preparation
 
-Status: DRAFT - awaiting reviewer approval, merge and team deployment confirmation
+Status: DEPLOYED — live at https://capstone-asah.onrender.com (verified 20 December 2026: `GET /` and `/docs` return 200; `GET /health` returns 401 without a service token). Remaining online acceptance items are listed below.
 Date: 16 December 2026
-Revision: 17 December 2026
+Revision: 20 December 2026
 
 ## Scope
 
@@ -11,7 +11,7 @@ Revision: 17 December 2026
 - Preserve E13, sentiment model and C2-R4B guardrail.
 - Preserve existing API contracts and timeout configuration.
 - No retraining, threshold tuning or official evaluation rerun.
-- Production deployment and online acceptance remain pending.
+- Production deployment sudah berjalan di https://capstone-asah.onrender.com; item penerimaan online yang belum diverifikasi tetap dicatat di bagian Remaining validation.
 
 ## Deployment configuration candidate
 
@@ -186,13 +186,12 @@ the actual Render service URL becomes available.
 
 | Backend variable | Configuration |
 | --- | --- |
-| `AI_SERVICE_URL` | Required. Actual Render service origin, for example `https://madani-pos-ai.onrender.com`, without `/api/v1` or a trailing slash. |
+| `AI_SERVICE_URL` | Required. Service origin live: `https://capstone-asah.onrender.com`, without `/api/v1` or a trailing slash. |
 | `AI_SERVICE_TOKEN` | Minimum 24 characters. Exactly matches the corresponding AI service token. |
 | `INTERNAL_SERVICE_TOKEN` | Minimum 24 characters. Exactly matches the corresponding AI service token. |
 | `AI_REQUEST_TIMEOUT_MS` | `25000` |
 
-The Render URL above is an example, not a confirmed
-live deployment address.
+The service origin `https://capstone-asah.onrender.com` was verified live on 20 December 2026 (`GET /` and `/docs` 200; `/health` 401 without token). The backend environment on Vercel already carries `AI_SERVICE_URL` and `AI_SERVICE_TOKEN` names; verify values through the team's secure channel before online acceptance.
 
 The backend adds the required AI endpoint paths itself,
 including `/chat`, `/predict-intent`, `/analyze-sentiment`
@@ -328,10 +327,12 @@ end-to-end acceptance.
 
 ## Remaining validation
 
-- Build and startup on Render using the approved team main commit.
-- Record the actual deployed commit and service origin.
+Catatan 20 Desember 2026: service sudah dapat diakses di `https://capstone-asah.onrender.com` (`GET /` dan `/docs` 200, `/health` tanpa token 401). Pemeriksaan berikut yang belum tercatat hasilnya tetap dianggap belum diverifikasi.
+
+- Build and startup on Render — service live terverifikasi (origin: `https://capstone-asah.onrender.com`); commit yang ter-deploy belum tercatat.
+- Record the actual deployed commit and service origin (origin terverifikasi: `https://capstone-asah.onrender.com`; commit yang ter-deploy belum tercatat).
 - Measure actual hosted memory consumption.
-- Verify public root health check.
+- Verify public root health check — `GET /` terverifikasi 200 pada 20 Des 2026.
 - Verify authenticated health check and Gemini status.
 - Verify actual Gemini generation.
 - Verify Ollama reachability and failover if configured.
@@ -373,5 +374,5 @@ as part of deployment acceptance.
 AI-11 website acceptance is coordinated by Meiza and Raditya,
 with technical assistance from Ulya and Fawwaz when required.
 
-Deployment must not begin before reviewer approval,
-merge into team main and team deployment confirmation.
+Deployment berikutnya tetap harus menunggu reviewer approval,
+merge ke team main, dan konfirmasi tim. Status service yang sedang live dicatat di bagian Status dan Remaining validation.

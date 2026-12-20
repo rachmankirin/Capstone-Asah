@@ -115,3 +115,8 @@ Pemeriksaan ketua pada 18 Desember 2026 di web demo: tab Prediksi menampilkan ke
 - [ ] Dry-run menunjukkan 155 baris dan nama produk cocok semua.
 - [ ] `--apply` dijalankan di project **demo**.
 - [ ] Tab Prediksi tanggal 18 Desember 2026 menampilkan 5 produk dengan total 659 potong.
+
+## Dokumen terkait
+
+- [Form tambah ulasan](form-ulasan.md)
+- [Pembaruan panel Prediksi, Ulasan, dan Riwayat Asisten](reports-panels.md)

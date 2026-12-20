@@ -50,9 +50,9 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 | GET | /paket-availability | semua | Jumlah paket yang bisa dijual + komponen penghambat | 07/13 |
 | POST | /transactions | kasir, owner | Simpan transaksi + potong stok (idempoten `client_ref`) | 07 |
 | POST | /transactions/:id/void | kasir (miliknya, hanya `salah_input`), owner | Batalkan, kerugian sesuai kode alasan | 07 |
-| PATCH | /transactions/:id/payment | kasir, owner | Lunasi/gagalkan QR, atau ganti tunai | 15 |
+| PATCH | /transactions/:id/payment | kasir, owner | Lunasi/gagalkan QR, atau ganti tunai; body `{ result, switch_to_cash? }` | 15 |
 | PATCH | /transactions/:id/loss-settled | owner | Tandai kerugian kasir lunas | 07 |
-| POST | /transactions/:id/cancel-ojol | kasir, owner | Batalkan pesanan ojol (kerugian toko) | 07 |
+| POST | /transactions/:id/cancel-ojol | kasir, owner | Batalkan pesanan ojol (kerugian toko); body `{ reason, platform? }` | 07 |
 | GET | /transactions?date= | kasir (hari ini), owner | Daftar transaksi + item | 07 |
 | POST | /store/open | kasir, owner | Buka hari operasional | 06 |
 | POST | /store/close | kasir, owner | Tutup toko: sisa → perkedel, kunci penjualan | 06 |
@@ -77,6 +77,8 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 | GET | /internal/stock-summary | AI service | Data stok real-time untuk chatbot | AI-06 |
 | GET | /internal/sales-summary?date= | AI service | Omzet real-time untuk chatbot | AI-06 |
 
+Owner dapat menambahkan `?include_dummy=true|false` pada `/reports/*` untuk menimpa default `INCLUDE_DUMMY_DATA`; `/internal/sales-summary` selalu mengikuti env.
+
 ## Kode error
 
 | HTTP | Kode | Kapan |
@@ -95,13 +97,15 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 | 409 | STORE_OPEN | Membuka opname padahal toko sedang melayani |
 | 409 | OPNAME_ALREADY_OPEN | Sesi opname `draft` masih ada |
 | 409 | TRANSACTION_CANCELLED | Membatalkan transaksi yang sudah dibatalkan |
+| 409 | USER_HAS_HISTORY | Menghapus pengguna yang punya referensi riwayat aktivitas |
 | 409 | PRODUCT_HAS_HISTORY | Menghapus/ubah produk yang sudah berjejak |
 | 409 | PRODUCT_HAS_STOCK | Menonaktifkan produk yang masih memiliki stok lebih dari 0 |
 | 400 | VALIDATION_ERROR | Gambar produk tidak ada, salah format/dimensi, atau melebihi 4 MB |
 | 401/403 | UNAUTHORIZED / FORBIDDEN | Unggah/hapus gambar hanya untuk owner terautentikasi |
-| 429 | RATE_LIMITED | Terlalu banyak unggahan gambar dari akun yang sama |
+| 429 | RATE_LIMITED | Terlalu banyak unggahan gambar dari akun yang sama (40/15 menit) |
 | 422 | (Pydantic) | Input ditolak AI service → dipetakan `VALIDATION_ERROR` |
-| 429 | RATE_LIMITED | Terlalu banyak percobaan login/refresh dari satu IP |
+| 429 | RATE_LIMITED | Terlalu banyak permintaan: login/refresh/ubah password per IP (20/15 menit), akun terkunci 15 menit setelah 5 login gagal berturut-turut, atau `/chat`/`/reviews` per IP (30/15 menit) |
+| 500 | INTERNAL_ERROR | Kesalahan internal backend yang tidak terpetakan |
 | 502 | AI_ERROR | AI service gagal memproses atau respons tidak sesuai kontrak |
 | 503 | AI_UNAVAILABLE | AI service tidak bisa dihubungi / timeout; `/chat` yang membalas 503 dengan `detail.code` `BACKEND_UNAVAILABLE` atau `CHAT_UNAVAILABLE` dipetakan ke 503 `AI_UNAVAILABLE` |
 
@@ -144,6 +148,13 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 }
 // → { "success": true, "data": { "transaction", "items", "low_stock",
 //      "available_paket", "deduplicated": false } }
+
+// PATCH /transactions/:id/payment (kasir/owner)
+{ "result": "paid" | "failed", "switch_to_cash": false }
+// POST /transactions/:id/void (kasir/owner; kasir hanya alasan salah_input)
+{ "reason_code": "salah_input", "reason": "Salah pilih menu" }
+// POST /transactions/:id/cancel-ojol (kasir/owner)
+{ "reason": "Pesanan dibatalkan kurir", "platform": "Grab" } // platform opsional, maks. 50 karakter
 
 // POST /stock/in (staf dapur) — invariant: qty + alokasi_perkedel = total_potong
 // client_ref WAJIB: retry dengan ref sama → deduplicated: true (stok tidak dobel).
