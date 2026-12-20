@@ -2,6 +2,8 @@
 
 Cakupan: autentikasi dan pengaturan akun (FS-05), Menu Makanan dan Persediaan (FS-06), POS dan transaksi (FS-07).
 
+Contoh pemakaian aplikasinya bisa dilihat di [video demo](https://youtu.be/RBPdeiofu_4).
+
 ## 1. Login dan logout
 
 1. Buka aplikasi, masukkan email dan kata sandi akun yang diberikan pengelola.
