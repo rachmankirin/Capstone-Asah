@@ -67,3 +67,16 @@ Backend lokal dengan kode perbaikan dijalankan memakai konfigurasi `.env` demo d
 | Refresh didahulukan 5 ms, cookie saja | 2 | 200 + cookie baru (2/2) | 200 (2/2) | 401 (2/2) | 401 (2/2) |
 
 Hasil ini menjawab pertanyaan lanjutan review AI: meskipun respons refresh yang terlambat membawa `Set-Cookie` baru, refresh token hasil rotasi itu sudah tidak berlaku setelah logout server-side dan ditolak **401**; cookie lama juga **401**. Tidak ada sesi yang bisa dipulihkan dari cookie tersebut.
+
+## Akses halaman per role (20 Desember 2026)
+
+Daftar rute aplikasi (`frontend/src/routes/AppRoutes.tsx`) dirender dengan sesi tiruan untuk tiap role, tanpa backend. Yang dicek: 10 alamat halaman untuk owner, kasir, staf dapur, dan pengguna yang belum login.
+
+| Role | Halaman yang terbuka |
+| --- | --- |
+| Owner | Dashboard, Pesanan, Menu, Persediaan, Laporan, dan Pengaturan milik owner |
+| Kasir | Dashboard dan Pesanan milik kasir |
+| Staf dapur | Dashboard dan Persediaan milik staf dapur |
+| Belum login | Tidak ada |
+
+Hasil: 40 dari 40 kombinasi sesuai. Halaman Pengaturan milik kasir dan staf dapur tidak ikut dicek. Uji ini hanya membuktikan pembatasan halaman di web; pembatasan API dicek terpisah di [FS-06](../FS-06/inventory-enhancement.md).

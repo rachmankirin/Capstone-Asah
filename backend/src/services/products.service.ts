@@ -1,5 +1,7 @@
 import { AppError } from '../lib/errors.js';
+import { PRODUCT_SELECT, toProductResponse } from '../lib/productResponse.js';
 import { supabaseAdmin } from '../lib/supabase.js';
+import { deleteProductImageObjects } from './productImages.service.js';
 import { wibToday } from '../utils/wib.js';
 
 export interface ProductRow {
@@ -10,13 +12,16 @@ export interface ProductRow {
   harga: string | number;
   is_active: boolean;
   track_stock: boolean;
+  image_path?: string | null;
+  image_thumb_path?: string | null;
+  image_updated_at?: string | null;
 }
 
 export async function listProducts(includeInactive = false) {
   const admin = supabaseAdmin();
   let query = admin
     .from('products')
-    .select('id, nama, kategori, unit, harga, is_active, track_stock');
+    .select(PRODUCT_SELECT);
   if (!includeInactive) query = query.eq('is_active', true);
   const { data: products, error } = await query.order('nama');
   if (error) throw error;
@@ -58,16 +63,21 @@ export async function listProducts(includeInactive = false) {
   );
 
   return {
-    products: rows.map((p) => ({ ...p, ambang_minimum: ambang.get(p.id) ?? {} })),
+    products: rows.map((p) => ({ ...toProductResponse(p), ambang_minimum: ambang.get(p.id) ?? {} })),
     paket: rows
       .filter((p) => p.kategori === 'paket')
-      .map((p) => ({
-        product_id: p.id,
-        nama: p.nama,
-        harga: p.harga,
-        komposisi: komposisi.get(p.id) ?? [],
-        ketersediaan: tersedia.get(p.id) ?? { available: null, komponen_penghambat: null },
-      })),
+      .map((p) => {
+        const response = toProductResponse(p);
+        return {
+          product_id: p.id,
+          nama: p.nama,
+          harga: p.harga,
+          image_url: response.image_url,
+          thumbnail_url: response.thumbnail_url,
+          komposisi: komposisi.get(p.id) ?? [],
+          ketersediaan: tersedia.get(p.id) ?? { available: null, komponen_penghambat: null },
+        };
+      }),
   };
 }
 
@@ -83,10 +93,10 @@ export async function createProduct(
       harga: body.harga,
       track_stock: body.track_stock,
     })
-    .select('id, nama, kategori, unit, harga, track_stock')
+    .select(PRODUCT_SELECT)
     .single();
   if (error) throw error;
-  return data;
+  return toProductResponse(data as Record<string, unknown>);
 }
 
 export async function updateProduct(
@@ -139,11 +149,11 @@ export async function updateProduct(
     .from('products')
     .update(patch)
     .eq('id', id)
-    .select('id, nama, kategori, unit, harga, is_active, track_stock')
+    .select(PRODUCT_SELECT)
     .maybeSingle();
   if (error) throw error;
   if (!data) throw new AppError('NOT_FOUND', 'Produk tidak ditemukan');
-  return data;
+  return toProductResponse(data as Record<string, unknown>);
 }
 
 export async function deleteProduct(id: string) {
@@ -151,7 +161,7 @@ export async function deleteProduct(id: string) {
 
   const { data: product, error: productErr } = await admin
     .from('products')
-    .select('id, nama, kategori')
+    .select('id, nama, kategori, image_path, image_thumb_path')
     .eq('id', id)
     .maybeSingle();
 
@@ -214,6 +224,8 @@ export async function deleteProduct(id: string) {
     throw error;
   }
 
+  const image = product as { image_path?: string | null; image_thumb_path?: string | null };
+  await deleteProductImageObjects([image.image_path, image.image_thumb_path]);
   return { terhapus: true };
 }
 

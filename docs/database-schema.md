@@ -141,6 +141,9 @@ Menu dan bahan yang punya saldo. Harga jual ada di sini; batas minimum **tidak**
 | `harga` | `numeric(12,2)` | not null, check `>= 0` | harga jual satuan |
 | `is_active` | `boolean` | not null default true | produk nonaktif tidak muncul di kasir |
 | `track_stock` | `boolean` | not null default true | `false` = dijual tanpa saldo fisik (minuman racikan, saus): tidak dipotong stok dan tidak menulis baris `jual` |
+| `image_path` | `text` | null | object key WebP di bucket Storage `product-images`; tidak menyimpan binary/base64 |
+| `image_thumb_path` | `text` | null | object key thumbnail WebP; wajib berpasangan dengan `image_path` (constraint `products_image_pair_check`) |
+| `image_updated_at` | `timestamptz` | null | waktu gambar terakhir diunggah/diganti/dihapus |
 | `created_at` | `timestamptz` | not null default now() | |
 | `updated_at` | `timestamptz` | not null default now() | |
 
@@ -166,6 +169,8 @@ Index: `products(kategori) where is_active`; unique parsial `products(lower(nama
 **Tidak ada `min_stock` di sini.** Ambang peringatan disimpan per lokasi di §5.3.1, karena "menipis" di freezer (perlu goreng lagi) dan di etalase (perlu goreng batch baru) adalah dua hal berbeda.
 
 Aturan: `kategori = 'paket'` tidak punya saldo sendiri — stoknya berasal dari item komponen (lihat §5.7 dan §5.8).
+
+**Gambar produk (migrasi 0025).** Gambar bersifat opsional dan tidak disimpan di PostgreSQL. File WebP penuh dan thumbnail berada di bucket Storage publik `product-images`; PostgreSQL hanya menyimpan `image_path`, `image_thumb_path`, dan `image_updated_at`. Objek ditulis/dihapus hanya oleh backend dengan `service_role`; tidak ada policy write untuk `anon`/`authenticated`. Path object dibuat dari UUID produk + hash konten agar aman dan immutable. Backend membentuk `image_url`/`thumbnail_url` di respons API dari path tersebut. Jika produk dihapus permanen atau gambar diganti, object lama dibersihkan best-effort; bucket memiliki batas 5 MB dan hanya menerima `image/webp`, sedangkan backend membatasi upload aplikasi 4 MB agar berada di bawah batas body Vercel 4,5 MB.
 
 ### 5.3 `stock_balances`
 
@@ -601,6 +606,7 @@ Urutan migrasi (satu file per nomor di `backend/supabase/migrations/`):
 | `0022_inventory_enhancement.sql` | Ledger dan saldo bahan perkedel, koreksi stok batch, serta saldo awal dan penyesuaian bahan melalui RPC owner |
 | `0023_ds_reader_perkedel.sql` | Akses baca DS ke ledger bahan perkedel: view `v_perkedel_material_movements` + grant `ds_reader`/`ds_writer` (§9.1.1, §FS-06) |
 | `0024_opname_batch_fill.sql` | RPC `fn_fill_opname_batch` untuk menyimpan jumlah fisik opname sekaligus dalam satu transaksi (§7.4) |
+| `0025_product_images.sql` | Kolom gambar opsional di `products` dan bucket Storage `product-images` (5 MB, `image/webp`) (§5.2) |
 
 Contoh bentuk tabel inti:
 

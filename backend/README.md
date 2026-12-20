@@ -18,7 +18,7 @@ npm run dev             # http://localhost:3000/api/v1/health
 | `npm run dev` | server + reload otomatis (tsx watch) |
 | `npm run build` / `npm start` | build ke `dist/` dan jalankan (deploy) |
 | `npm run typecheck` | tsc strict |
-| `npm test` | vitest (Supabase di-mock, tanpa kunci) |
+| `npm test` | vitest (173 tes; Supabase di-mock, tanpa kunci) |
 
 ## Endpoint
 
@@ -27,7 +27,7 @@ npm run dev             # http://localhost:3000/api/v1/health
 | Ops | `GET /health` | publik |
 | Auth (FS-05) | `POST /auth/login` · `POST /auth/refresh` · `GET /auth/me` · `PATCH /auth/password` | login/refresh tanpa access token; me/password semua role |
 | User (FS-05) | `GET/POST /users` · `PATCH /users/:id` · `PATCH /users/:id/password` · `DELETE /users/:id` | owner |
-| Menu (FS-06) | `GET /products` · `POST/PUT/DELETE /products(/:id)` · `PUT /paket/:id/items` · `GET /paket-availability` | GET semua; tulis owner |
+| Menu (FS-06) | `GET /products` · `POST/PUT/DELETE /products(/:id)` · `POST/DELETE /products/:id/image` · `PUT /paket/:id/items` · `GET /paket-availability` | GET semua; tulis owner |
 | Stok (FS-06/13/09) | `GET /stock?location=` · `POST /stock/in` · `POST /stock/fry` · `POST /stock/perkedel-production` | staf dapur, owner (GET semua) |
 | Stok (FS-07) | `GET /stock/production-allocations` | staf dapur, owner |
 | Stok (FS-13/09/06) | `PUT /stock/thresholds` · `POST /stock/corrections` · `GET /stock/movements?from=&to=&type=` | owner |
@@ -48,6 +48,7 @@ Detail request/response: `docs/system-design.md` bagian Kontrak API.
 - Token diverifikasi ke Supabase Auth; role dibaca dari `profiles` (perubahan role langsung berlaku).
 - `/internal/*` diautentikasi `INTERNAL_SERVICE_TOKEN` (timing-safe) — khusus AI service, bukan frontend.
 - `/chat` dan `/reviews` mem-proxy AI service (`AI_SERVICE_URL` + timeout `AI_REQUEST_TIMEOUT_MS`): 422 AI → `VALIDATION_ERROR`, 5xx → `AI_ERROR`, tidak terjangkau → `AI_UNAVAILABLE` (503). Chatbot gagal tidak mematikan fitur lain.
+- Gambar produk (FS-06) disimpan di bucket Supabase Storage `product-images` (public read, tulis hanya lewat backend `service_role`). Endpoint `POST /products/:id/image` menerima multipart field `image` (JPEG/PNG/WebP, maks. 4 MB), memvalidasi magic bytes, memproses ulang dengan `sharp` menjadi WebP ≤1200 px + thumbnail 320 px (metadata dibuang), lalu menyimpan object path content-hash di `products.image_path`/`image_thumb_path`. Database tidak menyimpan binary/base64. Migrasi: `0025_product_images.sql`; bucket harus ada sebelum upload (batas bucket 5 MB; aplikasi membatasi 4 MB agar aman di bawah batas body Vercel 4,5 MB).
 - Error `P0001` fungsi Postgres dengan prefix kode kontrak dipetakan otomatis ke HTTP di `src/lib/pgError.ts`.
 
 ## Bot Telegram owner (FS-16)
@@ -65,7 +66,7 @@ Opsional. Tanpa variabel di bawah, webhook membalas 503 dan fitur lain tidak ter
 
 ## Database & seed
 
-- `supabase/migrations/` — sumber kebenaran skema (0001–0020); rincian di `supabase/README.md`.
+- `supabase/migrations/` — sumber kebenaran skema (0001–0025); rincian di `supabase/README.md`.
 - `supabase/seed/seed_users.mjs` — akun demo (butuh `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SEED_PASSWORD`).
 - Data dummy untuk pengujian UI/AI sudah dimuat di project demo (7 produk inti + 4 transaksi berpola + chat_logs + reviews).
 

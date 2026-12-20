@@ -1,6 +1,8 @@
 import { Minus, Plus, ShoppingCart } from 'lucide-react';
 import Select from '../../components/ui/Select';
 import { formatRupiah, validateCart } from './orders.utils';
+import ProductThumb from './ProductThumb';
+import { useShowProductImage } from './useShowProductImage';
 import type { CartItem, OrderProduct, PaymentMethod, SalesChannel } from './types/orders.types';
 export default function OrderCart({ cart, catalog, total, note, channel, method, onNote, onChannel, onMethod, onQty, disabled, onCheckout }: {
   cart: CartItem[];
@@ -17,6 +19,7 @@ export default function OrderCart({ cart, catalog, total, note, channel, method,
   onCheckout: () => void;
 }) {
   const errors = cart.length ? validateCart(cart, catalog) : [];
+  const showImage = useShowProductImage();
   return <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4">
     <header className="flex items-center justify-between">
       <div>
@@ -35,11 +38,21 @@ export default function OrderCart({ cart, catalog, total, note, channel, method,
         key={i.product_id}
         className="flex flex-wrap items-center gap-2 border-b border-gray-100 pb-3"
       >
-        <div className="min-w-[90px] flex-1">
-          <p className="text-sm font-semibold">
-            {p?.nama ?? 'Menu tidak tersedia'}
-          </p>
-          <p className="text-xs text-gray-500">{p ? formatRupiah(p.harga) : '—'} / item</p>
+        <div className="flex min-w-[90px] flex-1 items-center gap-2">
+          {showImage && (
+            <ProductThumb
+              key={p?.thumbnail_url ?? p?.image_url ?? i.product_id}
+              src={p?.thumbnail_url ?? p?.image_url}
+              alt={p?.nama ?? 'Menu tidak tersedia'}
+              className="h-10 w-10 shrink-0 rounded-lg"
+            />
+          )}
+          <div className="min-w-0">
+            <p className="text-sm font-semibold">
+              {p?.nama ?? 'Menu tidak tersedia'}
+            </p>
+            <p className="text-xs text-gray-500">{p ? formatRupiah(p.harga) : '—'} / item</p>
+          </div>
         </div>
         <div className="flex items-center gap-2">
           <button

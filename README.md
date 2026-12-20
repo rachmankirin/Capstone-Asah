@@ -2,7 +2,6 @@
   KERANGKA README — Tim A26-CS177
   Setiap bagian punya komentar "Diisi:" berisi kode tugas PRD + checklist worksheet yang dipenuhi.
   Komentar HTML seperti ini tidak tampil di GitHub; hapus saat bagiannya sudah final.
-  Tanda [TODO] = wajib diganti sebelum 20 Des 2026.
 -->
 
 # Madani POS & Stok
@@ -17,7 +16,7 @@ Capstone Project Asah 2026 led by Dicoding supported by GoTo · Tim **A26-CS177*
 | Mockup UI/UX (Figma) | https://www.figma.com/design/7rQDdUTOLxMCG8PEO0kHgg/Capstone-Project-Madani?node-id=0-1&t=FbEf1ARctiZ9TWLQ-1 |
 | Dokumentasi API AI service (Swagger) | https://capstone-asah.onrender.com/docs |
 | Dasbor analisis (Streamlit) | https://madani-pos-dashboard.streamlit.app |
-| Video demo (10 menit) | [TODO] |
+| Video demo (10 menit) | https://youtu.be/RBPdeiofu_4 |
 | Panduan pengguna | [docs/user-guide.md](docs/user-guide.md) |
 
 > Aplikasi ini adalah prototype/MVP untuk demonstrasi dan validasi bersama UMKM, bukan sistem produksi. Sebagian data adalah data dummy; lihat [Data](#7-data).
@@ -69,6 +68,7 @@ Status per 16 Des 2026:
 | Authentication berbasis role | Wajib | FS | Selesai; logout mencabut sesi server (`POST /auth/logout`) dan menghapus cookie refresh |
 | Manajemen stok dua tahap (Freezer → Etalase) + alokasi perkedel | Wajib | FS | Selesai |
 | POS kasir dengan pengurangan stok otomatis | Wajib | FS | Selesai |
+| Gambar produk opsional | Tambahan | FS | Selesai: gambar WebP + thumbnail di Supabase Storage (bukan di PostgreSQL), tampil di katalog dan ringkasan pesanan saat **Proses pesanan** |
 | Stock opname terkunci | Wajib | FS | Selesai |
 | Dashboard penjualan | Wajib | FS | Selesai: `/owner/reports` menampilkan omzet, transaksi, kerugian, produk, aktivitas per jam, dan label data contoh; tab DS-08, sentimen ulasan, serta riwayat chatbot memakai endpoint backend yang tersedia |
 | Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Selesai: model E13 dan endpoint `/predict-intent`; dua target evaluasi belum tercapai (lihat bagian model), AI service belum di-deploy |
@@ -877,18 +877,18 @@ Referensi: [Pengujian integrasi guardrail](docs/testing/AI-09/guardrail-integrat
 
 | Skenario | Hasil yang diharapkan | Status |
 | --- | --- | --- |
-| Klasifikasi intent 4 label | Label tepat, confidence > 80% | [TODO] |
-| Respons AI service | < 2 detik | [TODO] |
-| Input kosong / Gemini mati / keduanya mati | 422 / jawaban dari Ollama / fallback tanpa crash | [TODO] |
-| Login per role | Hanya halaman sesuai hak akses | [TODO] |
-| Transaksi kasir | Stok berkurang sesuai jumlah, tidak negatif | [TODO] |
+| Klasifikasi intent 4 label | Label tepat, confidence > 80% | Sebagian: 4/4 label tepat, tetapi hanya 3/4 dengan confidence > 80% (contoh keluhan 57,21%). Pada 136 data uji, Macro-F1 90,64% ([rincian](ai-service/README.md)) |
+| Respons AI service | < 2 detik | Lulus di lokal: `/predict-intent` rata-rata 10,50 ms (P95 17,56 ms) dan satu jawaban Gemini 1,1 detik. Kecepatan di server online belum diukur ([rincian](ai-service/README.md)) |
+| Input kosong / Gemini mati / keduanya mati | 422 / jawaban dari Ollama / fallback tanpa crash | Lulus di lokal: input kosong 422, dan keduanya mati memakai fallback tanpa crash. Saat Gemini mati, percobaan pertama Ollama timeout lalu memakai fallback, uji ulangnya berhasil. Belum diuji di server online ([rincian](docs/testing/AI-08/README.md)) |
+| Login per role | Hanya halaman sesuai hak akses | Lulus: 40/40 kombinasi role dan halaman sesuai ([bukti FS-05](docs/testing/FS-05/README.md)), dan API persediaan menolak role yang tidak berhak ([bukti FS-06](docs/testing/FS-06/inventory-enhancement.md)) |
+| Transaksi kasir | Stok berkurang sesuai jumlah, tidak negatif | Lulus di DB testing: 328/328 pemeriksaan Postman yang mencakup POS, persediaan, dan pembatalan ([bukti FS-07](docs/testing/FS-07/README.md)), serta 0 stok negatif saat database diperiksa ([bukti FS-06](docs/testing/FS-06/inventory-enhancement.md)) |
 | Dashboard penjualan | Grafik sama dengan transaksi tersimpan | Lulus di DB testing: 21 transaksi / Rp387.000 dan aktivitas per jam cocok dengan query langsung ([bukti FS-08](docs/testing/FS-08/README.md)) |
 | Validasi pipeline data | Omzet, sisa stok, jam sibuk 100% sama dengan hitungan manual | Lulus (10/10 uji `DS-12` lolos: stok negatif/null dan subtotal salah ditolak, 0 leakage, output loader + filter dasbor untuk omzet, sisa stok per potongan, dan jam sibuk 100% sama dengan hitungan manual) |
 | Dasbor & model prediksi | Filter akurat, file salah ditolak, metrik sesuai target | Lulus (6/6 uji dasbor & `AppTest` lolos: filter akurat, file kosong/kolom salah ditolak; Ridge MAE 3,26 / MAPE 2,97%) |
 
 **Pengujian otomatis (CI):** setiap PR ke `main` dan push ke `main` menjalankan GitHub Actions di `.github/workflows/ci.yml`, yaitu typecheck + vitest backend, `tsc -b` + ESLint + build frontend, pytest ai-service, dan pytest data-science (uji `DS-12` + dasbor). Job hanya jalan untuk folder yang berubah, tanpa secret (Supabase, Gemini, dan Ollama di-mock); rinciannya di [git-workflow.md](docs/git-workflow.md) bagian "CI (GitHub Actions)".
 
-Log pengujian lengkap: [TODO tautan].
+Log pengujian lengkap: [docs/testing](docs/testing), satu folder untuk tiap tugas.
 
 ## 12. Keterbatasan
 
@@ -896,7 +896,11 @@ Log pengujian lengkap: [TODO tautan].
 
 - Data transaksi historis UMKM tidak tersedia; analisis dan model dilatih dengan data dummy berbasis estimasi pengelola.
 - Chatbot RAG bergantung pada Gemini API (kuota gratis terbatas) dengan Ollama lokal sebagai cadangan; saat keduanya tidak terjangkau, chatbot memakai fallback response.
-- [TODO]
+- Model intent belum memenuhi target recall keluhan (88,57% dari target 90%). Model sentimen hanya benar 37,50% pada delapan contoh manual tambahan.
+- Pada evaluasi resmi, guardrail menolak 19 dari 30 pertanyaan yang seharusnya ditolak. Angka ini berasal dari versi sebelum perbaikan #97.
+- Chatbot belum melayani pertanyaan tentang prosedur QRIS. Jawaban SOP memakai dokumen draf v0 yang belum dikonfirmasi mitra.
+- AI service berjalan di server gratis yang bisa tidur, jadi jawaban pertama bisa lambat. Kecepatan dan failover Ollama di server online belum diukur.
+- Pembayaran QR dicatat dan dikonfirmasi manual, belum terhubung ke payment gateway.
 
 ## 13. Sumber data dan library
 

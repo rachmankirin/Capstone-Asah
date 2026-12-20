@@ -70,7 +70,10 @@ describe('penonaktifan produk', () => {
   });
 
   it('mengizinkan menonaktifkan produk yang saldonya nol', async () => {
-    const updated = { id: 'p1', nama: 'Paha Atas', kategori: 'potongan_ayam', unit: 'potong', harga: 10000, is_active: false, track_stock: true };
+    const updated = {
+      id: 'p1', nama: 'Paha Atas', kategori: 'potongan_ayam', unit: 'potong', harga: 10000,
+      is_active: false, track_stock: true, image_url: null, thumbnail_url: null,
+    };
     const { admin, update } = productsAdmin(
       { id: 'p1', nama: 'Paha Atas', unit: 'potong', is_active: true },
       [],
@@ -83,7 +86,10 @@ describe('penonaktifan produk', () => {
   });
 
   it('tidak memeriksa saldo bila produk sudah nonaktif', async () => {
-    const updated = { id: 'p1', nama: 'Paha Atas Baru', kategori: 'potongan_ayam', unit: 'potong', harga: 10000, is_active: false, track_stock: true };
+    const updated = {
+      id: 'p1', nama: 'Paha Atas Baru', kategori: 'potongan_ayam', unit: 'potong', harga: 10000,
+      is_active: false, track_stock: true, image_url: null, thumbnail_url: null,
+    };
     const { admin } = productsAdmin(
       { id: 'p1', nama: 'Paha Atas', unit: 'potong', is_active: false },
       [{ location: 'etalase', qty: 2 }],

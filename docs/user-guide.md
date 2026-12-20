@@ -2,6 +2,8 @@
 
 Cakupan: autentikasi dan pengaturan akun (FS-05), Menu Makanan dan Persediaan (FS-06), POS dan transaksi (FS-07).
 
+Contoh pemakaian aplikasinya bisa dilihat di [video demo](https://youtu.be/RBPdeiofu_4).
+
 ## 1. Login dan logout
 
 1. Buka aplikasi, masukkan email dan kata sandi akun yang diberikan pengelola.
@@ -35,10 +37,12 @@ Akun owner dan akun sendiri tidak dapat dihapus atau direset melalui manajemen p
 Buka **Menu Makanan**. Gunakan pencarian, filter kategori/status dan sorting nama atau harga. Daftar menu dan paket memiliki pagination masing-masing.
 
 - **Tambah Menu:** isi nama, kategori, harga, satuan sesuai pilihan yang tersedia dan minimum stok jika dilacak. Stok awal dicatat melalui Persediaan.
+- **Gambar menu (opsional):** pada form Tambah/Edit Menu, pilih satu file JPEG, PNG, atau WebP maksimal 4 MB. Sistem mengubahnya otomatis menjadi WebP dan membuat thumbnail; gambar bisa diganti atau dihapus kapan saja. Menu tanpa gambar tetap tampil dengan placeholder.
 - **Edit Menu:** tekan ikon edit, ubah data yang diizinkan dan simpan.
 - **Nonaktifkan menu:** hilangkan centang **Status Aktif** lalu simpan. Menu yang sudah nonaktif tetap terlihat di daftar Menu Makanan dengan status **Nonaktif** (gunakan filter status) dan dapat diaktifkan kembali. Menu yang masih memiliki stok tidak dapat dinonaktifkan; kosongkan stok atau catat sisa etalase saat tutup toko terlebih dahulu.
 - **Tambah Paket:** isi nama, harga, komponen menu dan jumlah masing-masing. Paket tidak boleh berisi paket lain.
-- **Edit Paket:** tekan ikon edit pada daftar paket dan perbarui data serta komposisi.
+- **Gambar paket (opsional):** pada form Tambah/Edit Paket tersedia field **Gambar Paket (opsional)** dengan aturan yang sama seperti menu: JPEG/PNG/WebP maksimal 4 MB, otomatis menjadi WebP + thumbnail, dapat diganti atau dihapus. Gambar paket tampil di ringkasan konfirmasi pesanan.
+- **Edit Paket:** tekan ikon edit pada daftar paket dan perbarui data, komposisi, atau gambarnya.
 - **Hapus:** gunakan tombol Hapus pada modal edit dan baca konfirmasi. Produk dengan riwayat atau yang digunakan sebagai komponen paket dapat ditolak penghapusannya. Gunakan status nonaktif jika sesuai.
 
 Ketersediaan paket bergantung pada komponen dan stok jual yang dilacak.
@@ -68,7 +72,7 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 
 1. Buka **Pesanan** dan pastikan toko sudah dibuka.
 2. Pilih menu atau paket yang tersedia, atur jumlah di keranjang dan isi catatan bila diperlukan.
-3. Periksa total, pilih kanal penjualan dan metode pembayaran, lalu konfirmasi.
+3. Tekan **Proses pesanan**. Ringkasan pesanan di modal pembayaran menampilkan daftar menu/paket yang dipesan beserta gambar/thumbnail kecil (atau placeholder jika belum bergambar), jumlah, harga satuan, dan subtotal—termasuk di HP. Di layar HP (<640 px), gambar **disembunyikan pada katalog dan keranjang** (tidak ditampilkan dan tidak diunduh) agar lebih ringkas dan hemat kuota, tetapi **tetap tampil di ringkasan konfirmasi Proses pesanan**; gambar baru dimuat saat ringkasan pesanan dibuka. Periksa total, pilih kanal penjualan dan metode pembayaran, lalu konfirmasi.
 4. Untuk tunai, periksa uang yang diterima dan kembalian. Untuk QRIS, periksa bukti pembayaran pada perangkat merchant sebelum menandai berhasil. Sistem tidak memverifikasi pembayaran melalui payment gateway.
 5. Jika pembayaran QR gagal, selesaikan dengan mengganti ke tunai atau membatalkan sesuai kondisi sebenarnya. Jangan membuat transaksi duplikat untuk pembayaran yang sama.
 6. Gunakan riwayat transaksi untuk melihat detail dan status. Pembatalan membutuhkan kode alasan dan alasan minimal lima karakter. Kasir hanya dapat melakukan void transaksi sendiri karena salah input; Owner memiliki akses sesuai aturan. Pembatalan tidak mengembalikan stok atau uang secara otomatis. Owner dapat mencatat pelunasan kerugian kasir.

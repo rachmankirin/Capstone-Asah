@@ -36,8 +36,10 @@ import {
   createProduct,
   updateProduct,
   deleteProduct,
+  deleteProductImage,
   updateThresholds,
   updatePackageRecipe,
+  uploadProductImage,
 } from './services/menu.service';
 
 // ==========================================
@@ -193,6 +195,8 @@ export default function MenuPage() {
 
   async function handleSaveMenu(
     product: MenuProduct,
+    image?: File | null,
+    removeImage = false,
   ): Promise<void> {
     if (!accessToken) {
       throw new Error(
@@ -267,6 +271,23 @@ export default function MenuPage() {
           ' Jangan membuat ulang menu tersebut.',
       });
 
+      handleReload();
+      return;
+    }
+
+    // Simpan gambar opsional setelah produk dan minimum stok tersimpan.
+    try {
+      if (image) {
+        await uploadProductImage(productId, image, accessToken);
+      } else if (removeImage) {
+        await deleteProductImage(productId, accessToken);
+      }
+    } catch (error) {
+      handleCloseMenuModal();
+      setNotice({
+        type: 'error',
+        message: `Menu "${product.nama}" sudah tersimpan, tetapi gambar gagal diproses. ${getMenuError(error)} Buka kembali menu tersebut untuk mencoba lagi.`,
+      });
       handleReload();
       return;
     }
@@ -347,7 +368,11 @@ export default function MenuPage() {
     setEditingPackage(null);
   }
 
-  async function handleSavePackage(item: MenuPackage): Promise<void> {
+  async function handleSavePackage(
+    item: MenuPackage,
+    image?: File | null,
+    removeImage = false,
+  ): Promise<void> {
     if (!accessToken) throw new Error('Sesi login tidak tersedia.');
     const existing = editingPackage;
     let id = existing?.id ?? '';
@@ -372,6 +397,18 @@ export default function MenuPage() {
     } catch (error) {
       handleClosePackageModal();
       setNotice({ type: 'error', message: `Data dasar paket "${item.nama}" sudah tersimpan, tetapi penyimpanan komposisi atau status belum tuntas. ${getMenuError(error)} Periksa paket yang ada dan edit kembali; jangan membuat duplikat.` });
+      handleReload();
+      return;
+    }
+    try {
+      if (image) {
+        await uploadProductImage(id, image, accessToken);
+      } else if (removeImage) {
+        await deleteProductImage(id, accessToken);
+      }
+    } catch (error) {
+      handleClosePackageModal();
+      setNotice({ type: 'error', message: `Paket "${item.nama}" sudah tersimpan, tetapi gambar gagal diproses. ${getMenuError(error)} Buka kembali paket tersebut untuk mencoba lagi.` });
       handleReload();
       return;
     }

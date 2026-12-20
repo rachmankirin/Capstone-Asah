@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { calculateChange, formatRupiah } from './orders.utils';
-import type { PaymentMethod, Transaction } from './types/orders.types';
-export default function PaymentModal({ method, total, transaction, busy, error, onClose, onCreate, onSettle }: {
+import ProductThumb from './ProductThumb';
+import type { CartItem, OrderProduct, PaymentMethod, Transaction } from './types/orders.types';
+export default function PaymentModal({ method, total, transaction, busy, error, items, catalog, onClose, onCreate, onSettle }: {
   method: PaymentMethod;
   total: number;
   transaction: Transaction | null;
   busy: boolean;
   error: string;
+  items: CartItem[];
+  catalog: OrderProduct[];
   onClose: () => void;
   onCreate: () => void;
   onSettle: (result: 'paid' | 'failed', cash?: boolean) => void;
@@ -19,6 +22,17 @@ export default function PaymentModal({ method, total, transaction, busy, error, 
   const isCash = method === 'tunai' || cash;
   const change = received.trim() ? calculateChange(total, Number(received)) : null;
   const button = 'rounded-lg bg-brand px-4 py-3 text-sm font-semibold text-white disabled:opacity-50';
+  const summary = items.flatMap((item) => {
+    const product = catalog.find((entry) => entry.id === item.product_id);
+    if (!product) return [];
+    return [{
+      id: item.product_id,
+      nama: product.nama,
+      qty: item.qty,
+      harga: Number(product.harga),
+      imageUrl: product.thumbnail_url ?? product.image_url ?? null,
+    }];
+  });
   return <div
     className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
     role="dialog"
@@ -45,6 +59,30 @@ export default function PaymentModal({ method, total, transaction, busy, error, 
         {formatRupiah(total)}
       </p>
       {transaction && <p className="text-xs text-gray-500">Transaksi {transaction.id.slice(0, 8)}</p>}
+      {summary.length > 0 && (
+        <section aria-label="Ringkasan pesanan" className="space-y-2 rounded-xl border border-gray-200 bg-gray-50/70 p-3">
+          <h3 className="text-sm font-semibold text-gray-900">Pesanan</h3>
+          <ul className="max-h-48 space-y-2 overflow-y-auto pr-1">
+            {summary.map((item) => (
+              <li key={item.id} className="flex items-center gap-3">
+                <ProductThumb
+                  key={item.imageUrl ?? item.id}
+                  src={item.imageUrl}
+                  alt={`Gambar ${item.nama}`}
+                  className="h-12 w-12 shrink-0 rounded-lg"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-gray-800">{item.nama}</p>
+                  <p className="text-xs text-gray-500">{item.qty} × {formatRupiah(item.harga)}</p>
+                </div>
+                <span className="shrink-0 text-sm font-semibold tabular-nums text-gray-800">
+                  {formatRupiah(item.harga * item.qty)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {
         isCash
           ? <>

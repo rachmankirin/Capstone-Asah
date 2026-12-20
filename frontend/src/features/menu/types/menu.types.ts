@@ -35,6 +35,8 @@ export interface Product {
   harga: number;
   is_active: boolean;
   track_stock: boolean;
+  image_url?: string | null;
+  thumbnail_url?: string | null;
   created_at?: string;
   updated_at?: string;
 }
@@ -108,6 +110,8 @@ export interface ApiProduct {
   harga: number | string;
   is_active: boolean;
   track_stock: boolean;
+  image_url?: string | null;
+  thumbnail_url?: string | null;
   ambang_minimum: Partial<
     Record<StockLocation, number | null>
   >;
@@ -123,6 +127,8 @@ export interface ApiPackage {
   product_id: string;
   nama: string;
   harga: number | string;
+  image_url?: string | null;
+  thumbnail_url?: string | null;
   komposisi: ApiPackageComponent[];
 
   ketersediaan: {
@@ -297,6 +303,8 @@ export interface ProductMutationResponse {
   harga: number | string;
   track_stock: boolean;
   is_active?: boolean;
+  image_url?: string | null;
+  thumbnail_url?: string | null;
 }
 
 export interface ThresholdRequest {
