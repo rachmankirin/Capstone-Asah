@@ -17,7 +17,7 @@ Capstone Project Asah 2026 led by Dicoding supported by GoTo · Tim **A26-CS177*
 | Mockup UI/UX (Figma) | https://www.figma.com/design/7rQDdUTOLxMCG8PEO0kHgg/Capstone-Project-Madani?node-id=0-1&t=FbEf1ARctiZ9TWLQ-1 |
 | Dokumentasi API AI service (Swagger) | https://capstone-asah.onrender.com/docs |
 | Dasbor analisis (Streamlit) | https://madani-pos-dashboard.streamlit.app |
-| Video demo (10 menit) | [TODO] |
+| Video demo (10 menit) | https://youtu.be/RBPdeiofu_4 |
 | Panduan pengguna | [docs/user-guide.md](docs/user-guide.md) |
 
 > Aplikasi ini adalah prototype/MVP untuk demonstrasi dan validasi bersama UMKM, bukan sistem produksi. Sebagian data adalah data dummy; lihat [Data](#7-data).
