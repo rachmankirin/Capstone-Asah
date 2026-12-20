@@ -12,7 +12,7 @@ const api = axios.create(options);
 const refreshClient = axios.create(options);
 type RequestConfig = InternalAxiosRequestConfig & { _retried?: boolean; _generation?: number };
 let pending: { generation: number; promise: Promise<string> } | null = null;
-const isPublicAuth = (url?: string) => /^\/?auth\/(login|refresh)\/?(?:\?|$)/.test(url ?? '');
+const isPublicAuth = (url?: string) => /^\/?auth\/(login|refresh|logout)\/?(?:\?|$)/.test(url ?? '');
 
 function refreshAccessToken(): Promise<string> {
   const current = getSession();

@@ -12,6 +12,14 @@ export const authService = {
   async changePassword(current_password: string, new_password: string) {
     await api.patch('/auth/password', { current_password, new_password });
   },
+  async logout(accessToken?: string) {
+    await api.post('/auth/logout', {}, {
+      timeout: 5000,
+      ...(accessToken
+        ? { headers: { Authorization: `Bearer ${accessToken}` } }
+        : {}),
+    });
+  },
   async login(credentials: LoginRequest): Promise<LoginResult> {
     const response = await api.post<ApiResponse<LoginResult>>(
       '/auth/login',

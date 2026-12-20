@@ -52,7 +52,7 @@ export async function login(email: string, password: string): Promise<LoginResul
 }
 
 export async function refresh(refreshToken: string) {
-  const { data, error } = await supabaseAuth().auth.refreshSession({ refresh_token: refreshToken });
+  const { data, error } = await createIsolatedAuth().auth.refreshSession({ refresh_token: refreshToken });
   if (error || !data.session) {
     throw new AppError('UNAUTHORIZED', 'Refresh token tidak valid');
   }
@@ -79,6 +79,44 @@ export async function refresh(refreshToken: string) {
     expires_in: data.session.expires_in ?? 3600,
     token_type: 'bearer' as const,
   };
+}
+
+function warnRevokeFailure(error: unknown): void {
+  const detail = (error ?? {}) as { code?: unknown; status?: unknown; name?: unknown };
+  console.warn('[auth.logout] gagal mencabut sesi Supabase', {
+    code: typeof detail.code === 'string' ? detail.code : null,
+    status: typeof detail.status === 'number' ? detail.status : null,
+    name: typeof detail.name === 'string' ? detail.name : 'Error',
+  });
+}
+
+async function revokeAccessToken(accessToken: string | undefined): Promise<void> {
+  if (!accessToken) return;
+  try {
+    const { error } = await supabaseAdmin().auth.admin.signOut(accessToken, 'local');
+    if (error) warnRevokeFailure(error);
+  } catch (error) {
+    // Token bisa saja sudah kedaluwarsa/dicabut; logout tetap idempoten.
+    warnRevokeFailure(error);
+  }
+}
+
+// FS-05: logout harus mencabut sesi refresh di server, bukan hanya menghapus
+// token di browser. Access token stateless tetap berlaku sampai kedaluwarsa;
+// refresh token tidak bisa dipakai lagi setelah sesi Supabase dicabut.
+export async function logout(accessToken?: string, refreshToken?: string) {
+  await revokeAccessToken(accessToken);
+  if (refreshToken) {
+    try {
+      const { data, error } = await createIsolatedAuth().auth.refreshSession({ refresh_token: refreshToken });
+      if (!error && data.session?.access_token) {
+        await revokeAccessToken(data.session.access_token);
+      }
+    } catch {
+      // Sesi cookie mungkin sudah tercabut bersama access token di atas.
+    }
+  }
+  return { logged_out: true };
 }
 
 export async function me(userId: string) {

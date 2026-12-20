@@ -15,6 +15,32 @@
 > dated 16 December 2026. Internal acceptance remains
 > FAIL and must not be interpreted as PASS.
 
+> **Post-evaluation update - 19 December 2026 (PR #97)**
+>
+> The official blind results of 19/30 OOS rejections and
+> 4/30 valid false rejections apply to the historical C2-R4B
+> checkpoint `d37b57b`, not the enhanced implementation.
+> Internal acceptance remains FAIL. The blind evaluation
+> was not repeated.
+>
+> The project lead authorized a limited exception to the
+> 16 December guardrail rule lock for PR #97, followed by
+> re-locking the rules. E13 and threshold 0.39 remain unchanged.
+>
+> The current `domain_rules.py`, `intent_evidence.py`, and
+> `guardrail_service.py` no longer match their historical
+> implementation fingerprints in `guardrail_candidate.json`.
+> The manifest remains unchanged as an evaluation record.
+>
+> QRIS procedure questions are temporarily outside chatbot scope
+> by the project lead's decision, despite their presence in
+> the SOP corpus. See [guardrail enhancement](guardrail-enhancement.md)
+> for diagnostic results and remaining limitations.
+
+The following table records the historical C2-R4B evaluation
+checkpoint `d37b57b`, before the authorized rule enhancement
+in PR #97. Its statuses are preserved as evaluation evidence.
+
 | Verification item | Final status |
 |---|---|
 | Candidate | C2-R4B |

@@ -491,7 +491,11 @@ Jika model tidak yakin atau pesan tidak berkaitan dengan fungsi chatbot, sistem 
 
 #### 6.2.1 Pemulihan Pertanyaan yang Jelas
 
-Classifier E13 dan guardrail C2-R4B tetap seperti saat dievaluasi. Setelah keduanya berjalan, `routing_recovery.py` memeriksa ulang pesan **hanya** pada dua kondisi:
+Classifier E13 dan confidence threshold 0.39 tetap seperti saat dievaluasi. Aturan guardrail berbasis C2-R4B telah diperbarui melalui PR #97 berdasarkan keputusan ketua pada 19 Desember 2026. Hasil evaluasi resmi C2-R4B pada `d37b57b` tetap menjadi catatan historis dan tidak diukur ulang.
+
+Pertanyaan prosedur QRIS untuk sementara berada di luar cakupan chatbot (`out_of_scope`), meskipun prosedur tersebut tersedia dalam korpus SOP. Penolakan dengan alasan `unsupported_qris_procedure` tidak termasuk kondisi yang dapat dipulihkan oleh routing recovery. Dukungan prosedur QRIS direncanakan setelah submission.
+
+Setelah classifier dan guardrail berjalan, `routing_recovery.py` memeriksa ulang pesan **hanya** pada dua kondisi:
 
 1. guardrail menolak karena `no_operational_evidence` atau `low_confidence`; atau
 2. pesan diterima, tetapi tidak ada kata yang mendukung intent tebakan (mis. "jumlah ayam di freezer" ditebak `keluhan`). Pengecualiannya pertanyaan daya simpan (mis. "ayam di etalase tahan berapa jam"), yang selalu diarahkan ke `tanya_sop`.

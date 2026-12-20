@@ -66,7 +66,7 @@ Status per 16 Des 2026:
 
 | Fitur | Jenis | Path | Status |
 | --- | --- | --- | --- |
-| Authentication berbasis role | Wajib | FS | Selesai |
+| Authentication berbasis role | Wajib | FS | Selesai; logout mencabut sesi server (`POST /auth/logout`) dan menghapus cookie refresh |
 | Manajemen stok dua tahap (Freezer → Etalase) + alokasi perkedel | Wajib | FS | Selesai |
 | POS kasir dengan pengurangan stok otomatis | Wajib | FS | Selesai |
 | Stock opname terkunci | Wajib | FS | Selesai |
@@ -81,7 +81,7 @@ Status per 16 Des 2026:
 | Prediksi kebutuhan stok harian | Tambahan | DS | Selesai: model Ridge dievaluasi pada data simulasi; tab Prediksi laporan menampilkan hasil tersimpan per tanggal dengan batasan sumbernya |
 | Peringatan stok menipis | Tambahan | FS | Selesai; nilai batas minimum menunggu Mas Fawad |
 | Notifikasi lonceng ringan | Tambahan | FS | Selesai: stok perlu perhatian (fallback stok habis) dan status sesi toko dengan waktu buka/tutup; dihitung dari endpoint `/notifications` tanpa tabel baru |
-| Bot Telegram owner | Tambahan | FS + ketua | Kode siap (FS-16): owner terdaftar bisa bertanya ke chatbot yang sama lewat Telegram; aktif setelah bot dibuat dan environment backend diisi |
+| Bot Telegram owner | Tambahan | FS + ketua | Bot `@TheMadaniBot` aktif (FS-16): owner terdaftar bisa bertanya ke chatbot yang sama lewat Telegram. Endpoint produksi sudah diuji; uji dari aplikasi Telegram menyusul |
 | Payment gateway (QR) | Tambahan | FS | Ditunda (di luar MVP, keputusan ketua 16 Des): pembayaran QR tetap dicatat dan dikonfirmasi manual; QR otomatis sesuai nominal tidak dikerjakan sebelum pengumpulan |
 
 Perbaikan audit tampilan 18 Desember: katalog Pesanan membedakan kondisi memuat, gagal, dan kosong; Dashboard memakai label **Stok perlu perhatian** untuk gabungan stok habis/menipis. Konten Owner menyediakan padding akhir agar baris terakhir bisa digulir melewati tombol Asisten AI. Grafik aktivitas per jam dapat digeser dengan target sentuh yang lebih lebar. Rincian cakupan dan pengujian: [tindak lanjut audit desain](docs/testing/FS-08/audit-desain-86.md).
@@ -545,14 +545,20 @@ Kemampuan generalisasi guardrail masih terbatas karena 12 dari 25 pesan OOS vali
 
 #### Baseline final AI-09: C2-R4B
 
-Pada 16 Desember 2026, ketua menerima C2-R4B sebagai baseline guardrail dengan keterbatasan yang terdokumentasi. Guardrail menggunakan classifier E13, evidence mode C2, pemeriksaan domain operasional, dan confidence threshold 0,39.
+Pada 16 Desember 2026, ketua menerima C2-R4B sebagai baseline guardrail dengan keterbatasan yang terdokumentasi. Konfigurasi evaluasi resmi pada checkpoint `d37b57b` menggunakan classifier E13, evidence mode C2, pemeriksaan domain operasional, dan confidence threshold 0,39.
+
+Berdasarkan keputusan ketua pada 19 Desember 2026, configuration lock aturan guardrail dibuka khusus untuk enhancement melalui PR #97, kemudian dikunci kembali. Enhancement mencakup perlindungan konteks QRIS, konteks keluhan, dan typo operasional tanpa mengubah artefak classifier E13, confidence threshold 0,39, maupun dataset historis.
+
+Pertanyaan prosedur QRIS untuk sementara berada di luar cakupan chatbot, meskipun prosedur tersebut tersedia dalam korpus SOP. Dukungan chatbot untuk prosedur QRIS ditunda hingga setelah submission. Cakupan penolakan terhadap variasi bahasa masih memiliki keterbatasan.
+
+Hasil fresh blind evaluation berupa 19/30 OOS rejection dan 4/30 valid false rejection tetap merupakan hasil historis C2-R4B pada `d37b57b`, bukan hasil pengukuran enhancement PR #97. Evaluasi blind resmi tidak diulang dan status internal acceptance tetap FAIL.
 
 Guardrail telah diintegrasikan ke lifecycle FastAPI dan endpoint `/chat`. Pertanyaan yang ditolak tidak diteruskan ke routing jawaban stok, omzet, atau generation. Pengambilan katalog stok sebagai konteks guardrail tetap dapat dilakukan sebelum keputusan penolakan.
 
 | Komponen | Konfigurasi |
 | --- | --- |
 | Classifier | E13 |
-| Guardrail | C2-R4B |
+| Guardrail | C2-R4B (baseline historis); aturan diperbarui melalui PR #97 |
 | Evidence mode | C2 |
 | Confidence threshold | 0,39 |
 | Katalog pada evaluasi | 44 produk |
@@ -561,7 +567,7 @@ Guardrail telah diintegrasikan ke lifecycle FastAPI dan endpoint `/chat`. Pertan
 
 #### Hasil evaluasi resmi AI-09
 
-Fresh blind evaluation menggunakan 60 pesan sintetis, terdiri dari 30 pesan valid dan 30 pesan out-of-scope. Evaluasi dilaksanakan satu kali setelah configuration lock.
+Fresh blind evaluation menggunakan 60 pesan sintetis, terdiri dari 30 pesan valid dan 30 pesan out-of-scope. Evaluasi dilaksanakan satu kali setelah configuration lock pada checkpoint C2-R4B `d37b57b`. Seluruh angka pada bagian ini merupakan hasil evaluasi historis sebelum enhancement PR #97 dan tidak digunakan sebagai klaim performa guardrail setelah enhancement.
 
 | Metrik | Target | Hasil | Status |
 | --- | ---: | ---: | --- |
@@ -583,10 +589,12 @@ Hasil OOS development sebesar 53/60 (88,33%) merupakan hasil pengembangan, bukan
 - Pemeriksa dataset juga terlibat dalam pengembangan pendekatan C2 melalui DS-11, sehingga evaluasi tidak diklaim sepenuhnya independen.
 - Guardrail masih dapat menerima pertanyaan di luar cakupan, khususnya pertanyaan yang menyerupai konteks operasional toko.
 - Pertanyaan valid juga dapat ditolak atau diarahkan ke intent yang salah.
-- Tidak dilakukan retraining, perubahan threshold, tuning aturan, atau pengulangan evaluasi resmi setelah configuration lock.
+- Tidak dilakukan retraining, perubahan threshold, tuning aturan, atau pengulangan evaluasi resmi selama siklus evaluasi C2-R4B yang terkunci pada `d37b57b`.
+- Setelah siklus evaluasi tersebut selesai, perubahan aturan guardrail diizinkan secara khusus melalui PR #97 berdasarkan keputusan ketua pada 19 Desember 2026. Aturan dikunci kembali setelah enhancement; artefak E13, threshold 0,39, dan dataset historis tetap dipertahankan.
+- Hasil blind historis 19/30 OOS rejection dan 4/30 valid false rejection tidak mengukur performa enhancement PR #97. Blind evaluation tidak diulang dan keterbatasan hasil evaluasi resmi tetap berlaku sebagai catatan historis.
 - Hasil lokal belum menggantikan acceptance chatbot melalui website yang telah terhubung ke seluruh layanan.
 
-Dokumentasi lengkap tersedia pada [evaluasi AI-09](docs/testing/AI-09/README.md), [protokol blind evaluation](docs/testing/AI-09/blind_protocol.md), dan [pengujian integrasi guardrail](docs/testing/AI-09/guardrail-integration.md).
+Dokumentasi lengkap tersedia pada [evaluasi AI-09](docs/testing/AI-09/README.md), [protokol blind evaluation](docs/testing/AI-09/blind_protocol.md), [pengujian integrasi guardrail](docs/testing/AI-09/guardrail-integration.md), dan [laporan guardrail enhancement PR #97](docs/testing/AI-09/guardrail-enhancement.md).
 
 
 ### Keterbatasan model intent

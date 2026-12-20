@@ -22,6 +22,7 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 | GET | /health | — | Status backend + koneksi DB | 04 |
 | POST | /auth/login | publik | Login, kembalikan token + profil | 05 |
 | POST | /auth/refresh | publik | Perbarui access token | 05 |
+| POST | /auth/logout | publik (Bearer/cookie opsional) | Cabut sesi refresh Supabase + hapus cookie; idempoten | 05 |
 | GET | /auth/me | semua | Profil + role aktif | 05 |
 | PATCH | /auth/password | semua | Ubah kata sandi sendiri, wajib kata sandi lama | 05 |
 | POST | /users | owner | Buat akun staf | 05 |
@@ -114,6 +115,16 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
    // diterima untuk kompatibilitas klien lama)
 // → { "success": true, "data": { "access_token", "expires_in", "token_type": "bearer" } }
 //   + Set-Cookie: madani_rt=<refresh token baru (rotasi)>
+
+// POST /auth/logout
+// Body tidak wajib. Access token dibaca dari Authorization Bearer bila ada dan
+// refresh token dari cookie HttpOnly madani_rt. Backend mencabut sesi Supabase
+// (scope local), termasuk fallback lewat refresh cookie bila access token sudah
+// kedaluwarsa, lalu selalu menghapus cookie dengan atribut yang sama saat dibuat.
+// Endpoint idempoten: tetap 200 meski sesi sudah tidak aktif / Supabase gagal.
+// → { "success": true, "data": { "logged_out": true } }
+//   + Set-Cookie: madani_rt=; Path=/api/v1/auth; Expires=Thu, 01 Jan 1970 00:00:00 GMT;
+//     HttpOnly; SameSite=Lax (Secure di produksi)
 
 // POST /transactions (kasir)
 {
