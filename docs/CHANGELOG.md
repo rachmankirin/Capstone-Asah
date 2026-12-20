@@ -6,6 +6,12 @@ Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
 ## Minggu 4 · 11–20 Des 2026
 
+- 2026-12-20 · [AI-09] Tambah aturan guardrail untuk keluhan dengan typo, konteks di luar toko, dan kalimat netral; pertanyaan prosedur QRIS sengaja ditolak sementara (keputusan ketua 19 Des). E13 dan threshold 0,39 tetap, blind test tidak diulang · README, intent-definition, ai-service/README, docs/testing/AI-09
+
+- 2026-12-19 · [FS-05] Logout mencabut sesi Supabase di server, menghapus cookie refresh, dan menyinkronkan logout antar-tab · api-contract, system-design, user-guide, README, frontend/README, docs/testing/FS-05
+
+- 2026-12-19 · [FS-16] Bot Telegram untuk owner: webhook ke chatbot yang sama, khusus chat terdaftar · PRD, system-design, api-contract, user-guide, README, backend/README, docs/testing/FS-16
+
 - 2026-12-19 · [AI-07][AI-12] Jelaskan versi RAG lokal dan online, susunan prompt SOP, alamat Swagger, serta sumber library dan model · README
 
 - 2026-12-19 · [FS-11][DS-10] Tombol ke dasbor Streamlit di tab Prediksi dan daftar cek impor prediksi ke project demo · README, frontend/README, user-guide, docs/testing/FS-11
