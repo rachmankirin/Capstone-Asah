@@ -12,7 +12,7 @@ export interface AuthContextType {
   updateCurrentUser: (user: AuthUser) => void;
 
   login: (credentials: LoginRequest) => Promise<AuthUser>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 export const AuthContext =

@@ -16,9 +16,27 @@ Tanggal: 19 Desember 2026. PJ: Abdur Rachman dan Fawwaz Prayitno.
 | AI service mati | Dibalas 200 berisi pesan maaf |
 | Pesan ke-31 dalam 15 menit | Dibatasi |
 
-## Uji langsung di Telegram
+## Uji endpoint produksi
 
-Belum dijalankan. Menunggu bot dibuat dan environment Vercel diisi.
+Dijalankan Fawwaz pada 19 Desember 2026 dengan payload dan header secret seperti kiriman Telegram, ke `https://madani-backend-madanipos.vercel.app/api/v1/telegram/webhook`. Kode yang di-deploy: PR #102 digabung `main`, dari fork `faizkacu/Capstone-Asah` (`0d48619`). Sumber hasil: [komentar Fawwaz di PR #102](https://github.com/rachmankirin/Capstone-Asah/pull/102).
+
+| Pesan | Hasil |
+| --- | --- |
+| `/start` | Dibalas petunjuk pemakaian |
+| `Berapa stok dada atas?` | Freezer 22 dan etalase 0, sama dengan `GET /stock` |
+| `berapa omzet tanggal 22 november` | Omzet dan jumlah transaksi sama dengan `GET /reports/daily` |
+| `Bagaimana prosedur membuka toko?` | Dijawab dari SOP |
+| `Berapa stoknya?` | 5 tombol pilihan |
+| Chat yang tidak terdaftar | Ditolak |
+| Riwayat | Semua pertanyaan muncul di `GET /chat-logs` |
+
+`getWebhookInfo` menunjukkan webhook terpasang tanpa error. Permintaan tanpa secret dicek terpisah pada hari yang sama dan ditolak 401.
+
+Setelah PR ini masuk, backend perlu di-deploy ulang dari `main`.
+
+## Uji langsung di aplikasi Telegram
+
+Belum dijalankan. Uji di atas memakai pesan buatan, bukan pesan dari aplikasi Telegram.
 
 - [ ] Akun owner: `Berapa stok dada ayam?` sama dengan halaman Persediaan.
 - [ ] Akun owner: `berapa omzet tanggal 22 november` sama dengan halaman Laporan.

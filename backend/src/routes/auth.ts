@@ -51,6 +51,16 @@ function setRefreshCookie(res: Response, token: string): void {
   });
 }
 
+function clearRefreshCookie(res: Response): void {
+  const env = getEnv();
+  res.clearCookie('madani_rt', {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: env.NODE_ENV === 'production',
+    path: '/api/v1/auth',
+  });
+}
+
 router.post('/login', authLimiter, validate({ body: loginSchema }), async (req, res) => {
   const body = req.validated!.body as { email: string; password: string };
   const result = await authService.login(body.email, body.password);
@@ -87,6 +97,20 @@ router.post('/refresh', authLimiter, validate({ body: refreshSchema }), async (r
     expires_in: result.expires_in,
     token_type: result.token_type,
   });
+});
+
+// FS-05: logout idempoten — cabut sesi Supabase bila token tersedia, selalu
+// hapus cookie refresh, dan tetap sukses bila sesi sudah tidak aktif.
+router.post('/logout', async (req, res) => {
+  const header = req.headers.authorization;
+  const accessToken = header?.startsWith('Bearer ') ? header.slice('Bearer '.length).trim() || undefined : undefined;
+  const cookieToken = typeof req.cookies?.['madani_rt'] === 'string' ? req.cookies['madani_rt'] : undefined;
+  try {
+    await authService.logout(accessToken, cookieToken);
+  } finally {
+    clearRefreshCookie(res);
+  }
+  ok(res, { logged_out: true });
 });
 
 router.get('/me', requireAuth, async (req, res) => {
