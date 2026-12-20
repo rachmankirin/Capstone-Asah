@@ -92,6 +92,8 @@ function mapMenuProduct(
     harga: Number(product.harga),
     is_active: product.is_active,
     track_stock: product.track_stock,
+    image_url: product.image_url ?? null,
+    thumbnail_url: product.thumbnail_url ?? null,
 
     stok: product.track_stock
       ? stock?.qty ?? null
@@ -164,6 +166,8 @@ export async function getMenuData(
         harga: Number(product.harga),
         is_active: product.is_active,
         track_stock: product.track_stock,
+        image_url: product.image_url ?? detail?.image_url ?? null,
+        thumbnail_url: product.thumbnail_url ?? detail?.thumbnail_url ?? null,
 
         kapasitas:
           detail?.ketersediaan?.available ?? null,
@@ -255,6 +259,35 @@ export async function deleteProduct(
     `/products/${id}`,
     authConfig(accessToken),
   );
+}
+
+export async function uploadProductImage(
+  id: string,
+  file: File,
+  accessToken: string,
+): Promise<ProductMutationResponse> {
+  const form = new FormData();
+  form.append('image', file);
+  const response = await api.post<ApiResponse<ProductMutationResponse>>(
+    `/products/${id}/image`,
+    form,
+    {
+      headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'multipart/form-data' },
+      timeout: 30000,
+    },
+  );
+  return response.data.data;
+}
+
+export async function deleteProductImage(
+  id: string,
+  accessToken: string,
+): Promise<ProductMutationResponse> {
+  const response = await api.delete<ApiResponse<ProductMutationResponse>>(
+    `/products/${id}/image`,
+    authConfig(accessToken),
+  );
+  return response.data.data;
 }
 
 // ==========================================

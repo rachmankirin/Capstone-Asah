@@ -1,11 +1,12 @@
 import DeleteConfirmModal from './DeleteConfirmModal';
-import { useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ChangeEvent, FormEvent } from 'react';
 import {
   X,
   Plus,
   Minus,
   Trash2,
+  Image as ImageIcon,
 } from 'lucide-react';
 
 import { formatRupiah } from './types/menu.types';
@@ -21,7 +22,7 @@ interface PackageModalProps {
   products: MenuProduct[];
   packages: MenuPackage[];
   onClose: () => void;
-  onSave: (item: MenuPackage) => Promise<void>;
+  onSave: (item: MenuPackage, image?: File | null, removeImage?: boolean) => Promise<void>;
   onDelete: (item: MenuPackage) => Promise<void>;
 }
 
@@ -54,6 +55,10 @@ export default function PackageModal({
     item?.is_active ?? true,
   );
 
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [removeImage, setRemoveImage] = useState(false);
+
   const [components, setComponents] =
     useState<ComponentInput[]>(
       item?.items.map((component) => ({
@@ -66,7 +71,41 @@ export default function PackageModal({
   const [busy, setBusy] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const lock = useRef(false);
+
+  const previewSrc =
+    previewUrl ??
+    (removeImage ? null : item?.thumbnail_url ?? item?.image_url ?? null);
+
+  useEffect(() => () => {
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+  }, [previewUrl]);
+
   function close() { if (!lock.current) onClose(); }
+
+  function handleImageChange(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    if (!file) return;
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setError('Format gambar harus JPEG, PNG, atau WebP.');
+      event.target.value = '';
+      return;
+    }
+    if (file.size > 4 * 1024 * 1024) {
+      setError('Ukuran gambar maksimal 4 MB.');
+      event.target.value = '';
+      return;
+    }
+    setError('');
+    setPreviewUrl(URL.createObjectURL(file));
+    setImageFile(file);
+    setRemoveImage(false);
+  }
+
+  function handleRemoveImage() {
+    setPreviewUrl(null);
+    setImageFile(null);
+    setRemoveImage(Boolean(item?.image_url || item?.thumbnail_url));
+  }
   async function handleDelete() {
     if (!item || lock.current) return;
     lock.current = true;
@@ -260,7 +299,7 @@ export default function PackageModal({
       kapasitas: capacity,
       created_at: item?.created_at ?? timestamp,
       updated_at: timestamp,
-    });
+    }, imageFile, removeImage);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Gagal menyimpan paket.');
     } finally { lock.current = false; setBusy(false); }
@@ -373,6 +412,56 @@ export default function PackageModal({
                 className={inputClass}
               />
             </label>
+
+            {/* Gambar opsional */}
+            <div className="space-y-2">
+              <span className="text-sm font-medium">
+                Gambar Paket (opsional)
+              </span>
+
+              <div className="flex items-center gap-3 rounded-xl border border-gray-200 p-3">
+                <div className="h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-gray-100">
+                  {previewSrc ? (
+                    <img
+                      src={previewSrc}
+                      alt={`Pratinjau ${nama.trim() || 'paket'}`}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center text-gray-400">
+                      <ImageIcon size={22} aria-hidden="true" />
+                    </div>
+                  )}
+                </div>
+
+                <div className="min-w-0 flex-1 space-y-2">
+                  <input
+                    id="package-image"
+                    name="image"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleImageChange}
+                    className="block w-full text-xs text-gray-600 file:mr-2 file:rounded-lg file:border-0 file:bg-brand-soft file:px-3 file:py-2 file:font-semibold file:text-brand"
+                  />
+
+                  <p className="text-xs leading-5 text-gray-500">
+                    JPEG, PNG, atau WebP, maksimal 4 MB. Gambar diubah otomatis ke WebP dan diperkecil.
+                  </p>
+
+                  {previewSrc && (
+                    <button
+                      type="button"
+                      disabled={busy || confirmDelete}
+                      onClick={handleRemoveImage}
+                      className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
+                    >
+                      <Trash2 size={14} />
+                      Hapus gambar
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
 
             {/* Komposisi */}
             <div className="space-y-3">

@@ -43,6 +43,7 @@ export default function OrdersPage() {
   const [error, setError] = useState('');
   const [revision, setRevision] = useState(0);
   const [cart, setCart] = useState<CartItem[]>([]);
+  const [reviewItems, setReviewItems] = useState<CartItem[]>([]);
   const [note, setNote] = useState('');
   const [channel, setChannel] = useState<SalesChannel>('offline');
   const [method, setMethod] = useState<PaymentMethod>('tunai');
@@ -131,6 +132,7 @@ export default function OrdersPage() {
     }
   }
   function begin() {
+    setReviewItems(cart.map((item) => ({ ...item })));
     setTx(null);
     setActionError('');
     setPayment(true);
@@ -358,6 +360,7 @@ export default function OrdersPage() {
         }}
         onDetail={setDetail}
         onPay={t => {
+          setReviewItems([]);
           setTx(t);
           setActionError('');
           setPayment(true);
@@ -435,11 +438,14 @@ export default function OrdersPage() {
               method={tx?.payment_method ?? retry?.payment_method ?? method}
               total={tx ? Number(tx.total) : retry?.total_confirm ?? total ?? 0}
               transaction={tx}
+              items={reviewItems}
+              catalog={catalog}
               busy={busy}
               error={actionError}
               onClose={() => {
                 setPayment(false);
                 setTx(null);
+                setReviewItems([]);
               }}
               onCreate={create}
               onSettle={settle}

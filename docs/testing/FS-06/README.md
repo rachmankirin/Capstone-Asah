@@ -32,4 +32,6 @@ CRUD menu/paket, persediaan, sorting dan pagination dilaporkan berjalan normal. 
 
 Lampirkan screenshot Postman dan tampilan desktop/HP aktual pada PR atau folder dokumentasi ini. Samarkan data sensitif. Bukti gambar belum disertakan.
 
+Hasil fitur gambar produk opsional dan tampilan gambar di ringkasan pesanan: [gambar-produk.md](gambar-produk.md).
+
 Stock opname (FS-09) dan transaksi POS (FS-07) tidak dinyatakan selesai berdasarkan pengujian ini.

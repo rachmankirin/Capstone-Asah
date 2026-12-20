@@ -119,7 +119,7 @@ FS memfinalkan tipe kolom dan constraint, DS memastikan kolom untuk EDA tersedia
 | Tabel | Kolom utama | Dipakai oleh | Catatan |
 | --- | --- | --- | --- |
 | profiles | id (= auth.users.id), nama, role | FS | role: staf_dapur, kasir, owner |
-| products | id, nama, kategori, unit, harga, is_active, track_stock | Semua | kategori: potongan_ayam, paket, nasi, perkedel, minuman, es_krim, lainnya. `unit = 'paket'` menandai menu paket. Lokasi penyimpanan diturunkan dari kategori. Ambang minimum ada di `stock_thresholds` |
+| products | id, nama, kategori, unit, harga, is_active, track_stock, image_path, image_thumb_path, image_updated_at | Semua | kategori: potongan_ayam, paket, nasi, perkedel, minuman, es_krim, lainnya. `unit = 'paket'` menandai menu paket. Lokasi penyimpanan diturunkan dari kategori. Ambang minimum ada di `stock_thresholds`. Gambar opsional hanya disimpan sebagai object key di Supabase Storage (`product-images`), bukan binary di DB |
 | stock_balances | product_id, location, qty, updated_at | FS, AI | location: freezer, etalase, gudang (semua kategori selain potongan ayam). CHECK qty >= 0. Diubah hanya oleh fungsi Postgres. Baris dibuat di muka untuk semua produk ber-stok (`track_stock = true`) × lokasi |
 | stock_movements | id, product_id, type, from_location, to_location, qty, transaction_id, closing_session_id, is_dummy, created_by, created_at | FS, DS | type: masuk, goreng, jual, alokasi_perkedel, sisa_ke_perkedel, produksi_perkedel, koreksi. Sumber utama EDA jam sibuk goreng |
 | perkedel_material_movements | id, source, kind, qty, stock_movement_id, reason, is_dummy, created_by, created_at | FS | Ledger 0022 untuk alokasi, sisa, pemakaian, dan koreksi. View `perkedel_material_balance` menjumlahkan mutasi non-dummy per sumber. |
@@ -189,7 +189,8 @@ Private network atau IP whitelist backend→AI boleh ditambahkan sebagai lapisan
 | PATCH | /users/:id/password | Owner | Reset kata sandi karyawan | FS-05 |
 | DELETE | /users/:id | Owner | Hapus karyawan tanpa riwayat aktivitas | FS-05 |
 | GET | /products?include_inactive=true | Semua (include_inactive hanya owner) | Daftar menu, harga, batas minimum, komposisi paket; owner dapat melihat produk nonaktif untuk diaktifkan kembali | FS-06 |
-| POST, PUT, DELETE | /products, /products/:id | Owner | Kelola menu dan paket (CRUD); paket wajib disertai resep | FS-06 |
+| POST, PUT, DELETE | /products, /products/:id | Owner | Kelola menu dan paket (CRUD); paket wajib disertai resep. Respons menyertakan `image_url`/`thumbnail_url` nullable | FS-06 |
+| POST, DELETE | /products/:id/image | Owner | Unggah/ganti atau hapus gambar produk opsional; multipart `image`, maks. 4 MB, diproses menjadi WebP + thumbnail | FS-06 |
 | PUT | /paket/:id/items | Owner | Ganti resep paket (`paket_items`) | FS-06 |
 | GET | /stock?location= | Semua | Saldo per produk per lokasi + status di bawah minimum | FS-06, FS-07, FS-13 |
 | POST | /stock/in | Staf dapur, owner | Stok masuk Freezer/gudang, termasuk alokasi bahan perkedel | FS-06 |
@@ -800,6 +801,7 @@ autentikasi.
 - API key Gemini hanya ada di `.env` AI service; tidak pernah di frontend, backend, atau repo.
 - Bot Telegram (FS-16) hanya menjawab chat pribadi yang terdaftar di `TELEGRAM_OWNER_LINKS`, dan role owner serta status aktif dicek ulang setiap pesan. Token bot tidak disimpan di server; token hanya dipakai di laptop saat mendaftarkan webhook. Pertanyaan dan jawabannya, termasuk angka omzet, melewati server Telegram.
 - Tidak ada secret di kode frontend; kunci Supabase di frontend tidak dipakai (keputusan D2).
+- Gambar produk menu dan paket (FS-06) disimpan di bucket Supabase Storage publik `product-images` (batas bucket 5 MB, `image/webp`) dan dilayani CDN; PostgreSQL hanya menyimpan `image_path`/`image_thumb_path`/`image_updated_at`. Hanya backend `service_role` yang menulis/menghapus object. Backend memvalidasi magic bytes JPEG/PNG/WebP, menolak SVG/animasi/file > 4 MB (di bawah batas body Vercel 4,5 MB), lalu memproses ulang dengan `sharp` menjadi WebP maksimal 1200 px dan thumbnail 320 px (metadata EXIF/GPS terbuang) dengan path content-hash. Frontend memakai `thumbnail_url` untuk daftar dan `image_url` untuk detail, dengan fallback placeholder saat gambar kosong/gagal dimuat. Detail kontrak: `docs/api-contract.md` bagian FS-06 — Gambar produk.
 
 **Penanganan kegagalan** (Project Plan bagian E dan F, checklist B6, B24, D25):
 

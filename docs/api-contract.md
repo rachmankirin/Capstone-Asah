@@ -34,6 +34,8 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 | POST | /products | owner | Tambah menu/bahan | 06 |
 | PUT | /products/:id | owner | Ubah menu/bahan | 06 |
 | DELETE | /products/:id | owner | Hapus fisik (ditolak bila berjejak) | 06 |
+| POST | /products/:id/image | owner | Unggah/ganti gambar produk opsional (`multipart/form-data`, field `image`, JPEG/PNG/WebP maks. 4 MB) | 06 |
+| DELETE | /products/:id/image | owner | Hapus gambar produk opsional | 06 |
 | PUT | /paket/:id/items | owner | Ganti seluruh resep paket | 06 |
 | GET | /stock?location= | semua | Saldo per produk per lokasi + status menipis | 06 |
 | POST | /stock/in | staf dapur, owner | Stok masuk freezer/gudang + alokasi perkedel | 06 |
@@ -95,6 +97,9 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 | 409 | TRANSACTION_CANCELLED | Membatalkan transaksi yang sudah dibatalkan |
 | 409 | PRODUCT_HAS_HISTORY | Menghapus/ubah produk yang sudah berjejak |
 | 409 | PRODUCT_HAS_STOCK | Menonaktifkan produk yang masih memiliki stok lebih dari 0 |
+| 400 | VALIDATION_ERROR | Gambar produk tidak ada, salah format/dimensi, atau melebihi 4 MB |
+| 401/403 | UNAUTHORIZED / FORBIDDEN | Unggah/hapus gambar hanya untuk owner terautentikasi |
+| 429 | RATE_LIMITED | Terlalu banyak unggahan gambar dari akun yang sama |
 | 422 | (Pydantic) | Input ditolak AI service → dipetakan `VALIDATION_ERROR` |
 | 429 | RATE_LIMITED | Terlalu banyak percobaan login/refresh dari satu IP |
 | 502 | AI_ERROR | AI service gagal memproses atau respons tidak sesuai kontrak |
@@ -169,6 +174,13 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 Bentuk lengkap endpoint internal dan skema AI service: `system-design.md` bagian
 **Endpoint internal backend** dan **AI service (FastAPI)**.
 
+
+### FS-06 — Gambar produk (opsional)
+
+- Respons produk di `GET /products` (produk dan daftar `paket`) serta respons `POST/PUT/DELETE /products(/:id/image)` menambahkan `image_url` dan `thumbnail_url` (nullable). Field tersebut berisi URL publik Supabase Storage `product-images`; tidak ada binary/base64 di JSON.
+- `POST /products/:id/image` menerima `multipart/form-data` dengan satu field `image`. File divalidasi magic bytes (JPEG/PNG/WebP), diproses server menjadi WebP maksimal 1200 px dan thumbnail 320 px, lalu disimpan ke Storage. Format lain, SVG, gambar animasi, file kosong, atau ukuran > 4 MB ditolak 400 `VALIDATION_ERROR`. Endpoint gambar berlaku sama untuk menu dan paket karena paket juga disimpan sebagai baris `products`; `id` pada endpoint adalah id produk paket.
+- `DELETE /products/:id/image` menghapus gambar dan object Storage secara best-effort; produk tetap ada tanpa gambar. Mengganti gambar memakai path content-hash baru dan membersihkan object lama; objek publik yang sudah di-cache CDN dapat tetap terlihat sementara di URL lama.
+- `GET /products/:id/image` bukan endpoint unduhan; URL gambar dilayani langsung oleh Storage/CDN publik. Frontend hanya memakai `image_url`/`thumbnail_url` yang diberikan backend.
 
 ### FS-16 — Bot Telegram owner
 

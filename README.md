@@ -68,6 +68,7 @@ Status per 16 Des 2026:
 | Authentication berbasis role | Wajib | FS | Selesai; logout mencabut sesi server (`POST /auth/logout`) dan menghapus cookie refresh |
 | Manajemen stok dua tahap (Freezer → Etalase) + alokasi perkedel | Wajib | FS | Selesai |
 | POS kasir dengan pengurangan stok otomatis | Wajib | FS | Selesai |
+| Gambar produk opsional | Tambahan | FS | Selesai: gambar WebP + thumbnail di Supabase Storage (bukan di PostgreSQL), tampil di katalog dan ringkasan pesanan saat **Proses pesanan** |
 | Stock opname terkunci | Wajib | FS | Selesai |
 | Dashboard penjualan | Wajib | FS | Selesai: `/owner/reports` menampilkan omzet, transaksi, kerugian, produk, aktivitas per jam, dan label data contoh; tab DS-08, sentimen ulasan, serta riwayat chatbot memakai endpoint backend yang tersedia |
 | Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Selesai: model E13 dan endpoint `/predict-intent`; dua target evaluasi belum tercapai (lihat bagian model), AI service belum di-deploy |
