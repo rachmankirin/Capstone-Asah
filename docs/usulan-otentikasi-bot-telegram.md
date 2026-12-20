@@ -1,6 +1,6 @@
 # Usulan: Otentikasi Bot Telegram Owner Tanpa `TELEGRAM_OWNER_LINKS`
 
-Status: **usulan, menunggu persetujuan ketua** · 20 Desember 2026 · Issue usulan: #107
+Status: **rencana lanjutan — Opsi A dipilih ketua; implementasi dikerjakan setelah pengumpulan** · 20 Desember 2026 · Issue usulan: #107
 
 Dokumen ini hanya rancangan. Belum ada perubahan kode, kontrak API, skema database, atau UI yang dikerjakan.
 
@@ -10,8 +10,8 @@ Bot Telegram owner (`FS-16`) saat ini menentukan siapa yang boleh memakai bot me
 
 Usulan ini mengganti daftar statis tersebut dengan autentikasi mandiri owner di Telegram:
 
-- **Opsi A (rekomendasi):** kode pairing sekali pakai yang dibuat owner dari halaman web yang sudah login, lalu dikirim ke bot. Sesi bot berlaku 2 jam dan dapat dicabut dari web atau `/logout`. Tidak ada password yang diketik di chat Telegram.
-- **Opsi B:** kata sandi khusus bot yang dibuat owner dari web lalu diketik di Telegram. Sesi berlaku 2 jam dengan rate limit/lockout, hash Argon2id/scrypt, dan pencabutan. Opsi ini menjawab permintaan literal “memasukkan password di Telegram”, tetapi pesan password tetap tersimpan di riwayat Telegram.
+- **Opsi A (dipilih ketua):** kode pairing sekali pakai yang dibuat owner dari halaman web yang sudah login, lalu dikirim ke bot. Sesi bot berlaku 2 jam dan dapat dicabut dari web atau `/logout`. Tidak ada password yang diketik di chat Telegram.
+- **Opsi B:** kata sandi khusus bot yang dibuat owner dari web lalu diketik di Telegram. Sesi berlaku 2 jam dengan rate limit/lockout, hash Argon2id/scrypt, dan pencabutan. Opsi ini menjawab permintaan literal “memasukkan password di Telegram”, tetapi password tetap dikirim ke chat dan berisiko tersimpan di perangkat/riwayat meskipun bot dapat mencoba menghapus pesan masuk di chat pribadi lewat `deleteMessage`.
 
 Keduanya menghapus ketergantungan pada `TELEGRAM_OWNER_LINKS`, sehingga owner bisa menautkan dan mencabut akses secara mandiri setelah serah terima.
 
@@ -41,16 +41,16 @@ Keduanya menghapus ketergantungan pada `TELEGRAM_OWNER_LINKS`, sehingga owner bi
 
 ## Perbandingan opsi
 
-| Kriteria | Opsi A — kode pairing dari web (rekomendasi) | Opsi B — password khusus bot di Telegram |
+| Kriteria | Opsi A — kode pairing dari web (dipilih ketua) | Opsi B — password khusus bot di Telegram |
 | --- | --- | --- |
 | Ramah owner setelah serah terima | Tinggi: login web → buat kode → kirim ke bot; cabut dari web | Tinggi: atur password bot di web, lalu `/login` di bot |
-| Password di riwayat Telegram | Tidak ada | Ada; bot tidak dapat menghapus pesan masuk pengguna |
-| Risiko utama | Kode deep link dapat terlihat sebelum kedaluwarsa (dimitigasi TTL pendek, sekali pakai, hash) | Password tersimpan di chat/perangkat; risiko shoulder-surfing dan riwayat |
+| Password di riwayat Telegram | Tidak ada | Ada; bot dapat menghapus pesan masuk di chat pribadi lewat `deleteMessage` (hanya pesan berumur <48 jam), tetapi penghapusan best-effort dan salinan di perangkat/notifikasi/backup tetap berisiko |
+| Risiko utama | Kode deep link dapat terlihat sebelum kedaluwarsa (dimitigasi TTL pendek, sekali pakai, hash) | Password dikirim ke chat dan berisiko tersimpan di perangkat/notifikasi/backup; risiko shoulder-surfing |
 | Verifikasi identitas | Sesi web owner + profil owner aktif | Password bot + profil owner aktif |
 | Kompleksitas | Menengah: tabel kode, tabel sesi, UI web, perintah bot | Menengah–tinggi: tabel password, tabel sesi, state percakapan login, rate limit/lockout |
-| Rekomendasi | **Disetujui untuk diimplementasikan lebih dulu** | Cadangan bila ketua menghendaki password diketik di Telegram |
+| Rekomendasi | **Dipilih ketua, dikerjakan setelah pengumpulan** | Tidak dipilih; cadangan bila ketua menghendaki password diketik di Telegram |
 
-## Opsi A — kode pairing sekali pakai (rekomendasi)
+## Opsi A — kode pairing sekali pakai (dipilih ketua)
 
 ### Alur owner
 
@@ -84,11 +84,11 @@ Kedua tabel hanya diakses `service_role` (backend), dengan RLS mengaktifkan peno
 
 1. Owner login ke web dan membuka **Pengaturan → Telegram**.
 2. Owner membuat **kata sandi bot** (bukan password akun utama), minimal 12 karakter. Backend menyimpan hash Argon2id (atau scrypt dengan parameter OWASP bila Argon2id tidak tersedia di runtime) dan mencabut semua sesi bot lama saat password diubah.
-3. Di bot, owner menjalankan `/login <email>`; bot membalas meminta password. Pesan password berikutnya diproses sebagai kredensial login lalu dibuang dari memori setelah verifikasi.
+3. Di bot, owner menjalankan `/login <email>`; bot membalas meminta password. Pesan password berikutnya diproses sebagai kredensial login lalu dibuang dari memori setelah verifikasi; bot segera mencoba menghapus pesan password tersebut dengan `deleteMessage`.
 4. Backend memverifikasi password dengan fungsi verifikasi hash yang constant-time, mengecek profil owner aktif, lalu membuat sesi `chat_id ↔ profile_id` 2 jam. Password yang salah menghasilkan pesan generik, tidak membocorkan apakah email terdaftar, dan menambah penghitung gagal.
 5. Owner dapat `/logout`; perubahan password dari web atau penonaktifan profil langsung membatalkan sesi. Setelah 2 jam owner harus login ulang.
 
-Karena bot tidak bisa menghapus pesan masuk, bot wajib memberi peringatan agar owner menghapus pesan password setelah dikirim. Ini risiko residual yang tidak bisa dihilangkan sepenuhnya; karena itu Opsi A lebih direkomendasikan.
+Di chat pribadi, bot dapat menghapus pesan masuk lewat metode [`deleteMessage`](https://core.telegram.org/bots/api#deletemessage) selama pesan dikirim kurang dari 48 jam yang lalu. Meski begitu, penghapusan bersifat best-effort: salinan yang sudah tampil di notifikasi, backup, atau perangkat lain tidak dapat dijamin ikut hilang, dan kegagalan panggilan API tidak bisa dihilangkan. Karena itu Opsi A tetap lebih direkomendasikan: password tidak pernah dikirim ke chat Telegram.
 
 ### Data (draft)
 
@@ -129,12 +129,14 @@ Karena bot tidak bisa menghapus pesan masuk, bot wajib memberi peringatan agar o
 
 ## Dampak dokumentasi dan rollout
 
-Jika disetujui, implementasi akan memperbarui: `docs/system-design.md` (keputusan, kontrak, env), `docs/api-contract.md` (endpoint baru), `docs/database-schema.md` + migration baru, `docs/user-guide.md`, `backend/README.md`, `frontend/README.md`, `docs/testing/FS-16/README.md`, dan status di `README.md`. Baris CHANGELOG ditulis di deskripsi PR (bukan mengubah `docs/CHANGELOG.md`).
+Karena Opsi A sudah dipilih ketua dan implementasi dikerjakan setelah pengumpulan, PR implementasi nanti akan memperbarui: `docs/system-design.md` (keputusan, kontrak, env), `docs/api-contract.md` (endpoint baru), `docs/database-schema.md` + migration baru, `docs/user-guide.md`, `backend/README.md`, `frontend/README.md`, `docs/testing/FS-16/README.md`, dan status di `README.md`. Baris CHANGELOG ditulis di deskripsi PR (bukan mengubah `docs/CHANGELOG.md`).
 
-Rollout: deploy backend baru → verifikasi endpoint & migrasi → deploy frontend/UI → tautkan owner lewat kode/password → setelah lolos, hapus `TELEGRAM_OWNER_LINKS` dari Vercel dan dokumentasi. Jangan menghapus fallback lama sebelum uji live baru lolos.
+Rollout: deploy backend baru → verifikasi endpoint & migrasi → deploy frontend/UI → tautkan owner lewat kode pairing (Opsi A) → setelah lolos, hapus `TELEGRAM_OWNER_LINKS` dari Vercel dan dokumentasi. Jangan menghapus fallback lama sebelum uji live baru lolos.
 
-## Keputusan yang diminta
+## Keputusan ketua
 
-1. Pilih **Opsi A** (rekomendasi) atau **Opsi B**.
-2. Setujui perubahan skema, endpoint, dan UI sebagai lanjutan FS-16 (atau tentukan kode tugas baru).
-3. Setujui implementasi dilakukan di PR terpisah setelah dokumen ini disetujui; Issue #107 menjadi catatan persetujuan.
+Diputuskan pada review PR #108 (20 Desember 2026):
+
+1. **Opsi A dipilih** (kode sekali pakai dari web); owner tidak perlu mengetik password di Telegram.
+2. **Implementasi dikerjakan setelah pengumpulan, bukan hari ini.** Untuk demo, `TELEGRAM_OWNER_LINKS` masih cukup.
+3. Kode tugas tetap **FS-16**. Perubahan skema (dua tabel), tiga endpoint, halaman pengaturan, dan alur login bot diimplementasikan di **PR terpisah** setelah pengumpulan. Issue #107 menjadi catatan persetujuan.
