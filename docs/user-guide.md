@@ -71,8 +71,9 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 ## 6. Pesanan dan pembayaran (Owner dan Kasir)
 
 1. Buka **Pesanan** dan pastikan toko sudah dibuka.
-2. Tekan **Tambah** pada menu yang dipesan. Tombolnya berubah jadi **−  jumlah  +**, jadi jumlah bisa diatur langsung di katalog atau di keranjang. Di HP, jumlah item dan total selalu terlihat di atas layar; tekan baris itu untuk membuka keranjang. Isi catatan bila diperlukan.
+2. Tekan **Tambah** pada menu yang dipesan. Tombolnya berubah jadi **−  jumlah  +**. Jumlahnya juga bisa **langsung diketik**, di katalog maupun di keranjang. Kalau stok tidak cukup, jumlahnya berhenti di yang tersedia. Di HP, jumlah item dan total selalu terlihat di atas layar; tekan baris itu untuk membuka keranjang. Isi catatan bila diperlukan.
    - **Paket Besar** dan **Paket Hemat** cukup dipilih jumlahnya. Potongan ayamnya dibagi rata otomatis: Paket Besar mulai dari Dada Atas (3 paket = 2 Dada Atas + 1 Paha Atas), Paket Hemat mulai dari Paha Bawah (3 paket = 2 Paha Bawah + 1 Dada Bawah). Kalau satu potongan habis, sisanya memakai potongan yang lain. Pembagiannya tertulis di bawah nama paket.
+   - **Pesanan paket minimal 2.** Paket pertama langsung terisi 2, dan 1 Paket Besar + 1 Paket Hemat juga boleh.
    - Dua paket digabung hanya kalau namanya sama kecuali nama potongan di belakangnya, dan harga serta isi lainnya sama. Kalau owner mengubah harga salah satunya, keduanya tampil terpisah.
    - **Jenis pesanan:** pilih **Bawa pulang**, **Makan di tempat** (otomatis ditambah pajak resto 10%), atau **Antar** (isi biaya antar, kosongkan kalau gratis).
    - **Surcharge luar jam:** tercentang otomatis sebelum 07.00 dan setelah 20.00, menambah 5%. Kasir bisa mengubah centangnya. Untuk ojol tidak tercentang otomatis.
@@ -165,6 +166,10 @@ Ikon lonceng di kanan atas menampilkan pemberitahuan singkat sesuai role. Badge 
 - **Stok perlu perhatian:** jumlah item habis dan menipis. Owner melihat seluruh lokasi, Kasir melihat etalase, dan Staf Dapur melihat persediaan. Produk dengan stok 0 tetap dihitung habis meskipun ambang minimum belum diatur.
 - **Sesi toko:** Owner dan Kasir melihat status sesi toko: sesi lama masih terbuka, toko belum dibuka hari ini, toko sedang buka beserta tanggal/jam buka, atau toko sudah tutup beserta tanggal/jam buka dan tutup.
 - Notifikasi dimuat ulang setiap panel dibuka. Tekan ikon muat ulang di panel untuk mengambil data terbaru. Notifikasi dihitung dari data terkini dan tidak disimpan sebagai riwayat terpisah.
+
+### Getar saat stok menipis
+
+HP bergetar dan menampilkan nama menunya kalau transaksi membuat stok menipis. Selama aplikasi terbuka, stok juga diperiksa tiap menit. Getar hanya ada di HP Android; di iPhone hanya pesannya yang tampil.
 
 ### Yang Baru
 

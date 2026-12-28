@@ -236,6 +236,33 @@ R4–R6 mengganti asumsi H20 ("tidak ada diskon, pajak, atau service charge"). F
 
 **Belum dijawab mitra:** batas minimum dan jarak untuk biaya antar beserta tarifnya (R6), apakah surcharge berlaku juga untuk ojol (R5), dan apakah pesanan untuk tanggal lain memakai uang muka (R7).
 
+## 5e. Revisi lanjutan (29 Des)
+
+Daftar diterima ketua, 29 Des 2026. Pembagian ditetapkan ketua.
+
+| # | Permintaan | Prioritas | Kode | PJ |
+| --- | --- | --- | --- | --- |
+| R10 | Pesan paket minimal 2, setelah itu bebas (3, 4, 5) | 1 | FS-07 | Abdur |
+| R11 | Jumlah bisa diketik langsung, dan menambah pesanan lebih nyaman | 1 | FS-07 | Abdur |
+| R12 | HP bergetar saat stok menipis | 1 | FS-07 | Abdur |
+| R13 | Pembayaran Transfer dan Debit | 1 | FS-21 | Abdur |
+| R14 | Harga khusus ojol | 1 | FS-21 | Abdur |
+| R15 | Pesanan punya status DP dan Lunas; data dan nota pesanan dipisah dari eceran | 1 | FS-22 | Abdur |
+| R16 | Peran staf minuman dan es krim; akun dibuat sesuai kebutuhan | 1 | FS-25 | Fawwaz |
+| R17 | Wajib ganti password saat pertama login; lupa password diatur ulang admin | 1 | FS-25 | Fawwaz |
+| R18 | Data contoh dibersihkan sebelum dipakai sungguhan | 1 | FS-14 | Fawwaz |
+| R19 | Stok masuk beberapa produk sekaligus | 1 | FS-06 | Raditya |
+| R20 | Koreksi stok: produk dan lokasi di baris terpisah | 2 | FS-06 | Raditya |
+| R21 | Laporan per bulan dan per tahun, eceran dan pesanan terpisah | 2 | FS-23 | Raditya |
+| R22 | Tampilan landscape di HP | 2 | FS-24 | Raditya |
+| R23 | Menu bahan baku (sedotan, cup, dan lainnya) | 3 | FS-26 | Fawwaz (database, API), Raditya (halaman) |
+
+**Asumsi yang perlu dicek mitra:** minimal 2 paket dihitung dari semua paket di satu pesanan (1 Besar + 1 Hemat boleh); harga ojol sama untuk semua platform; staf minuman dan es krim adalah satu peran.
+
+**Belum jelas:** penjelasan data pesanan di daftar aslinya terpotong ("data pesanan (pre-order) adalah ..."). Kalimat "pesanan yang tidak jadi masuk ke eceran" diartikan: barangnya kembali bisa dijual eceran. Nasib uang DP kalau pesanan batal belum ditentukan.
+
+**R18 menghapus data.** Sebelum dijalankan, perlu cadangan database dan daftar data yang dihapus yang disetujui ketua.
+
 ---
 
 ## 6. Catatan

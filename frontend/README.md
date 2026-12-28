@@ -99,6 +99,7 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 
 - Halaman Pesanan untuk Owner dan Kasir (`/owner/orders` dan `/kasir/orders`).
 - Katalog menu dan paket, pencarian, keranjang, jumlah item, catatan dan konfirmasi total. Jumlah bisa diatur langsung di kartu menu; di layar kecil, tab dan total belanja menempel di atas.
+- Jumlah bisa diketik (`QtyInput.tsx`), pesanan paket minimal 2, dan HP bergetar saat stok menipis (`utils/vibrate.ts`).
 - Paket Besar dan Paket Hemat masing-masing tampil sebagai satu menu (`packageGroups.ts`). Potongan ayam dibagi otomatis ke produk paket yang sudah ada, jadi `POST /transactions`, stok, dan laporan tidak berubah.
 - Kartu katalog dan keranjang menu/paket memakai `thumbnail_url`/`image_url` dari backend dengan placeholder yang sama ukurannya; setelah **Proses pesanan**, modal pembayaran menampilkan ringkasan menu/paket yang dipesan beserta gambar/thumbnail, jumlah, harga satuan, dan subtotal.
 - Di layar <640 px, katalog dan keranjang **tidak merender elemen `<img>`** (bukan sekadar `display:none`) sehingga gambar produk tidak diunduh di mobile; thumbnail kecil (dari `thumbnail_url`) tetap tampil di ringkasan **Proses pesanan**. Di ≥640 px, thumbnail katalog/keranjang tampil. Aturan ini berlaku untuk menu maupun paket.

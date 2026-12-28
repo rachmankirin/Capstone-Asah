@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
 import FeeBreakdown from './FeeBreakdown';
 import { calculateCartTotal, calculateFees, formatRupiah, isOutsideNormalHours, ORDER_TYPE_LABELS, wibDate } from './orders.utils';
-import { entryQty, splitQty, type CatalogEntry } from './packageGroups';
+import { entryQty, packageMinimumError, splitQty, type CatalogEntry } from './packageGroups';
 import type { OrderProduct, OrderType, Preorder, PreorderInput, SalesChannel } from './types/orders.types';
 
 const field = 'mt-1 w-full rounded-lg border border-gray-200 bg-white p-3 text-sm';
@@ -47,7 +47,7 @@ export default function PreorderForm({ preorder, entries, catalog, busy, error, 
     : !pickup ? 'Isi tanggal dan jam ambil.'
       : date < today ? 'Tanggal ambil sudah lewat.'
         : !filled.length || filled.length !== rows.length ? 'Lengkapi menu dan jumlahnya.'
-          : '';
+          : packageMinimumError(items, catalog);
   const setRow = (index: number, change: Partial<{ entryId: string; qty: string }>) =>
     setRows(old => old.map((r, i) => i === index ? { ...r, ...change } : r));
 

@@ -2,9 +2,10 @@ import { Minus, Plus, ShoppingCart } from 'lucide-react';
 import Select from '../../components/ui/Select';
 import { formatRupiah, ORDER_TYPE_LABELS, validateCart } from './orders.utils';
 import FeeBreakdown from './FeeBreakdown';
+import QtyInput from './QtyInput';
 import ProductThumb from './ProductThumb';
 import { useShowProductImage } from './useShowProductImage';
-import { addEntry, describeSplit, entryQty, type CatalogEntry } from './packageGroups';
+import { addEntry, describeSplit, entryQty, packageMinimumError, type CatalogEntry } from './packageGroups';
 import type { CartItem, OrderFees, OrderProduct, OrderType, PaymentMethod, SalesChannel } from './types/orders.types';
 export default function OrderCart({ cart, catalog, entries, fees, note, channel, method, orderType, surcharge, deliveryFee, onOrderType, onSurcharge, onDeliveryFee, onNote, onChannel, onMethod, onQty, onRemoveMissing, disabled, onCheckout }: {
   cart: CartItem[];
@@ -23,12 +24,12 @@ export default function OrderCart({ cart, catalog, entries, fees, note, channel,
   onNote: (v: string) => void;
   onChannel: (v: SalesChannel) => void;
   onMethod: (v: PaymentMethod) => void;
-  onQty: (entry: CatalogEntry, delta: 1 | -1) => void;
+  onQty: (entry: CatalogEntry, qty: number) => void;
   onRemoveMissing: (id: string) => void;
   disabled: boolean;
   onCheckout: () => void;
 }) {
-  const errors = cart.length ? validateCart(cart, catalog) : [];
+  const errors = cart.length ? [...validateCart(cart, catalog), packageMinimumError(cart, catalog)].filter(Boolean) : [];
   const showImage = useShowProductImage();
   // Satu baris per menu; paket gabungan tidak dipecah jadi dua baris.
   const rows = [...new Set(cart.map(i => entries.find(e => e.variants.some(v => v.product.id === i.product_id)) ?? i.product_id))];
@@ -85,19 +86,17 @@ export default function OrderCart({ cart, catalog, entries, fees, note, channel,
           <button
             type="button"
             aria-label={`Kurangi ${entry.nama}`}
-            onClick={() => onQty(entry, -1)}
+            onClick={() => onQty(entry, qty - 1)}
             className="flex h-9 w-9 items-center justify-center rounded border"
           >
             <Minus size={14} />
           </button>
-          <span className="min-w-5 text-center text-sm tabular-nums">
-            {qty}
-          </span>
+          <QtyInput label={`Jumlah ${entry.nama}`} qty={qty} disabled={disabled} onChange={v => onQty(entry, v)} className="h-9 w-12 text-sm" />
           <button
             type="button"
             aria-label={`Tambah ${entry.nama}`}
             disabled={disabled || addEntry(cart, entry, catalog) === null}
-            onClick={() => onQty(entry, 1)}
+            onClick={() => onQty(entry, qty + 1)}
             className="flex h-9 w-9 items-center justify-center rounded border disabled:opacity-40"
           >
             <Plus size={14} />

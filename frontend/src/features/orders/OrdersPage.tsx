@@ -18,9 +18,10 @@ import PaymentSuccessModal from './PaymentSuccessModal';
 import StoreModal from './StoreModal';
 import { isAxiosError } from 'axios';
 import { getOrderCatalog, getOrdersError, getStoreCurrent, getTransactions, getClosingItems, createTransaction, settlePayment, openStore, reopenStore, closeStore, voidTransaction, cancelOjolOrder, markLossSettled, getPreorders, createPreorder, updatePreorder, cancelPreorder, processPreorder } from './services/orders.service';
-import { addEntry, buildCatalogEntries, removeEntry, type CatalogEntry } from './packageGroups';
+import { buildCatalogEntries, countPackages, entryQty, MIN_PACKAGES, setEntryQty, type CatalogEntry } from './packageGroups';
+import { vibrateAlert } from '../../utils/vibrate';
 import { buildTransactionRequest, newClientRef, calculateCartTotal, calculateFees, isOutsideNormalHours, formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, sortTransactions, transactionFees, wibDate } from './orders.utils';
-import type { ClosingItem, CloseStoreRequest, CreateTransactionRequest, Transaction, CartItem, OrderProduct, TransactionHistoryItem, StoreCurrent, OrderDisplayStatus, PaymentMethod, SalesChannel, CancelReason, OrderFees, OrderType, Preorder, PreorderInput } from './types/orders.types';
+import type { ClosingItem, CloseStoreRequest, CreateTransactionRequest, CreateTransactionResult, Transaction, CartItem, OrderProduct, TransactionHistoryItem, StoreCurrent, OrderDisplayStatus, PaymentMethod, SalesChannel, CancelReason, OrderFees, OrderType, Preorder, PreorderInput } from './types/orders.types';
 export default function OrdersPage() {
   const { accessToken, user } = useAuth();
   const navigate = useNavigate();
@@ -37,6 +38,8 @@ export default function OrdersPage() {
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
+  const [qtyWarning, setQtyWarning] = useState('');
+  const [lowStock, setLowStock] = useState<CreateTransactionResult['low_stock']>([]);
   const [retry, setRetry] = useState<CreateTransactionRequest | null>(null);
   const lock = useRef(false);
   const [catalog, setCatalog] = useState<OrderProduct[]>([]);
@@ -59,7 +62,7 @@ export default function OrdersPage() {
   const [category, setCategory] = useState<CatalogCategory>('all');
   const [sort, setSort] = useState<CatalogSort>('asc');
   const [page, setPage] = useState(1);
-  const [size, setSize] = useState(6);
+  const [size, setSize] = useState(12);
   const [filter, setFilter] = useState<OrderDisplayStatus | 'all'>('all');
   const [historyPage, setHistoryPage] = useState(1);
   const [historySize, setHistorySize] = useState(5);
@@ -120,10 +123,17 @@ export default function OrdersPage() {
   const processingFees = processing && preorderFees(processing.preorder, catalog);
   const disabled = loading || !!error || busy || !!retry || store?.sesi?.status !== 'open' || !!store?.sesi_tertunda;
   const itemCount = cart.reduce((n, i) => n + i.qty, 0);
-  function changeQty(entry: CatalogEntry, delta: 1 | -1) {
-    if (retry || busy || (delta > 0 && disabled))
+  function changeQty(entry: CatalogEntry, qty: number) {
+    const current = entryQty(cart, entry);
+    if (retry || busy || (qty > current && disabled))
       return;
-    setCart(old => delta > 0 ? addEntry(old, entry, catalog) ?? old : removeEntry(old, entry));
+    // Paket pertama langsung 2 karena pesanan paket minimal 2.
+    const isPackage = entry.variants[0].product.kategori === 'paket';
+    const target = isPackage && current === 0 && qty === 1 && countPackages(cart, catalog) === 0 ? MIN_PACKAGES : qty;
+    const next = setEntryQty(cart, entry, target, catalog);
+    const added = entryQty(next, entry);
+    setCart(next);
+    setQtyWarning(added < target ? `${entry.nama} hanya bisa ${added} karena stok atau batas jumlah.` : '');
   }
   // Produk yang hilang dari katalog tetap harus bisa dikeluarkan dari keranjang.
   function removeMissing(id: string) {
@@ -164,7 +174,8 @@ export default function OrdersPage() {
   function finishProcess() {
     if (!processing) return;
     void run(async () => {
-      const { transaction: t } = await processPreorder(processing.preorder.id, processing.method, processingFees?.total ?? 0);
+      const { transaction: t, low_stock } = await processPreorder(processing.preorder.id, processing.method, processingFees?.total ?? 0);
+      warnLowStock(low_stock);
       setProcessing(null);
       reload();
       if (getOrderStatus(t) === 'confirmed') {
@@ -181,6 +192,10 @@ export default function OrdersPage() {
     setActionError('');
     setPayment(true);
   }
+  function warnLowStock(items: CreateTransactionResult['low_stock']) {
+    setLowStock(items);
+    if (items.length) vibrateAlert();
+  }
   function create() {
     void run(async () => {
       const payload = retry ?? buildTransactionRequest(cart, catalog, channel, method, newClientRef(), note, orderType, surcharge, Number(deliveryFee)); setRetry(payload); let result; try {
@@ -190,7 +205,7 @@ export default function OrdersPage() {
         if (isAxiosError(e) && e.response && [400, 401, 403, 404, 422].includes(e.response.status))
           setRetry(null);
         throw e;
-      } setRetry(null); setCart([]); setNote(''); setChannel('offline'); setMethod('tunai'); setOrderType('bawa_pulang'); setDeliveryFee(''); setSurchargeChoice(null); reload(); if (result.deduplicated)
+      } setRetry(null); warnLowStock(result.low_stock); setQtyWarning(''); setCart([]); setNote(''); setChannel('offline'); setMethod('tunai'); setOrderType('bawa_pulang'); setDeliveryFee(''); setSurchargeChoice(null); reload(); if (result.deduplicated)
         setNotice('Pesanan sudah pernah tercatat sebelumnya — tidak ada transaksi baru yang dibuat.'); const t = result.transaction; if (getOrderStatus(t) === 'confirmed') {
         setPayment(false);
         setSuccess(t);
@@ -271,7 +286,21 @@ export default function OrdersPage() {
         >
           <X size={18} />
         </button>
-      </div>}{retry && !payment
+      </div>}{lowStock.length > 0
+        && <div
+          role="alert"
+          className="flex items-start justify-between gap-3 rounded-lg bg-amber-100 p-3 text-sm text-amber-900"
+        >
+          <span><strong>Stok menipis:</strong> {lowStock.map(i => `${i.nama} sisa ${i.qty}`).join(', ')}</span>
+          <button
+            type="button"
+            aria-label="Tutup peringatan stok"
+            onClick={() => setLowStock([])}
+            className="shrink-0 rounded-md p-1 hover:bg-amber-200"
+          >
+            <X size={18} />
+          </button>
+        </div>}{retry && !payment
         && <button
           className="rounded-lg bg-amber-100 p-3 text-sm"
           onClick={begin}
@@ -284,12 +313,12 @@ export default function OrdersPage() {
             className="rounded-lg bg-red-50 p-3 text-sm text-red-700"
           >
             {error}
-          </p>}<OrderStats
+          </p>}<div className={`${tab === 'history' ? 'block' : 'hidden'} @min-[950px]/orders:block`}><OrderStats
       rows={rows}
       onFilter={chooseFilter}
       active={filter}
       unavailable={loading || !!error}
-    /><div className="sticky top-0 z-20 -mx-4 space-y-2 bg-[#F8F9FB] px-4 py-2 @min-[950px]/orders:hidden">
+    /></div><div className="sticky top-0 z-20 -mx-4 space-y-2 bg-[#F8F9FB] px-4 py-2 @min-[950px]/orders:hidden">
       <div className="grid grid-cols-4 gap-1.5">
         {([{ id: 'catalog', label: 'Buat pesanan' }, { id: 'cart', label: `Keranjang (${itemCount})` }, { id: 'history', label: 'Daftar pesanan' }, { id: 'preorder', label: `Terjadwal (${preorders?.length ?? '—'})` }] as const).map(t => <button
           type="button"
@@ -308,6 +337,7 @@ export default function OrdersPage() {
         <span className="flex items-center gap-2"><ShoppingCart size={16} /> {itemCount} item</span>
         <span className="tabular-nums">{fees === null ? '—' : formatRupiah(fees.total)} · Lihat keranjang</span>
       </button>}
+      {(tab === 'catalog' || tab === 'cart') && qtyWarning && <p role="status" className="rounded-lg bg-amber-100 px-3 py-2 text-xs text-amber-900">{qtyWarning}</p>}
     </div><div className="grid items-start gap-4 @min-[950px]/orders:grid-cols-[minmax(0,2fr)_minmax(290px,1fr)]">
       <div
         className={`${tab === 'catalog' ? 'block' : 'hidden'} @min-[950px]/orders:block min-w-0 rounded-xl border border-gray-200 bg-white p-4`}

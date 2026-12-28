@@ -90,6 +90,7 @@ Satu alur yang wajib jalan 100% di layar HP saat demo: input stok freezer → mu
 | Menu paket bermacam-macam dan bisa ditambah owner; ada juga menu satuan (hanya nasi, hanya ayam). Stok berkurang sesuai isi paket | Keputusan Radit & Fawwaz, 19 Nov | FS, DS |
 | Paket berkomposisi tetap; varian (mis. minuman) ditentukan di resep, kasir tidak memilih | Keputusan Radit & Fawwaz, 19 Nov | FS |
 | Di layar kasir hanya ada satu Paket Besar dan satu Paket Hemat; potongan dibagi rata otomatis, mulai dari Dada Atas (Besar) dan Paha Bawah (Hemat). Di database tetap empat paket | Permintaan mitra, 27 Des (grup Madani App). Pindah ke potongan lain saat salah satu habis = asumsi desain | FS, DS |
+| Pesanan paket minimal 2, setelah itu bebas. Dihitung dari semua paket di satu pesanan | Revisi 29 Des. Cara menghitungnya = asumsi desain. Dijaga di layar kasir, belum di database | FS |
 | Makan di tempat kena pajak resto 10%; pesanan di luar 07.00–20.00 kena surcharge 5%; pesanan antar yang di bawah minimum atau jauh kena biaya antar | Permintaan mitra, 26 Des (grup Madani App). Pajak dan surcharge dihitung dari harga menu, dan pajak serta biaya antar tidak masuk omzet = asumsi desain | FS, DS, AI |
 | Pesanan untuk tanggal lain baru memotong stok saat diproses di hari pengambilan, dan isinya bisa diubah sebelum itu. Kebutuhan bahannya ditampilkan mulai H-2 | Permintaan mitra, 26 Des (grup Madani App). Memakai harga di hari pengambilan = asumsi desain | FS, DS |
 | Ada proses **tutup toko** setiap hari; kasir atau owner menutup. Setelah tutup, transaksi ditolak | Keputusan Radit & Fawwaz, 19 Nov | FS, DS |
@@ -209,6 +210,12 @@ FS membangun aplikasi inti (login, stok dua tahap, POS, stock opname, dashboard)
 | FS-18 | Pesanan untuk tanggal lain: catat, ubah, batal, dan proses di hari pengambilan (permintaan mitra 26 Des, di luar rencana awal) | Abdur | Tambahan | — | FS-17 | — | setelah 20 Des | Pesanan 300 paket untuk minggu depan tidak mengurangi stok hari ini dan bisa diubah sebelum diproses |
 | FS-19 | Pencatatan pengeluaran toko (permintaan mitra 26 Des, di luar rencana awal) | Fawwaz (database, API), Raditya (halaman) | Tambahan | — | — | — | setelah 20 Des | Pengeluaran tercatat dengan tanggal, jumlah, dan keterangan, dan tampil di laporan owner |
 | FS-20 | Halaman Yang Baru: daftar update aplikasi untuk pengguna (permintaan ketua 29 Des, di luar rencana awal) | Abdur | Tambahan | — | FS-08 | — | setelah 20 Des | Setiap peran melihat update yang menyangkut pekerjaannya dan diberi tahu saat ada yang baru |
+| FS-21 | Pembayaran Transfer dan Debit, serta harga khusus ojol (revisi 29 Des) | Abdur | Tambahan | — | FS-17 | — | setelah 20 Des | Transaksi ojol memakai harga ojol; Transfer dan Debit tercatat terpisah dari QRIS |
+| FS-22 | DP dan Lunas untuk pesanan, data eceran dan pesanan terpisah, nota berbeda (revisi 29 Des) | Abdur | Tambahan | — | FS-18 | FS-23 | setelah 20 Des | Pesanan menampilkan sisa bayar; omzet eceran dan pesanan bisa dibedakan |
+| FS-23 | Laporan per bulan dan per tahun, eceran dan pesanan terpisah (revisi 29 Des) | Raditya | Tambahan | — | FS-22 | — | setelah 20 Des | Grafik bisa diganti harian, bulanan, dan tahunan |
+| FS-24 | Tampilan landscape di HP (revisi 29 Des) | Raditya | Tambahan | — | — | — | setelah 20 Des | Kasir dan persediaan nyaman dipakai di 812×375 |
+| FS-25 | Peran staf minuman dan es krim, wajib ganti password saat pertama login (revisi 29 Des) | Fawwaz | Tambahan | — | FS-05 | — | setelah 20 Des | Akun baru tidak bisa memakai aplikasi sebelum mengganti password; peran baru hanya mengelola stoknya |
+| FS-26 | Menu bahan baku: sedotan, cup, dan lainnya (revisi 29 Des) | Fawwaz (database, API), Raditya (halaman) | Tambahan | — | FS-06 | — | setelah 20 Des | Stok bahan baku bisa dicatat masuk dan terpakai |
 
 ## Timeline
 
