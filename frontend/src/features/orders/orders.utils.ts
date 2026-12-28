@@ -36,6 +36,21 @@ export function calculateCartTotal(cart: CartItem[], catalog: OrderProduct[]): n
     0
   ) / 100;
 }
+export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
+  tunai: 'Tunai',
+  qr: 'QRIS',
+  transfer: 'Transfer',
+  debit: 'Debit',
+};
+export const CHANNEL_LABELS: Record<SalesChannel, string> = {
+  offline: 'Offline',
+  whatsapp: 'WhatsApp',
+  ojol: 'Ojol',
+};
+// Sama dengan fn_create_transaction (migrasi 0029): harga ojol hanya untuk channel ojol.
+export function pricedCatalog(catalog: OrderProduct[], channel: SalesChannel): OrderProduct[] {
+  return channel === 'ojol' ? catalog.map(p => p.harga_ojol === null ? p : { ...p, harga: p.harga_ojol }) : catalog;
+}
 export const ORDER_TYPE_LABELS: Record<OrderType, string> = {
   bawa_pulang: 'Bawa pulang',
   makan_di_tempat: 'Makan di tempat',

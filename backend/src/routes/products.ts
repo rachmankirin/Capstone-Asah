@@ -61,6 +61,7 @@ const createSchema = Joi.object({
   kategori: Joi.string().valid(...KATEGORI).required(),
   unit: Joi.string().valid(...UNIT).required(),
   harga: Joi.number().min(0).precision(2).required(),
+  harga_ojol: Joi.number().min(0).precision(2).allow(null),
   track_stock: Joi.boolean().default(true),
 });
 
@@ -69,6 +70,7 @@ const updateSchema = Joi.object({
   kategori: Joi.string().valid(...KATEGORI),
   unit: Joi.string().valid(...UNIT),
   harga: Joi.number().min(0).precision(2),
+  harga_ojol: Joi.number().min(0).precision(2).allow(null),
   is_active: Joi.boolean(),
   track_stock: Joi.boolean(),
 }).min(1);
@@ -98,6 +100,7 @@ interface CreateProductBody {
   kategori: string;
   unit: string;
   harga: number;
+  harga_ojol?: number | null;
   track_stock: boolean;
 }
 
@@ -114,7 +117,7 @@ router.post('/', requireAuth, requireRole('owner'), validate({ body: createSchem
 
 router.put('/:id', requireAuth, requireRole('owner'), validate({ params: idSchema, body: updateSchema }), async (req, res) => {
   const params = req.validated!.params as { id: string };
-  const body = req.validated!.body as { nama?: string; kategori?: string; unit?: string; harga?: number; is_active?: boolean; track_stock?: boolean };
+  const body = req.validated!.body as { nama?: string; kategori?: string; unit?: string; harga?: number; harga_ojol?: number | null; is_active?: boolean; track_stock?: boolean };
   ok(res, await productsService.updateProduct(params.id, body));
 });
 

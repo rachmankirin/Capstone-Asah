@@ -170,6 +170,7 @@ export default function PackageList({
                     text-sm font-bold text-brand
                   ">
                     {formatRupiah(item.harga)}
+                    {item.harga_ojol !== null && <span className="block text-xs font-normal text-gray-500">Ojol {formatRupiah(item.harga_ojol)}</span>}
                   </p>
 
                   <span

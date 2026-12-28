@@ -10,6 +10,7 @@ export interface ProductRow {
   kategori: string;
   unit: string;
   harga: string | number;
+  harga_ojol?: string | number | null;
   is_active: boolean;
   track_stock: boolean;
   image_path?: string | null;
@@ -82,7 +83,7 @@ export async function listProducts(includeInactive = false) {
 }
 
 export async function createProduct(
-  body: { nama: string; kategori: string; unit: string; harga: number; track_stock: boolean },
+  body: { nama: string; kategori: string; unit: string; harga: number; harga_ojol?: number | null; track_stock: boolean },
 ) {
   const { data, error } = await supabaseAdmin()
     .from('products')
@@ -91,6 +92,7 @@ export async function createProduct(
       kategori: body.kategori,
       unit: body.unit,
       harga: body.harga,
+      harga_ojol: body.harga_ojol ?? null,
       track_stock: body.track_stock,
     })
     .select(PRODUCT_SELECT)
@@ -101,13 +103,14 @@ export async function createProduct(
 
 export async function updateProduct(
   id: string,
-  body: { nama?: string; kategori?: string; unit?: string; harga?: number; is_active?: boolean; track_stock?: boolean },
+  body: { nama?: string; kategori?: string; unit?: string; harga?: number; harga_ojol?: number | null; is_active?: boolean; track_stock?: boolean },
 ) {
   const patch: Record<string, unknown> = {};
   if (body.nama !== undefined) patch.nama = body.nama;
   if (body.kategori !== undefined) patch.kategori = body.kategori;
   if (body.unit !== undefined) patch.unit = body.unit;
   if (body.harga !== undefined) patch.harga = body.harga;
+  if (body.harga_ojol !== undefined) patch.harga_ojol = body.harga_ojol;
   if (body.is_active !== undefined) patch.is_active = body.is_active;
   if (body.track_stock !== undefined) patch.track_stock = body.track_stock;
   if (Object.keys(patch).length === 0) {

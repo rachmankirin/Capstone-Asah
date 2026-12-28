@@ -24,6 +24,8 @@ export const RELEASES: Release[] = [
     items: [
       { title: 'Jumlah pesanan langsung terlihat', description: 'Tombol Tambah berubah jadi − jumlah +. Di HP, jumlah item dan total belanja selalu tampil di atas layar.', roles: SALES },
       { title: 'Jumlah bisa langsung diketik', description: 'Tidak perlu menekan + berkali-kali. Pesanan paket minimal 2, setelah itu bebas.', roles: SALES },
+      { title: 'Harga khusus ojol', description: 'Pilih Ojol saat membuat pesanan, dan harganya otomatis menyesuaikan. Owner mengatur harganya di Menu Makanan.', roles: SALES },
+      { title: 'Bayar dengan Transfer dan Debit', description: 'Dua pilihan baru selain Tunai dan QRIS.', roles: SALES },
       { title: 'HP bergetar saat stok menipis', description: 'Nama menu yang menipis ikut ditampilkan. Getar hanya ada di HP Android.', roles: ALL },
       { title: 'Paket Besar dan Paket Hemat lebih ringkas', description: 'Cukup pilih jumlah paketnya. Potongan ayam dibagi otomatis, misalnya 3 Paket Besar jadi 2 Dada Atas dan 1 Paha Atas.', roles: SALES },
       { title: 'Pajak, surcharge, dan biaya antar', description: 'Makan di tempat ditambah pajak 10%. Pesanan di luar jam 07.00–20.00 ditambah 5%. Biaya antar bisa diisi untuk pesanan antar.', roles: SALES },

@@ -306,6 +306,7 @@ Index:
 | `kasir_id` | `uuid` | not null, FK → `profiles` restrict | |
 | `channel` | `transaction_channel` | not null default `offline` | Satu nilai `ojol` untuk semua platform; nama platform di `note` (§12 nomor 5) |
 | `payment_method` | `payment_method` | not null default `tunai` | `qr` untuk FS-15 |
+| | | | `transfer` dan `debit` (FS-21) mengikuti alur `qr`: draft sampai kasir memastikan uang masuk |
 | `payment_status` | `payment_status` | not null default `paid` | tunai langsung `paid`; QR mulai `pending` |
 | `payment_ref` | `text` | null | string QR / referensi provider |
 | `paid_at` | `timestamptz` | null | wajib diisi saat `payment_status = 'paid'` |
@@ -629,6 +630,8 @@ Urutan migrasi (satu file per nomor di `backend/supabase/migrations/`):
 | `0025_product_images.sql` | Kolom gambar opsional di `products` dan bucket Storage `product-images` (5 MB, `image/webp`) (§5.2) |
 | `0026_transaction_fees.sql` | Jenis pesanan, pajak, surcharge, dan biaya antar di `transactions`; `fn_create_transaction`, `fn_close_store`, dan `v_daily_sales` menyesuaikan (§5.5, §7.2, §8) |
 | `0027_preorders.sql` | Tabel `preorders` dan `fn_process_preorder`; batas jumlah per menu di `fn_create_transaction` jadi 999 (§5.5.1) |
+| `0028_payment_methods.sql` | Nilai `transfer` dan `debit` di enum `payment_method` (§5.5) |
+| `0029_ojol_price.sql` | Kolom `products.harga_ojol`; `fn_create_transaction` memakainya untuk channel `ojol` (§7.2) |
 
 Contoh bentuk tabel inti:
 
@@ -746,6 +749,8 @@ Algoritma:
 `fn_move_stock` dipakai untuk `masuk`, `goreng`, `jual`, `sisa_ke_perkedel`, `produksi_perkedel`, dan `koreksi`. Tipe `alokasi_perkedel` tidak mengubah saldo sehingga tidak lewat fungsi ini (lihat §7.5).
 
 ### 7.2 `fn_create_transaction`
+
+**Harga ojol (FS-21, migrasi 0029).** Untuk channel `ojol`, harga setiap menu dan paket diambil dari `products.harga_ojol`. Kalau kosong, dipakai `harga`.
 
 **Biaya tambahan (FS-17, migrasi 0026).** Pajak dan surcharge dihitung database dari jumlah harga menu, masing-masing dibulatkan ke rupiah, dan tidak saling menumpuk. Surcharge dikirim sebagai pilihan ya/tidak, bukan ditentukan dari jam server, supaya pesanan yang dimulai 19.59 dan dibayar 20.01 tidak ditolak. Ketiga biaya ikut dicek saat permintaan dikirim ulang.
 

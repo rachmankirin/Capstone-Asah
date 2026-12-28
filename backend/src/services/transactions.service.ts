@@ -3,6 +3,9 @@ import { supabaseAdmin } from '../lib/supabase.js';
 import type { AuthRole } from '../middleware/auth.js';
 import { assertKasirHanyaHariIni, wibRange } from '../utils/wib.js';
 
+export const PAYMENT_METHODS = ['tunai', 'qr', 'transfer', 'debit'] as const;
+export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
+
 export interface TransactionItemInput {
   product_id: string;
   qty: number;
@@ -12,7 +15,7 @@ export interface CreateTransactionInput {
   client_ref: string;
   total_confirm: number;
   channel: 'offline' | 'whatsapp' | 'ojol';
-  payment_method: 'tunai' | 'qr';
+  payment_method: PaymentMethod;
   items: TransactionItemInput[];
   note?: string | null;
   order_type: 'bawa_pulang' | 'makan_di_tempat' | 'antar';

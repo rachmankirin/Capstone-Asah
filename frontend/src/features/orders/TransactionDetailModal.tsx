@@ -1,6 +1,6 @@
 import { X } from 'lucide-react';
 import FeeBreakdown from './FeeBreakdown';
-import { formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, ORDER_TYPE_LABELS, transactionFees } from './orders.utils';
+import { formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, ORDER_TYPE_LABELS, transactionFees, PAYMENT_LABELS } from './orders.utils';
 import type { TransactionHistoryItem } from './types/orders.types';
 export default function TransactionDetailModal({ transaction: t, names, onClose }: {
   transaction: TransactionHistoryItem;
@@ -33,7 +33,7 @@ export default function TransactionDetailModal({ transaction: t, names, onClose 
           {ORDER_STATUS_LABELS[getOrderStatus(t)]}
         </strong></div>
         <div>Bayar: <strong>
-          {t.payment_method === 'qr' ? 'QRIS' : 'Tunai'}
+          {PAYMENT_LABELS[t.payment_method]}
         </strong></div>
         <div>Channel: <strong>
           {t.channel}

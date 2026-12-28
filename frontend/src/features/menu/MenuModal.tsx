@@ -64,6 +64,10 @@ export default function MenuModal({
     product ? String(product.harga) : '',
   );
 
+  const [hargaOjol, setHargaOjol] = useState(
+    product?.harga_ojol == null ? '' : String(product.harga_ojol),
+  );
+
   const [trackStock, setTrackStock] = useState(
     product?.track_stock ?? true,
   );
@@ -150,6 +154,7 @@ export default function MenuModal({
 
     const cleanName = nama.trim();
     const price = Number(harga);
+    const ojolPrice = hargaOjol.trim() === '' ? null : Number(hargaOjol);
 
     if (!cleanName || cleanName.length > 80) {
       setError('Nama menu harus terdiri dari 1–80 karakter.');
@@ -163,6 +168,11 @@ export default function MenuModal({
       price > 9999999999.99
     ) {
       setError('Harga menu tidak valid.');
+      return;
+    }
+
+    if (ojolPrice !== null && (!Number.isFinite(ojolPrice) || ojolPrice < 0 || ojolPrice > 9999999999.99)) {
+      setError('Harga ojol tidak valid.');
       return;
     }
 
@@ -203,6 +213,7 @@ export default function MenuModal({
         kategori,
         unit,
         harga: price,
+        harga_ojol: ojolPrice,
         track_stock: trackStock,
         is_active: product ? isActive : true,
         image_url: product?.image_url ?? null,
@@ -432,6 +443,23 @@ export default function MenuModal({
                   value={harga}
                   onChange={(e) => setHarga(e.target.value)}
                   placeholder="12000"
+                  className={inputClass}
+                />
+              </label>
+
+              <label className="block space-y-1.5">
+                <span className="text-sm font-medium">
+                  Harga Ojol (Rp)
+                </span>
+
+                <input
+                  type="number"
+                  min="0"
+                  max="9999999999.99"
+                  step="0.01"
+                  value={hargaOjol}
+                  onChange={(e) => setHargaOjol(e.target.value)}
+                  placeholder="Kosongkan kalau sama dengan harga biasa"
                   className={inputClass}
                 />
               </label>

@@ -1,6 +1,6 @@
 import { Minus, Plus, ShoppingCart } from 'lucide-react';
 import Select from '../../components/ui/Select';
-import { formatRupiah, ORDER_TYPE_LABELS, validateCart } from './orders.utils';
+import { formatRupiah, ORDER_TYPE_LABELS, PAYMENT_LABELS, validateCart } from './orders.utils';
 import FeeBreakdown from './FeeBreakdown';
 import QtyInput from './QtyInput';
 import ProductThumb from './ProductThumb';
@@ -161,14 +161,14 @@ export default function OrderCart({ cart, catalog, entries, fees, note, channel,
     <div>
       <p className="mb-2 text-xs text-gray-600">Bayar</p>
       <div className="grid grid-cols-2 gap-2">
-        {(['tunai', 'qr'] as const).map(m => <button
+        {(Object.keys(PAYMENT_LABELS) as PaymentMethod[]).map(m => <button
           key={m}
           type="button"
           aria-pressed={method === m}
           onClick={() => onMethod(m)}
           className={`rounded-lg border p-2 text-sm ${method === m ? 'border-brand bg-brand-soft font-semibold text-brand' : 'border-gray-200'}`}
         >
-          {m === 'tunai' ? 'Tunai' : 'QRIS'}
+          {PAYMENT_LABELS[m]}
         </button>)}
       </div>
     </div>

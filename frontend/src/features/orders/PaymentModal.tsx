@@ -1,9 +1,14 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
-import { calculateChange, formatRupiah } from './orders.utils';
+import { calculateChange, formatRupiah, PAYMENT_LABELS } from './orders.utils';
 import FeeBreakdown from './FeeBreakdown';
 import ProductThumb from './ProductThumb';
 import type { CartItem, OrderFees, OrderProduct, PaymentMethod, Transaction } from './types/orders.types';
+const CHECK_TEXT = {
+  qr: 'Pelanggan memasukkan nominal sendiri. Periksa dana masuk di aplikasi merchant sebelum konfirmasi.',
+  transfer: 'Periksa dana masuk di mutasi rekening toko. Jangan hanya melihat bukti transfer dari pelanggan.',
+  debit: 'Masukkan nominal di mesin EDC, lalu pastikan struknya menyatakan berhasil.',
+};
 export default function PaymentModal({ method, total, fees, transaction, busy, error, items, catalog, onClose, onCreate, onSettle }: {
   method: PaymentMethod;
   total: number;
@@ -46,7 +51,7 @@ export default function PaymentModal({ method, total, fees, transaction, busy, e
         <div>
           <p className="text-xs font-bold text-brand">PEMBAYARAN</p>
           <h2 className="text-lg font-bold">
-            {isCash ? 'Pembayaran tunai' : 'Pembayaran QRIS'}
+            Pembayaran {isCash ? 'tunai' : PAYMENT_LABELS[method]}
           </h2>
         </div>
         <button
@@ -104,6 +109,7 @@ export default function PaymentModal({ method, total, fees, transaction, busy, e
           </>
           : transaction
             ? <>
+              {method === 'qr' && <>
               <img
                 src={`${import.meta.env.BASE_URL}qris-madani.png`}
                 alt="QRIS resmi Madani"
@@ -112,7 +118,8 @@ export default function PaymentModal({ method, total, fees, transaction, busy, e
               />
               {missing
                 && <p className="rounded-lg bg-amber-50 p-3 text-sm">Aset QRIS belum tersedia. Gunakan QRIS resmi fisik milik toko.</p>}
-              <p className="text-sm text-gray-600">Pelanggan memasukkan nominal sendiri. Periksa dana masuk di aplikasi merchant sebelum konfirmasi.</p>
+              </>}
+              <p className="text-sm text-gray-600">{CHECK_TEXT[method]}</p>
               <label className="flex gap-2 text-sm"><input
                 type="checkbox"
                 checked={verified}
@@ -120,7 +127,7 @@ export default function PaymentModal({ method, total, fees, transaction, busy, e
                 disabled={busy}
               /> Dana dengan nominal yang benar sudah diterima.</label>
             </>
-            : <p className="text-sm text-gray-600">Buat transaksi QRIS terlebih dahulu. Stok akan berkurang saat transaksi dibuat, sebelum konfirmasi lunas.</p>
+            : <p className="text-sm text-gray-600">Buat transaksi terlebih dahulu. Stok akan berkurang saat transaksi dibuat, sebelum konfirmasi lunas.</p>
       }
       {error && <p
         role="alert"
@@ -154,7 +161,7 @@ export default function PaymentModal({ method, total, fees, transaction, busy, e
         >
           {busy
             ? 'Memproses...'
-            : transaction ? 'Konfirmasi lunas' : isCash ? 'Terima pembayaran' : 'Buat transaksi QRIS'}
+            : transaction ? 'Konfirmasi lunas' : isCash ? 'Terima pembayaran' : `Buat transaksi ${PAYMENT_LABELS[method]}`}
         </button>
       </div>
     </section>

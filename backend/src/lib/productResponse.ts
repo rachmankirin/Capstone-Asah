@@ -2,7 +2,7 @@ import { getEnv } from '../config/env.js';
 import { buildPublicImageUrl } from './imageProcessing.js';
 
 export const PRODUCT_SELECT =
-  'id, nama, kategori, unit, harga, is_active, track_stock, image_path, image_thumb_path, image_updated_at';
+  'id, nama, kategori, unit, harga, harga_ojol, is_active, track_stock, image_path, image_thumb_path, image_updated_at';
 
 export interface ProductImageFields {
   image_path?: string | null;

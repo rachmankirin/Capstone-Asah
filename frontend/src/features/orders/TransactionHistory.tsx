@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { MoreVertical, Search } from 'lucide-react';
 import Pagination from '../../components/ui/Pagination';
-import { formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, wibDate } from './orders.utils';
+import { formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, wibDate, PAYMENT_LABELS } from './orders.utils';
 import type { TransactionHistoryItem, OrderDisplayStatus } from './types/orders.types';
 // Konsumen selalu import dari file ini sendiri; tidak diekspor agar fast refresh tetap sah.
 const statusColor: Record<OrderDisplayStatus, string> = {
@@ -184,7 +184,7 @@ export default function TransactionHistory(p: Props) {
               {formatRupiah(Number(t.total))}
             </td>
             <td className="p-2">
-              {t.payment_method === 'qr' ? 'QRIS' : 'Tunai'}
+              {PAYMENT_LABELS[t.payment_method]}
             </td>
             <td className="p-2">
               {badge(t)}
@@ -218,7 +218,7 @@ export default function TransactionHistory(p: Props) {
             {formatRupiah(Number(t.total))}
           </strong>
           <span className="text-gray-500">
-            {t.payment_method === 'qr' ? 'QRIS' : 'Tunai'}
+            {PAYMENT_LABELS[t.payment_method]}
           </span>
         </div>
         <div className="border-t border-gray-200 pt-3">

@@ -218,6 +218,7 @@ export default function MenuPage() {
             nama: product.nama,
             unit: product.unit,
             harga: product.harga,
+            harga_ojol: product.harga_ojol,
             is_active: product.is_active,
           },
           accessToken,
@@ -229,6 +230,7 @@ export default function MenuPage() {
             kategori: product.kategori,
             unit: product.unit,
             harga: product.harga,
+            harga_ojol: product.harga_ojol,
             track_stock: product.track_stock,
           },
           accessToken,
@@ -378,9 +380,9 @@ export default function MenuPage() {
     let id = existing?.id ?? '';
     try {
       if (existing) {
-        await updateProduct(id, { nama: item.nama, harga: item.harga }, accessToken);
+        await updateProduct(id, { nama: item.nama, harga: item.harga, harga_ojol: item.harga_ojol }, accessToken);
       } else {
-        const created = await createProduct({ nama: item.nama, harga: item.harga,
+        const created = await createProduct({ nama: item.nama, harga: item.harga, harga_ojol: item.harga_ojol,
           kategori: 'paket', unit: 'paket', track_stock: false }, accessToken);
         id = created.id;
       }

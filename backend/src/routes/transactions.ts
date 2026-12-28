@@ -20,7 +20,7 @@ export const createSchema = Joi.object({
   client_ref: Joi.string().uuid().required(),
   total_confirm: Joi.number().precision(2).min(0).required(),
   channel: Joi.string().valid('offline', 'whatsapp', 'ojol').required(),
-  payment_method: Joi.string().valid('tunai', 'qr').required(),
+  payment_method: Joi.string().valid(...transactionsService.PAYMENT_METHODS).required(),
   items: Joi.array()
     .items(
       Joi.object({

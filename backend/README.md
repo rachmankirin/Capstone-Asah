@@ -68,7 +68,7 @@ Opsional. Tanpa variabel di bawah, webhook membalas 503 dan fitur lain tidak ter
 
 ## Database & seed
 
-- `supabase/migrations/` — sumber kebenaran skema (0001–0027); rincian di `supabase/README.md`.
+- `supabase/migrations/` — sumber kebenaran skema (0001–0029); rincian di `supabase/README.md`.
 - `supabase/seed/seed_users.mjs` — akun demo (butuh `SUPABASE_URL`, `SUPABASE_SERVICE_KEY`, `SEED_PASSWORD`).
 - Data demo di project demo berisi katalog 44 produk + resep paket dan seed operasional November (`seed_demo_november.mjs`: 10.541 transaksi, 20.130 item, 19.780 movement, 30 closing session), ditambah prediksi DS-08 (`seed_forecasts_desember.mjs`). Detail di `supabase/seed/README.md`.
 

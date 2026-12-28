@@ -33,6 +33,8 @@ export interface Product {
   kategori: ProductCategory;
   unit: ProductUnit;
   harga: number;
+  // Null = sama dengan harga biasa.
+  harga_ojol: number | null;
   is_active: boolean;
   track_stock: boolean;
   image_url?: string | null;
@@ -108,6 +110,7 @@ export interface ApiProduct {
   kategori: ProductCategory;
   unit: ProductUnit;
   harga: number | string;
+  harga_ojol?: number | string | null;
   is_active: boolean;
   track_stock: boolean;
   image_url?: string | null;
@@ -283,6 +286,7 @@ export interface CreateProductRequest {
   kategori: ProductCategory;
   unit: ProductUnit;
   harga: number;
+  harga_ojol?: number | null;
   track_stock: boolean;
 }
 
@@ -291,6 +295,7 @@ export interface UpdateProductRequest {
   kategori?: ProductCategory;
   unit?: ProductUnit;
   harga?: number;
+  harga_ojol?: number | null;
   track_stock?: boolean;
   is_active?: boolean;
 }

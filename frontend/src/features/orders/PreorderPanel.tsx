@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { CalendarPlus } from 'lucide-react';
-import { formatRupiah, ORDER_TYPE_LABELS } from './orders.utils';
+import { formatRupiah, ORDER_TYPE_LABELS, PAYMENT_LABELS } from './orders.utils';
 import { describeSplit, entryQty, type CatalogEntry } from './packageGroups';
 import { daysUntil, needsPreparation, pickupLabel, preorderFees, requiredProducts } from './preorders.utils';
 import type { OrderProduct, PaymentMethod, Preorder } from './types/orders.types';
@@ -18,6 +18,7 @@ export default function PreorderPanel({ preorders, entries, catalog, disabled, c
 }) {
   const [cancelling, setCancelling] = useState('');
   const [reason, setReason] = useState('');
+  const [method, setMethod] = useState<PaymentMethod>('tunai');
   const needs = requiredProducts((preorders ?? []).filter(needsPreparation).flatMap(p => p.items), catalog);
   const button = 'rounded-lg border border-gray-200 px-3 py-2.5 text-sm disabled:opacity-50';
   return <>
@@ -77,8 +78,12 @@ export default function PreorderPanel({ preorders, entries, catalog, disabled, c
             : <div className="grid grid-cols-2 gap-2">
               <button type="button" disabled={disabled} onClick={() => onEdit(p)} className={button}>Ubah</button>
               <button type="button" disabled={disabled} onClick={() => { setCancelling(p.id); setReason(''); }} className={button}>Batal</button>
-              <button type="button" disabled={disabled || !canProcess || !fees || !ready} onClick={() => onProcess(p, 'tunai')} className={`${button} border-brand font-semibold text-brand`}>Proses tunai</button>
-              <button type="button" disabled={disabled || !canProcess || !fees || !ready} onClick={() => onProcess(p, 'qr')} className={`${button} border-brand font-semibold text-brand`}>Proses QRIS</button>
+              {ready && <>
+                <select aria-label={`Metode bayar ${p.label}`} value={method} onChange={e => setMethod(e.target.value as PaymentMethod)} className="min-w-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm">
+                  {(Object.keys(PAYMENT_LABELS) as PaymentMethod[]).map(m => <option key={m} value={m}>{PAYMENT_LABELS[m]}</option>)}
+                </select>
+                <button type="button" disabled={disabled || !canProcess || !fees} onClick={() => onProcess(p, method)} className={`${button} border-brand font-semibold text-brand`}>Proses</button>
+              </>}
             </div>}
         </article>;
       })}
