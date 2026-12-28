@@ -9,6 +9,13 @@ import { ok } from '../utils/response.js';
 
 const router = Router();
 
+// Dipakai juga oleh pesanan terjadwal (FS-18).
+export const deliveryFeeField = Joi.number().integer().min(0).max(1_000_000).default(0)
+  .when('order_type', {
+    is: 'antar',
+    otherwise: Joi.valid(0).messages({ 'any.only': 'biaya antar hanya untuk pesanan antar' }),
+  });
+
 export const createSchema = Joi.object({
   client_ref: Joi.string().uuid().required(),
   total_confirm: Joi.number().precision(2).min(0).required(),
@@ -28,11 +35,7 @@ export const createSchema = Joi.object({
   // FS-17. Nilai bawaan menjaga frontend lama tetap berjalan.
   order_type: Joi.string().valid('bawa_pulang', 'makan_di_tempat', 'antar').default('bawa_pulang'),
   surcharge: Joi.boolean().default(false),
-  delivery_fee: Joi.number().integer().min(0).max(1_000_000).default(0)
-    .when('order_type', {
-      is: 'antar',
-      otherwise: Joi.valid(0).messages({ 'any.only': 'biaya antar hanya untuk pesanan antar' }),
-    }),
+  delivery_fee: deliveryFeeField,
 });
 
 const voidSchema = Joi.object({

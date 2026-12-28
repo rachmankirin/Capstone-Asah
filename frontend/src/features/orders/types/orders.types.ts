@@ -129,3 +129,18 @@ export interface CloseStoreResult {
   warnings: unknown[];
 }
 export type OrderDisplayStatus = 'pending' | 'failed' | 'confirmed' | 'cancelled' | 'unknown';
+
+export interface PreorderInput {
+  label: string;
+  pickup_at: string;
+  channel: SalesChannel;
+  order_type: OrderType;
+  surcharge: boolean;
+  delivery_fee: number;
+  items: CartItem[];
+  note: string | null;
+}
+export interface Preorder extends Omit<PreorderInput, 'delivery_fee'> {
+  id: string;
+  delivery_fee: Money;
+}

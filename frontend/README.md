@@ -103,6 +103,7 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Kartu katalog dan keranjang menu/paket memakai `thumbnail_url`/`image_url` dari backend dengan placeholder yang sama ukurannya; setelah **Proses pesanan**, modal pembayaran menampilkan ringkasan menu/paket yang dipesan beserta gambar/thumbnail, jumlah, harga satuan, dan subtotal.
 - Di layar <640 px, katalog dan keranjang **tidak merender elemen `<img>`** (bukan sekadar `display:none`) sehingga gambar produk tidak diunduh di mobile; thumbnail kecil (dari `thumbnail_url`) tetap tampil di ringkasan **Proses pesanan**. Di ≥640 px, thumbnail katalog/keranjang tampil. Aturan ini berlaku untuk menu maupun paket.
 - Jenis pesanan, pajak resto 10%, surcharge 5%, dan biaya antar (FS-17). Rumusnya ada di `calculateFees` dan harus sama dengan `fn_create_transaction`.
+- Tab **Terjadwal** untuk pesanan tanggal lain (FS-18): catat, ubah, batal, dan proses di hari pengambilan lewat `/preorders`.
 - Pembayaran tunai dan QRIS dengan verifikasi manual; tidak terintegrasi dengan payment gateway.
 - Riwayat transaksi, detail, status pembayaran, pembatalan beralasan dan pelunasan kerugian oleh Owner.
 - Buka toko, tutup toko, buka ulang dengan alasan dan recovery sesi lama.

@@ -54,6 +54,11 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 | PATCH | /transactions/:id/loss-settled | owner | Tandai kerugian kasir lunas | 07 |
 | POST | /transactions/:id/cancel-ojol | kasir, owner | Batalkan pesanan ojol (kerugian toko); body `{ reason, platform? }` | 07 |
 | GET | /transactions?date= | kasir (hari ini), owner | Daftar transaksi + item | 07 |
+| GET | /preorders | kasir, owner | Pesanan terjadwal yang masih menunggu, urut waktu ambil | 18 |
+| POST | /preorders | kasir, owner | Catat pesanan (idempoten `client_ref`); stok tidak berubah. Body `{ client_ref, label, pickup_at, items, channel?, order_type?, surcharge?, delivery_fee?, note? }`, `qty` 1–999 | 18 |
+| PUT | /preorders/:id | kasir, owner | Ganti isi pesanan yang masih menunggu; body sama tanpa `client_ref` | 18 |
+| POST | /preorders/:id/cancel | kasir, owner | Batalkan; body `{ reason }` | 18 |
+| POST | /preorders/:id/process | kasir, owner | Jadikan transaksi dan potong stok; body `{ payment_method, total_confirm }`, respons sama dengan `POST /transactions` | 18 |
 | POST | /store/open | kasir, owner | Buka hari operasional | 06 |
 | POST | /store/close | kasir, owner | Tutup toko: sisa → perkedel, kunci penjualan | 06 |
 | POST | /store/reopen | kasir, owner | Buka ulang, alasan wajib (≥5 karakter) | 06 |

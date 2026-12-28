@@ -82,6 +82,14 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 5. Jika pembayaran QR gagal, selesaikan dengan mengganti ke tunai atau membatalkan sesuai kondisi sebenarnya. Jangan membuat transaksi duplikat untuk pembayaran yang sama.
 6. Gunakan riwayat transaksi untuk melihat detail dan status. Pembatalan membutuhkan kode alasan dan alasan minimal lima karakter. Untuk pesanan ojol, isi nama platform (opsional, mis. Grab/Gojek/ShopeeFood) agar tercatat di catatan pembatalan. Kasir hanya dapat melakukan void transaksi sendiri karena salah input; Owner memiliki akses sesuai aturan. Pembatalan tidak mengembalikan stok atau uang secara otomatis. Owner dapat mencatat pelunasan kerugian kasir.
 
+### Pesanan untuk tanggal lain
+
+1. Buka **Pesanan → Terjadwal**, lalu tekan **Catat pesanan**. Isi nama pesanan, tanggal dan jam ambil, menu, dan jumlahnya (sampai 999 per menu). **Stok belum berkurang.**
+2. Kalau pelanggan mengganti isi atau tanggal, tekan **Ubah**. Kalau tidak jadi, tekan **Batal** dan isi alasannya.
+3. Mulai dua hari sebelum pengambilan, kotak kuning menampilkan jumlah bahan yang perlu disiapkan.
+4. Di hari pengambilan, tekan **Proses tunai** atau **Proses QRIS**. Di sini stok dipotong dan transaksinya tercatat, dengan harga menu hari itu.
+5. Kalau ditolak karena salah satu potongan ayam kurang, tekan **Ubah** lalu **Simpan pesanan**. Untuk pesanan hari ini, pembagian potongannya menyesuaikan stok etalase.
+
 ## 7. Buka dan tutup toko (Owner dan Kasir)
 
 - **Buka toko:** pembukaan pertama tidak mewajibkan catatan. Jika sesi lama masih terbuka, selesaikan sesi tersebut dahulu.

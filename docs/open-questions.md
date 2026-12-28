@@ -232,6 +232,8 @@ R4–R6 mengganti asumsi H20 ("tidak ada diskon, pajak, atau service charge"). F
 
 **Asumsi FS-17 yang perlu dicek mitra:** pajak dan surcharge sama-sama dihitung dari harga menu; hasilnya dibulatkan ke rupiah; jam 20.00 tepat belum kena surcharge; pajak dan biaya antar tidak dihitung sebagai omzet; pesanan ojol tidak otomatis kena surcharge. Biaya antar diisi kasir karena batas dan tarifnya belum ada.
 
+**Asumsi FS-18 yang perlu dicek mitra:** harga mengikuti hari pengambilan, bukan hari pemesanan; pesanan baru bisa diproses di hari pengambilan; pembayaran dicatat saat diproses.
+
 **Belum dijawab mitra:** batas minimum dan jarak untuk biaya antar beserta tarifnya (R6), apakah surcharge berlaku juga untuk ojol (R5), dan apakah pesanan untuk tanggal lain memakai uang muka (R7).
 
 ---

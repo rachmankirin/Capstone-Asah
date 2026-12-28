@@ -127,3 +127,28 @@ export function entryCapacity(entry: CatalogEntry): number | null {
   const total = Math.min(fits(packages[0], false), packages.reduce((sum, p) => sum + fits(p, true), 0));
   return Number.isFinite(total) ? total : null;
 }
+
+// Bagi jumlah besar sekaligus (pesanan terjadwal): rata, sisanya ke potongan
+// pertama. `limitToStock` memindahkan kekurangan ke potongan yang masih ada.
+export function splitQty(entry: CatalogEntry, qty: number, limitToStock: boolean): CartItem[] {
+  const count = entry.variants.length;
+  const even = entry.variants.map((_, index) => Math.floor(qty / count) + (index < qty % count ? 1 : 0));
+  const room = entry.variants.map(({ product }) => {
+    if (!limitToStock || product.kategori !== 'paket') return Infinity;
+    const chicken = product.items.find(item => item.product.kategori === 'potongan_ayam');
+    return chicken?.product.track_stock ? Math.floor((chicken.product.stok ?? 0) / chicken.qty) : Infinity;
+  });
+  let result = even;
+  if (room.reduce((sum, n) => sum + n, 0) >= qty) {
+    result = even.map((n, index) => Math.min(n, room[index]));
+    let left = qty - result.reduce((sum, n) => sum + n, 0);
+    result = result.map((n, index) => {
+      const extra = Math.min(left, room[index] - n);
+      left -= extra;
+      return n + extra;
+    });
+  }
+  return entry.variants
+    .map((v, index) => ({ product_id: v.product.id, qty: result[index] }))
+    .filter(item => item.qty > 0);
+}
