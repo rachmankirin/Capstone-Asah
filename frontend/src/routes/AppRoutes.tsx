@@ -10,6 +10,7 @@ import SettingsPage from '../features/settings/SettingsPage';
 import OrdersPage from '../features/orders/OrdersPage';
 import MenuPage from '../features/menu/MenuPage';
 import InventoryPage from '../features/inventory/InventoryPage';
+import ChangelogPage from '../features/changelog/ChangelogPage';
 import ReportsPage from '../features/reports/ReportsPage';
 
 import DashboardLayout from '../layouts/DashboardLayout';
@@ -62,6 +63,8 @@ export default function AppRoutes() {
 
           <Route path="reports" element={<ReportsPage />} />
 
+          <Route path="changelog" element={<ChangelogPage />} />
+
           <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
@@ -78,6 +81,8 @@ export default function AppRoutes() {
             element={<OrdersPage />}
           />
 
+          <Route path="changelog" element={<ChangelogPage />} />
+
           <Route path="settings" element={<SettingsPage />} />
         </Route>
       </Route>
@@ -93,6 +98,8 @@ export default function AppRoutes() {
             path="inventory"
             element={<InventoryPage />}
           />
+
+          <Route path="changelog" element={<ChangelogPage />} />
 
           <Route path="settings" element={<SettingsPage />} />
         </Route>
