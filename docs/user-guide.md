@@ -166,6 +166,10 @@ Ikon lonceng di kanan atas menampilkan pemberitahuan singkat sesuai role. Badge 
 - **Sesi toko:** Owner dan Kasir melihat status sesi toko: sesi lama masih terbuka, toko belum dibuka hari ini, toko sedang buka beserta tanggal/jam buka, atau toko sudah tutup beserta tanggal/jam buka dan tutup.
 - Notifikasi dimuat ulang setiap panel dibuka. Tekan ikon muat ulang di panel untuk mengambil data terbaru. Notifikasi dihitung dari data terkini dan tidak disimpan sebagai riwayat terpisah.
 
+### Yang Baru
+
+Menu **Yang Baru** berisi daftar perubahan aplikasi yang berkaitan dengan peranmu. Kalau ada update yang belum dibaca, Dashboard menampilkan pemberitahuan dan menu itu diberi titik kuning. Keduanya hilang setelah halaman dibuka. Status ini disimpan per akun di tiap perangkat.
+
 ## 12. Penanganan kendala
 
 | Kendala | Tindakan |

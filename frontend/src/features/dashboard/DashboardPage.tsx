@@ -15,6 +15,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { ROLE_LABELS } from '../../types/users.types';
 import { errorMessage } from '../inventory/services/inventory.service';
 import type { Stock } from '../inventory/types/inventory.types';
+import ChangelogBanner from '../changelog/ChangelogBanner';
 import { formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, transactionOmzet, wibDate } from '../orders/orders.utils';
 import type { TransactionHistoryItem } from '../orders/types/orders.types';
 
@@ -424,6 +425,7 @@ export default function DashboardPage() {
 
   return (
     <section className="space-y-4">
+      <ChangelogBanner />
       <header className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-gray-600">Ringkasan hari ini</p>
         <button

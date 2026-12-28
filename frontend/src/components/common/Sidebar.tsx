@@ -4,6 +4,7 @@ import {
   Utensils,
   Package,
   ChartNoAxesColumn,
+  Megaphone,
   Settings,
   LogOut,
   X,
@@ -11,6 +12,7 @@ import {
 
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
+import { useUnreadChangelog } from '../../features/changelog/useUnreadChangelog';
 import { ROLE_LABELS } from '../../types/users.types';
 
 import logo from '../../assets/images/madani-logo.png';
@@ -56,6 +58,7 @@ const menus = [
 export default function Sidebar({ isOpen, onClose }: SidebarProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const { unread } = useUnreadChangelog();
 
   if (!user) return null;
 
@@ -187,6 +190,18 @@ export default function Sidebar({ isOpen, onClose }: SidebarProps) {
           >
             <Settings size={20} className="shrink-0" />
             <span className={labelClass}>Pengaturan</span>
+          </NavLink>
+
+          <NavLink
+            to={`${basePath}/changelog`}
+            className={linkClass}
+            onClick={onClose}
+            title="Yang Baru"
+            aria-label={unread ? 'Yang Baru, ada update' : 'Yang Baru'}
+          >
+            <Megaphone size={20} className="shrink-0" />
+            <span className={labelClass}>Yang Baru</span>
+            {unread && <span className="ml-auto h-2.5 w-2.5 rounded-full bg-[#F9DB48]" />}
           </NavLink>
         </nav>
 

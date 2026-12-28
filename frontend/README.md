@@ -112,6 +112,11 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Sisa ayam dicatat sebagai bahan perkedel; hasil produksi aktual dicatat terpisah oleh Owner atau Staf Dapur. Ringkasan alokasi berdasarkan tanggal WIB bukan saldo bahan baku.
 - Tampilan responsif dan feedback aksi.
 
+### FS-20 — Yang Baru
+
+- Halaman `/<peran>/changelog` untuk semua peran, isinya dari `src/features/changelog/changelog.data.ts`.
+- **Setiap ada fitur yang terasa oleh pengguna, tambahkan di file itu** dengan tanggal naik ke web, bahasa sehari-hari, dan peran yang terdampak. Catatan teknis tetap di `docs/CHANGELOG.md`.
+
 ### FS-08 — Laporan penjualan
 
 - Halaman laporan Owner pada `/owner/reports` dengan pilihan periode 7 atau 30 hari.

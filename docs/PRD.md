@@ -208,6 +208,7 @@ FS membangun aplikasi inti (login, stok dua tahap, POS, stock opname, dashboard)
 | FS-17 | Pajak resto, surcharge di luar jam, dan biaya antar (permintaan mitra 26 Des, di luar rencana awal) | Abdur | Tambahan | — | FS-07 | — | setelah 20 Des | Total di layar, struk transaksi, dan laporan sama; pajak dan biaya antar terpisah dari omzet |
 | FS-18 | Pesanan untuk tanggal lain: catat, ubah, batal, dan proses di hari pengambilan (permintaan mitra 26 Des, di luar rencana awal) | Abdur | Tambahan | — | FS-17 | — | setelah 20 Des | Pesanan 300 paket untuk minggu depan tidak mengurangi stok hari ini dan bisa diubah sebelum diproses |
 | FS-19 | Pencatatan pengeluaran toko (permintaan mitra 26 Des, di luar rencana awal) | Fawwaz (database, API), Raditya (halaman) | Tambahan | — | — | — | setelah 20 Des | Pengeluaran tercatat dengan tanggal, jumlah, dan keterangan, dan tampil di laporan owner |
+| FS-20 | Halaman Yang Baru: daftar update aplikasi untuk pengguna (permintaan ketua 29 Des, di luar rencana awal) | Abdur | Tambahan | — | FS-08 | — | setelah 20 Des | Setiap peran melihat update yang menyangkut pekerjaannya dan diberi tahu saat ada yang baru |
 
 ## Timeline
 

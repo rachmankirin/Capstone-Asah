@@ -41,6 +41,7 @@ const PAGE_LABELS: Record<string, string> = {
   menu: 'Menu Makanan',
   inventory: 'Persediaan',
   reports: 'Laporan',
+  changelog: 'Yang Baru',
   settings: 'Pengaturan',
 };
 
