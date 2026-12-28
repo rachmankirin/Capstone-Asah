@@ -352,6 +352,22 @@ constraint transactions_loss_bearer check (loss_amount = 0 or loss_bearer is not
 
 Index: `transactions(created_at desc)`, `transactions(kasir_id, created_at desc)`, `transactions(status) where status <> 'confirmed'`.
 
+### 5.5.1 `preorders` (FS-18, migrasi 0027)
+
+Pesanan untuk tanggal lain. Disimpan terpisah dari `transactions` supaya selama menunggu tidak memotong stok, tidak masuk omzet, dan isinya masih bisa diganti.
+
+| Kolom | Keterangan |
+| --- | --- |
+| `client_ref` | unik; simpan ulang memperbarui pesanan yang sama |
+| `label`, `pickup_at`, `note` | nama pesanan, waktu ambil, catatan. Jangan isi data pribadi pelanggan di database demo |
+| `channel`, `order_type`, `surcharge`, `delivery_fee` | sama artinya dengan di `transactions` |
+| `items` | `jsonb`, `[{ product_id, qty }]`; harga tidak disimpan |
+| `status` | `menunggu` → `selesai` atau `batal` (wajib `cancel_reason`) |
+| `transaction_id` | terisi saat `selesai` |
+| `created_by`, `updated_by`, `created_at`, `updated_at` | jejak perubahan terakhir |
+
+`fn_process_preorder` mengunci baris pesanan lalu memanggil `fn_create_transaction` dengan `client_ref` = id pesanan. Role, stok, dan total dicek di sana, dan harga yang dipakai adalah harga hari itu. Batas 99 per menu untuk kasir biasa tetap dijaga Joi dan layar kasir.
+
 **Mengapa ada `status` terpisah dari `payment_status`:** `payment_status` menjawab "apakah uangnya sudah masuk", `status` menjawab "apakah penjualannya sah". Transaksi ojol yang dibatalkan kurir bisa sudah `paid` (COD) tapi `cancelled`. Menggabungkan keduanya membuat laporan omzet tidak bisa membedakan pendapatan nyata dari uang yang harus dikembalikan.
 
 **Mengapa `client_ref` unik:** kasir bekerja di HP dengan sinyal tidak stabil. Request yang terkirim ulang (retry Axios, tombol ditekan dua kali) akan membuat transaksi dobel dan stok terpotong dua kali — dan karena void tidak mengembalikan stok, kesalahan itu **tidak bisa dibalik**. `unique` di sini adalah penjagaan terakhir; `fn_create_transaction` memeriksanya lebih dulu (langkah 1) dan mengembalikan transaksi yang sudah ada.
@@ -612,6 +628,7 @@ Urutan migrasi (satu file per nomor di `backend/supabase/migrations/`):
 | `0024_opname_batch_fill.sql` | RPC `fn_fill_opname_batch` untuk menyimpan jumlah fisik opname sekaligus dalam satu transaksi (§7.4) |
 | `0025_product_images.sql` | Kolom gambar opsional di `products` dan bucket Storage `product-images` (5 MB, `image/webp`) (§5.2) |
 | `0026_transaction_fees.sql` | Jenis pesanan, pajak, surcharge, dan biaya antar di `transactions`; `fn_create_transaction`, `fn_close_store`, dan `v_daily_sales` menyesuaikan (§5.5, §7.2, §8) |
+| `0027_preorders.sql` | Tabel `preorders` dan `fn_process_preorder`; batas jumlah per menu di `fn_create_transaction` jadi 999 (§5.5.1) |
 
 Contoh bentuk tabel inti:
 

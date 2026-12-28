@@ -9,15 +9,18 @@ import OrderStats from './OrderStats';
 import OrderFilters, { type CatalogCategory, type CatalogSort } from './OrderFilters';
 import ProductCatalog from './ProductCatalog';
 import OrderCart from './OrderCart';
+import PreorderForm from './PreorderForm';
+import PreorderPanel from './PreorderPanel';
+import { preorderFees } from './preorders.utils';
 import StoreStatus from './StoreStatus';
 import PaymentModal from './PaymentModal';
 import PaymentSuccessModal from './PaymentSuccessModal';
 import StoreModal from './StoreModal';
 import { isAxiosError } from 'axios';
-import { getOrderCatalog, getOrdersError, getStoreCurrent, getTransactions, getClosingItems, createTransaction, settlePayment, openStore, reopenStore, closeStore, voidTransaction, cancelOjolOrder, markLossSettled } from './services/orders.service';
+import { getOrderCatalog, getOrdersError, getStoreCurrent, getTransactions, getClosingItems, createTransaction, settlePayment, openStore, reopenStore, closeStore, voidTransaction, cancelOjolOrder, markLossSettled, getPreorders, createPreorder, updatePreorder, cancelPreorder, processPreorder } from './services/orders.service';
 import { addEntry, buildCatalogEntries, removeEntry, type CatalogEntry } from './packageGroups';
 import { buildTransactionRequest, newClientRef, calculateCartTotal, calculateFees, isOutsideNormalHours, formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, sortTransactions, transactionFees, wibDate } from './orders.utils';
-import type { ClosingItem, CloseStoreRequest, CreateTransactionRequest, Transaction, CartItem, OrderProduct, TransactionHistoryItem, StoreCurrent, OrderDisplayStatus, PaymentMethod, SalesChannel, CancelReason, OrderFees, OrderType } from './types/orders.types';
+import type { ClosingItem, CloseStoreRequest, CreateTransactionRequest, Transaction, CartItem, OrderProduct, TransactionHistoryItem, StoreCurrent, OrderDisplayStatus, PaymentMethod, SalesChannel, CancelReason, OrderFees, OrderType, Preorder, PreorderInput } from './types/orders.types';
 export default function OrdersPage() {
   const { accessToken, user } = useAuth();
   const navigate = useNavigate();
@@ -61,7 +64,11 @@ export default function OrdersPage() {
   const [historyPage, setHistoryPage] = useState(1);
   const [historySize, setHistorySize] = useState(5);
   const [historySearch, setHistorySearch] = useState('');
-  const [tab, setTab] = useState<'catalog' | 'cart' | 'history'>('catalog');
+  const [tab, setTab] = useState<'catalog' | 'cart' | 'history' | 'preorder'>('catalog');
+  const [preorders, setPreorders] = useState<Preorder[] | null>([]);
+  // clientRef dibuat sekali per form supaya simpan ulang tidak mendobel pesanan.
+  const [preorderForm, setPreorderForm] = useState<{ preorder: Preorder | null; clientRef: string } | null>(null);
+  const [processing, setProcessing] = useState<{ preorder: Preorder; method: PaymentMethod } | null>(null);
   useEffect(() => {
     if (!accessToken) return;
     const controller = new AbortController();
@@ -73,10 +80,13 @@ export default function OrdersPage() {
         t: await getTransactions(s.sesi_tertunda && s.sesi ? s.sesi.business_date : wibDate(), signal),
       })),
       getClosingItems(signal),
-    ]).then(([c, { s, t }, closing]) => {
+      // Kasir tetap bisa berjualan walau daftar ini gagal dimuat.
+      getPreorders(signal).catch(() => null),
+    ]).then(([c, { s, t }, closing, scheduled]) => {
       if (!signal.aborted) {
         setCatalog(c);
         setClosingItems(closing);
+        setPreorders(scheduled);
         setStore(s);
         setRows(t);
         setError('');
@@ -107,6 +117,7 @@ export default function OrdersPage() {
     fees = calculateFees(calculateCartTotal(cart, catalog), orderType, surcharge, Number(deliveryFee));
   }
   catch { /* missing product: prevent checkout */ }
+  const processingFees = processing && preorderFees(processing.preorder, catalog);
   const disabled = loading || !!error || busy || !!retry || store?.sesi?.status !== 'open' || !!store?.sesi_tertunda;
   const itemCount = cart.reduce((n, i) => n + i.qty, 0);
   function changeQty(entry: CatalogEntry, delta: 1 | -1) {
@@ -139,6 +150,30 @@ export default function OrdersPage() {
       lock.current = false;
       setBusy(false);
     }
+  }
+  function savePreorder(input: PreorderInput) {
+    if (!preorderForm) return;
+    void run(async () => {
+      if (preorderForm.preorder) await updatePreorder(preorderForm.preorder.id, input);
+      else await createPreorder(preorderForm.clientRef, input);
+      setPreorderForm(null);
+      setNotice('Pesanan terjadwal disimpan. Stok belum berkurang.');
+      reload();
+    });
+  }
+  function finishProcess() {
+    if (!processing) return;
+    void run(async () => {
+      const { transaction: t } = await processPreorder(processing.preorder.id, processing.method, processingFees?.total ?? 0);
+      setProcessing(null);
+      reload();
+      if (getOrderStatus(t) === 'confirmed') {
+        setPayment(false);
+        setSuccess(t);
+      } else {
+        setTx(t);
+      }
+    });
   }
   function begin() {
     setReviewItems(cart.map((item) => ({ ...item })));
@@ -255,12 +290,12 @@ export default function OrdersPage() {
       active={filter}
       unavailable={loading || !!error}
     /><div className="sticky top-0 z-20 -mx-4 space-y-2 bg-[#F8F9FB] px-4 py-2 @min-[950px]/orders:hidden">
-      <div className="grid grid-cols-3 gap-2">
-        {([{ id: 'catalog', label: 'Buat pesanan' }, { id: 'cart', label: `Keranjang (${itemCount})` }, { id: 'history', label: 'Daftar pesanan' }] as const).map(t => <button
+      <div className="grid grid-cols-4 gap-1.5">
+        {([{ id: 'catalog', label: 'Buat pesanan' }, { id: 'cart', label: `Keranjang (${itemCount})` }, { id: 'history', label: 'Daftar pesanan' }, { id: 'preorder', label: `Terjadwal (${preorders?.length ?? '—'})` }] as const).map(t => <button
           type="button"
           key={t.id}
           onClick={() => setTab(t.id)}
-          className={`rounded-lg px-2 py-3 text-xs font-semibold ${tab === t.id ? 'bg-brand text-white' : 'border border-gray-200 bg-white'}`}
+          className={`rounded-lg px-1 py-2 text-xs font-semibold ${tab === t.id ? 'bg-brand text-white' : 'border border-gray-200 bg-white'}`}
         >
           {t.label}
         </button>)}
@@ -405,7 +440,49 @@ export default function OrdersPage() {
           setLoss(t);
         }}
       />
-    </section>{detail
+    </section><section
+      className={`${tab === 'preorder' ? 'block' : 'hidden'} @min-[950px]/orders:block min-w-0 space-y-3 rounded-xl border border-gray-200 bg-white p-4`}
+    >
+      <PreorderPanel
+        preorders={preorders}
+        entries={entries}
+        catalog={catalog}
+        disabled={busy || loading || !!error || !!retry}
+        canProcess={!disabled}
+        onNew={() => {
+          setActionError('');
+          setPreorderForm({ preorder: null, clientRef: newClientRef() });
+        }}
+        onEdit={preorder => {
+          setActionError('');
+          setPreorderForm({ preorder, clientRef: '' });
+        }}
+        onCancel={(preorder, reason) => {
+          void run(async () => {
+            await cancelPreorder(preorder.id, reason);
+            setNotice('Pesanan terjadwal dibatalkan.');
+            reload();
+          });
+        }}
+        onProcess={(preorder, method) => {
+          setReviewItems(preorder.items);
+          setTx(null);
+          setActionError('');
+          setProcessing({ preorder, method });
+          setPayment(true);
+        }}
+      />
+      {actionError && !payment && !preorderForm && !cancel && !loss && !storeMode && <p role="alert" className="text-sm text-red-700">{actionError}</p>}
+    </section>{preorderForm
+      && <PreorderForm
+        preorder={preorderForm.preorder}
+        entries={entries}
+        catalog={catalog}
+        busy={busy}
+        error={actionError}
+        onClose={() => setPreorderForm(null)}
+        onSubmit={savePreorder}
+      />}{detail
       && <TransactionDetailModal
         transaction={detail}
         names={names}
@@ -466,9 +543,9 @@ export default function OrdersPage() {
           </div>}{payment
             && <PaymentModal
               key={tx?.id ?? 'new'}
-              method={tx?.payment_method ?? retry?.payment_method ?? method}
-              total={tx ? Number(tx.total) : retry?.total_confirm ?? fees?.total ?? 0}
-              fees={tx ? transactionFees(tx) : retry ? null : fees}
+              method={tx?.payment_method ?? processing?.method ?? retry?.payment_method ?? method}
+              total={tx ? Number(tx.total) : processing ? processingFees?.total ?? 0 : retry?.total_confirm ?? fees?.total ?? 0}
+              fees={tx ? transactionFees(tx) : processing ? processingFees : retry ? null : fees}
               transaction={tx}
               items={reviewItems}
               catalog={catalog}
@@ -477,9 +554,10 @@ export default function OrdersPage() {
               onClose={() => {
                 setPayment(false);
                 setTx(null);
+                setProcessing(null);
                 setReviewItems([]);
               }}
-              onCreate={create}
+              onCreate={processing ? finishProcess : create}
               onSettle={settle}
             />}{success
               && <PaymentSuccessModal

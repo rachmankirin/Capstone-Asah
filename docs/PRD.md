@@ -91,6 +91,7 @@ Satu alur yang wajib jalan 100% di layar HP saat demo: input stok freezer → mu
 | Paket berkomposisi tetap; varian (mis. minuman) ditentukan di resep, kasir tidak memilih | Keputusan Radit & Fawwaz, 19 Nov | FS |
 | Di layar kasir hanya ada satu Paket Besar dan satu Paket Hemat; potongan dibagi rata otomatis, mulai dari Dada Atas (Besar) dan Paha Bawah (Hemat). Di database tetap empat paket | Permintaan mitra, 27 Des (grup Madani App). Pindah ke potongan lain saat salah satu habis = asumsi desain | FS, DS |
 | Makan di tempat kena pajak resto 10%; pesanan di luar 07.00–20.00 kena surcharge 5%; pesanan antar yang di bawah minimum atau jauh kena biaya antar | Permintaan mitra, 26 Des (grup Madani App). Pajak dan surcharge dihitung dari harga menu, dan pajak serta biaya antar tidak masuk omzet = asumsi desain | FS, DS, AI |
+| Pesanan untuk tanggal lain baru memotong stok saat diproses di hari pengambilan, dan isinya bisa diubah sebelum itu. Kebutuhan bahannya ditampilkan mulai H-2 | Permintaan mitra, 26 Des (grup Madani App). Memakai harga di hari pengambilan = asumsi desain | FS, DS |
 | Ada proses **tutup toko** setiap hari; kasir atau owner menutup. Setelah tutup, transaksi ditolak | Keputusan Radit & Fawwaz, 19 Nov | FS, DS |
 | **Kasir** yang mencatat sisa etalase saat tutup toko; owner juga boleh. Staf dapur mencatat produksi perkedel | **Asumsi desain, atas penugasan Fawwaz** — belum dikonfirmasi ke mitra | FS, DS |
 | Sisa ayam etalase saat tutup diolah menjadi perkedel; perkedel punya stok sendiri | **Asumsi desain** (perkedel sebagai komponen paket menuntut saldo) | FS, DS |
@@ -205,6 +206,8 @@ FS membangun aplikasi inti (login, stok dua tahap, POS, stock opname, dashboard)
 | FS-15 | Payment gateway: QR otomatis sesuai nominal | Fawwaz, Raditya | Tambahan | PP | Semua tugas FS Wajib selesai | — | 3 | QR sesuai nominal dan status pembayaran ter-update |
 | FS-16 | Bot Telegram untuk owner: bertanya ke chatbot yang sama tanpa membuka web (di luar rencana awal) | Abdur, Fawwaz | Tambahan | D26 | FS-10, AI-06 | — | 4 | Owner terdaftar bertanya stok, omzet, dan SOP di Telegram dan jawabannya sama dengan web; akun lain ditolak |
 | FS-17 | Pajak resto, surcharge di luar jam, dan biaya antar (permintaan mitra 26 Des, di luar rencana awal) | Abdur | Tambahan | — | FS-07 | — | setelah 20 Des | Total di layar, struk transaksi, dan laporan sama; pajak dan biaya antar terpisah dari omzet |
+| FS-18 | Pesanan untuk tanggal lain: catat, ubah, batal, dan proses di hari pengambilan (permintaan mitra 26 Des, di luar rencana awal) | Abdur | Tambahan | — | FS-17 | — | setelah 20 Des | Pesanan 300 paket untuk minggu depan tidak mengurangi stok hari ini dan bisa diubah sebelum diproses |
+| FS-19 | Pencatatan pengeluaran toko (permintaan mitra 26 Des, di luar rencana awal) | Fawwaz (database, API), Raditya (halaman) | Tambahan | — | — | — | setelah 20 Des | Pengeluaran tercatat dengan tanggal, jumlah, dan keterangan, dan tampil di laporan owner |
 
 ## Timeline
 
