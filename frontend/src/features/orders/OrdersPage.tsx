@@ -15,7 +15,8 @@ import PaymentSuccessModal from './PaymentSuccessModal';
 import StoreModal from './StoreModal';
 import { isAxiosError } from 'axios';
 import { getOrderCatalog, getOrdersError, getStoreCurrent, getTransactions, getClosingItems, createTransaction, settlePayment, openStore, reopenStore, closeStore, voidTransaction, cancelOjolOrder, markLossSettled } from './services/orders.service';
-import { buildTransactionRequest, newClientRef, calculateCartTotal, formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, sortTransactions, validateCart, wibDate } from './orders.utils';
+import { addEntry, buildCatalogEntries, removeEntry, type CatalogEntry } from './packageGroups';
+import { buildTransactionRequest, newClientRef, calculateCartTotal, formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, sortTransactions, wibDate } from './orders.utils';
 import type { ClosingItem, CloseStoreRequest, CreateTransactionRequest, Transaction, CartItem, OrderProduct, TransactionHistoryItem, StoreCurrent, OrderDisplayStatus, PaymentMethod, SalesChannel, CancelReason } from './types/orders.types';
 export default function OrdersPage() {
   const { accessToken, user } = useAuth();
@@ -83,8 +84,10 @@ export default function OrdersPage() {
     });
     return () => controller.abort();
   }, [accessToken, revision]);
-  const filtered = catalog.filter(p => (category === 'all' || p.kategori === category)
-    && p.nama.toLocaleLowerCase('id').includes(search.trim().toLocaleLowerCase('id'))).sort((a, b) => sort === 'priceAsc'
+  const entries = buildCatalogEntries(catalog);
+  const keyword = search.trim().toLocaleLowerCase('id');
+  const filtered = entries.filter(e => (category === 'all' || e.variants[0].product.kategori === category)
+    && [e.nama, ...e.variants.map(v => v.product.nama)].some(nama => nama.toLocaleLowerCase('id').includes(keyword))).sort((a, b) => sort === 'priceAsc'
       ? a.harga - b.harga
       : sort === 'priceDesc'
         ? b.harga - a.harga
@@ -99,15 +102,15 @@ export default function OrdersPage() {
   }
   catch { /* missing product: prevent checkout */ }
   const disabled = loading || !!error || busy || !!retry || store?.sesi?.status !== 'open' || !!store?.sesi_tertunda;
-  function changeQty(id: string, delta: number) {
-    if (retry || busy)
-      return; setCart(old => {
-        const item = old.find(i => i.product_id === id);
-        const next = item
-          ? old.map(i => i.product_id === id ? { ...i, qty: i.qty + delta } : i).filter(i => i.qty > 0)
-          : delta > 0 ? [...old, { product_id: id, qty: delta }] : old;
-        return delta > 0 && (disabled || validateCart(next, catalog).length) ? old : next;
-      });
+  const itemCount = cart.reduce((n, i) => n + i.qty, 0);
+  function changeQty(entry: CatalogEntry, delta: 1 | -1) {
+    if (retry || busy || (delta > 0 && disabled))
+      return;
+    setCart(old => delta > 0 ? addEntry(old, entry, catalog) ?? old : removeEntry(old, entry));
+  }
+  // Produk yang hilang dari katalog tetap harus bisa dikeluarkan dari keranjang.
+  function removeMissing(id: string) {
+    if (!retry && !busy) setCart(old => old.filter(i => i.product_id !== id));
   }
   function chooseFilter(v: OrderDisplayStatus | 'all') {
     setFilter(v);
@@ -245,15 +248,25 @@ export default function OrdersPage() {
       onFilter={chooseFilter}
       active={filter}
       unavailable={loading || !!error}
-    /><div className="grid grid-cols-3 gap-2 @min-[950px]/orders:hidden">
-      {([{ id: 'catalog', label: 'Buat pesanan' }, { id: 'cart', label: `Keranjang (${cart.reduce((n, i) => n + i.qty, 0)})` }, { id: 'history', label: 'Daftar pesanan' }] as const).map(t => <button
+    /><div className="sticky top-0 z-20 -mx-4 space-y-2 bg-[#F8F9FB] px-4 py-2 @min-[950px]/orders:hidden">
+      <div className="grid grid-cols-3 gap-2">
+        {([{ id: 'catalog', label: 'Buat pesanan' }, { id: 'cart', label: `Keranjang (${itemCount})` }, { id: 'history', label: 'Daftar pesanan' }] as const).map(t => <button
+          type="button"
+          key={t.id}
+          onClick={() => setTab(t.id)}
+          className={`rounded-lg px-2 py-3 text-xs font-semibold ${tab === t.id ? 'bg-brand text-white' : 'border border-gray-200 bg-white'}`}
+        >
+          {t.label}
+        </button>)}
+      </div>
+      {tab === 'catalog' && itemCount > 0 && <button
         type="button"
-        key={t.id}
-        onClick={() => setTab(t.id)}
-        className={`rounded-lg px-2 py-3 text-xs font-semibold ${tab === t.id ? 'bg-brand text-white' : 'border border-gray-200 bg-white'}`}
+        onClick={() => setTab('cart')}
+        className="flex w-full items-center justify-between gap-2 rounded-lg bg-brand px-3 py-3 text-sm font-semibold text-white shadow-md"
       >
-        {t.label}
-      </button>)}
+        <span className="flex items-center gap-2"><ShoppingCart size={16} /> {itemCount} item</span>
+        <span className="tabular-nums">{total === null ? '—' : formatRupiah(total)} · Lihat keranjang</span>
+      </button>}
     </div><div className="grid items-start gap-4 @min-[950px]/orders:grid-cols-[minmax(0,2fr)_minmax(290px,1fr)]">
       <div
         className={`${tab === 'catalog' ? 'block' : 'hidden'} @min-[950px]/orders:block min-w-0 rounded-xl border border-gray-200 bg-white p-4`}
@@ -289,7 +302,7 @@ export default function OrdersPage() {
           <ProductCatalog
             loading={loading && catalog.length === 0}
             failed={!!error && catalog.length === 0}
-            products={filtered}
+            entries={filtered}
             catalog={catalog}
             cart={cart}
             page={page}
@@ -299,19 +312,15 @@ export default function OrdersPage() {
               setSize(v);
               setPage(1);
             }}
-            onAdd={id => changeQty(id, 1)}
+            onQty={changeQty}
             disabled={disabled}
           />
-          <button
-            type="button"
-            onClick={() => setTab('cart')}
-            className="flex w-full items-center justify-center gap-2 rounded-lg bg-brand p-3 text-sm font-semibold text-white @min-[950px]/orders:hidden"
-          ><ShoppingCart size={16} /> Keranjang · {total === null ? '—' : formatRupiah(total)}</button>
         </div>
       </div>
-      <div className={`${tab === 'cart' ? 'block' : 'hidden'} @min-[950px]/orders:block min-w-0`}>
+      <div className={`${tab === 'cart' ? 'block' : 'hidden'} @min-[950px]/orders:block min-w-0 @min-[950px]/orders:sticky @min-[950px]/orders:top-4 @min-[950px]/orders:max-h-[calc(100dvh-7rem)] @min-[950px]/orders:overflow-y-auto`}>
         <OrderCart
           cart={cart}
+          entries={entries}
           catalog={catalog}
           total={total}
           note={note}
@@ -330,6 +339,7 @@ export default function OrdersPage() {
               setMethod(v);
           }}
           onQty={changeQty}
+          onRemoveMissing={removeMissing}
           disabled={disabled}
           onCheckout={begin}
         />

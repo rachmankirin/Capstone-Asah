@@ -212,6 +212,26 @@ Sesuai arahan ketua pada PR #41 tanggal 10 Desember 2026, tindak lanjut ini buka
 | Pengaruh seed (Q2) | Mutasi bertanda `is_dummy = true` tercatat di ledger sejak 0022 dan dikeluarkan dari saldo bahan, termasuk saat laporan demo menampilkan data dummy. | FS + DS |
 | Umur simpan dan pembuangan bahan (M3) | Kebijakan kelayakan bahan, batas umur simpan, dan penanganan bahan yang harus dibuang masih perlu konfirmasi Mas Fawad. | Ketua + Mas Fawad |
 
+## 5d. Revisi dari mitra setelah mencoba aplikasi (26–27 Des)
+
+Disampaikan pihak mitra di grup Madani App. Urutan dan pembagian ditetapkan ketua, 29 Des 2026.
+
+| # | Permintaan | Prioritas | Kode | PJ |
+| --- | --- | --- | --- | --- |
+| R1 | Jumlah item terlihat waktu menu ditambahkan | 1 | FS-07 | Abdur |
+| R2 | Total belanja selalu terlihat di atas | 1 | FS-07 | Abdur |
+| R3 | Empat paket disederhanakan jadi Paket Besar dan Paket Hemat | 1 | FS-07 | Abdur |
+| R4 | Pajak resto 10% untuk makan di tempat | 2 | FS-17 | Abdur |
+| R5 | Surcharge 5% untuk pesanan di luar 07.00–20.00 | 2 | FS-17 | Abdur |
+| R6 | Biaya antar untuk pesanan di bawah minimum atau jauh | 2 | FS-17 | Abdur |
+| R7 | Pesanan untuk tanggal lain tidak langsung memotong stok | 3 | FS-18 | Abdur |
+| R8 | Pesanan untuk tanggal lain bisa diubah sebelum hari H | 3 | FS-18 | Abdur |
+| R9 | Pencatatan pengeluaran | 4 | FS-19 | Fawwaz (database dan API), Raditya (halaman) |
+
+R4–R6 mengganti asumsi H20 ("tidak ada diskon, pajak, atau service charge"). Fawwaz juga menerapkan migrasi dan men-deploy setiap PR; Raditya mengecek tampilan di HP.
+
+**Belum dijawab mitra:** batas minimum dan jarak untuk biaya antar beserta tarifnya (R6), apakah surcharge berlaku juga untuk ojol (R5), dan apakah pesanan untuk tanggal lain memakai uang muka (R7).
+
 ---
 
 ## 6. Catatan
