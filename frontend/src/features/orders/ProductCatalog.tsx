@@ -3,6 +3,7 @@ import Pagination from '../../components/ui/Pagination';
 import { getMenuStatus } from '../menu/types/menu.types';
 import { formatRupiah, validateCart } from './orders.utils';
 import ProductThumb from './ProductThumb';
+import QtyInput from './QtyInput';
 import { useShowProductImage } from './useShowProductImage';
 import { addEntry, describeSplit, entryCapacity, entryQty, type CatalogEntry } from './packageGroups';
 import type { CartItem, OrderProduct } from './types/orders.types';
@@ -14,7 +15,7 @@ export default function ProductCatalog({ entries, catalog, cart, page, size, onP
   size: number;
   onPage: (n: number) => void;
   onSize: (n: number) => void;
-  onQty: (entry: CatalogEntry, delta: 1 | -1) => void;
+  onQty: (entry: CatalogEntry, qty: number) => void;
   disabled: boolean;
   loading: boolean;
   failed: boolean;
@@ -46,7 +47,7 @@ export default function ProductCatalog({ entries, catalog, cart, page, size, onP
           : status === 'low_stock' ? 'Menipis' : status === 'out_of_stock' ? 'Habis' : 'Tidak tersedia';
         return <article
           key={entry.id}
-          className="flex min-w-0 flex-col gap-2 rounded-xl border border-gray-200 bg-white p-3"
+          className="flex min-w-0 items-center gap-3 rounded-xl border border-gray-200 bg-white p-3 @min-[420px]:flex-col @min-[420px]:items-stretch @min-[420px]:gap-2"
         >
           {showImage && (
             <div className="aspect-[4/3] w-full overflow-hidden rounded-lg">
@@ -58,6 +59,7 @@ export default function ProductCatalog({ entries, catalog, cart, page, size, onP
               />
             </div>
           )}
+          <div className="min-w-0 flex-1 space-y-1 @min-[420px]:space-y-2">
           <div className="flex flex-wrap items-start justify-between gap-1">
             <h3 className="text-sm font-semibold">
               {entry.nama}
@@ -81,31 +83,32 @@ export default function ProductCatalog({ entries, catalog, cart, page, size, onP
             }
           </p>
           {split && <p className="text-xs font-medium text-gray-700">{split}</p>}
+          </div>
           {qty > 0
-            ? <div className="mt-auto flex items-center justify-between gap-2" role="group" aria-label={`Jumlah ${entry.nama}`}>
+            ? <div className="flex w-36 shrink-0 items-center justify-between gap-1.5 @min-[420px]:mt-auto @min-[420px]:w-full @min-[420px]:gap-2" role="group" aria-label={`Jumlah ${entry.nama}`}>
               <button
                 type="button"
                 aria-label={`Kurangi ${entry.nama}`}
                 disabled={disabled}
-                onClick={() => onQty(entry, -1)}
-                className="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 disabled:opacity-40"
+                onClick={() => onQty(entry, qty - 1)}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-gray-200 disabled:opacity-40"
               ><Minus size={16} /></button>
-              <span aria-live="polite" className="text-lg font-bold tabular-nums">{qty}</span>
+              <QtyInput label={`Jumlah ${entry.nama}`} qty={qty} disabled={disabled} onChange={v => onQty(entry, v)} className="h-11 w-full min-w-0 text-lg" />
               <button
                 type="button"
                 aria-label={`Tambah ${entry.nama}`}
                 title={errors.join('\n')}
                 disabled={disabled || !canAdd}
-                onClick={() => onQty(entry, 1)}
-                className="flex h-11 w-11 items-center justify-center rounded-lg bg-brand text-white disabled:bg-gray-200 disabled:text-gray-500"
+                onClick={() => onQty(entry, qty + 1)}
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-brand text-white disabled:bg-gray-200 disabled:text-gray-500"
               ><Plus size={16} /></button>
             </div>
             : <button
               type="button"
               title={errors.join('\n')}
               disabled={disabled || !canAdd}
-              onClick={() => onQty(entry, 1)}
-              className="mt-auto flex h-11 items-center justify-center gap-1 rounded-lg bg-brand px-3 text-sm font-semibold text-white disabled:bg-gray-200 disabled:text-gray-500"
+              onClick={() => onQty(entry, qty + 1)}
+              className="flex h-11 w-28 shrink-0 items-center justify-center gap-1 @min-[420px]:mt-auto @min-[420px]:w-full rounded-lg bg-brand px-3 text-sm font-semibold text-white disabled:bg-gray-200 disabled:text-gray-500"
             ><Plus size={15} /> Tambah</button>}
         </article>;
       })}

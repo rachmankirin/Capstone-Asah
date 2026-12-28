@@ -1,5 +1,5 @@
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 
 import {
   AlertTriangle,
@@ -19,6 +19,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { ROLE_LABELS } from '../../types/users.types';
 import ChatbotPanel from '../../features/chatbot/ChatbotPanel';
 import api from '../../services/api';
+import { vibrateAlert } from '../../utils/vibrate';
 
 interface NavbarProps {
   onMenuClick: () => void;
@@ -59,12 +60,22 @@ export default function Navbar({
   const userId = user?.id;
   const actionableCount = notifications.filter((item) => item.severity === 'critical' || item.severity === 'warning').length;
 
+  // Null sebelum muat pertama, supaya membuka halaman tidak langsung bergetar.
+  const lastStockAlert = useRef<{ out: number; total: number } | null>(null);
+
   const loadNotifications = useCallback(async () => {
     setNotificationsLoading(true);
     setNotificationsError('');
     try {
       const response = await api.get<{ success: true; data: { items?: NotificationItem[] } }>('/notifications');
-      setNotifications(response.data.data.items ?? []);
+      const items = response.data.data.items ?? [];
+      const stock = items.find((item) => item.type === 'stock');
+      const count = (label: string) => Number(stock?.message.match(new RegExp(`(\\d+) item ${label}`))?.[1] ?? 0);
+      const alert = { out: count('habis'), total: count('habis') + count('menipis') };
+      const last = lastStockAlert.current;
+      if (last && (alert.out > last.out || alert.total > last.total)) vibrateAlert();
+      lastStockAlert.current = alert;
+      setNotifications(items);
     } catch {
       setNotificationsError('Notifikasi gagal dimuat. Coba lagi.');
     } finally {
@@ -77,6 +88,11 @@ export default function Navbar({
     // Muat sekali saat sesi halaman dibuka agar badge lonceng langsung akurat.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadNotifications();
+    // Diperiksa tiap menit selama halaman terlihat, supaya stok menipis cepat ketahuan.
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void loadNotifications();
+    }, 60_000);
+    return () => window.clearInterval(timer);
   }, [userId, loadNotifications]);
 
   const segment = location.pathname.split('/').pop() ?? '';

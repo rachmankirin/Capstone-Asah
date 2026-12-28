@@ -152,3 +152,29 @@ export function splitQty(entry: CatalogEntry, qty: number, limitToStock: boolean
     .map((v, index) => ({ product_id: v.product.id, qty: result[index] }))
     .filter(item => item.qty > 0);
 }
+
+// Isi jumlah satu menu sekaligus (diketik). Kalau stok tidak cukup, berhenti di
+// jumlah terbanyak yang masih bisa.
+export function setEntryQty(cart: CartItem[], entry: CatalogEntry, qty: number, catalog: OrderProduct[]): CartItem[] {
+  let next = cart;
+  for (let count = entryQty(cart, entry); count > qty; count--) next = removeEntry(next, entry);
+  for (let count = entryQty(cart, entry); count < qty; count++) {
+    const added = addEntry(next, entry, catalog);
+    if (!added) break;
+    next = added;
+  }
+  return next;
+}
+
+// Permintaan mitra (29 Des 2026): pesan paket minimal 2, setelah itu bebas (3, 4, 5).
+// Dihitung dari semua paket di satu pesanan, jadi 1 Paket Besar + 1 Paket Hemat boleh.
+export const MIN_PACKAGES = 2;
+
+export function countPackages(cart: CartItem[], catalog: OrderProduct[]): number {
+  return cart.reduce((sum, i) => sum + (catalog.find(p => p.id === i.product_id)?.kategori === 'paket' ? i.qty : 0), 0);
+}
+
+export function packageMinimumError(cart: CartItem[], catalog: OrderProduct[]): string {
+  const count = countPackages(cart, catalog);
+  return count > 0 && count < MIN_PACKAGES ? `Pesanan paket minimal ${MIN_PACKAGES}. Tambah ${MIN_PACKAGES - count} paket lagi.` : '';
+}
