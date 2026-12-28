@@ -15,6 +15,9 @@ export interface CreateTransactionInput {
   payment_method: 'tunai' | 'qr';
   items: TransactionItemInput[];
   note?: string | null;
+  order_type: 'bawa_pulang' | 'makan_di_tempat' | 'antar';
+  surcharge: boolean;
+  delivery_fee: number;
 }
 
 export async function createTransaction(actorId: string, input: CreateTransactionInput) {
@@ -27,6 +30,9 @@ export async function createTransaction(actorId: string, input: CreateTransactio
       p_items: input.items,
       p_total_confirm: input.total_confirm,
       p_note: input.note ?? null,
+      p_order_type: input.order_type,
+      p_surcharge: input.surcharge,
+      p_delivery_fee: input.delivery_fee,
     });
   if (error) throw error;
   return data as {
@@ -137,6 +143,7 @@ export async function listByDate(
     .select(
       'id, client_ref, kasir_id, channel, payment_method, payment_status, status, total, ' +
         'loss_amount, loss_bearer, loss_settled_at, cancel_reason_code, cancel_reason, note, created_at, ' +
+        'order_type, tax_amount, surcharge_amount, delivery_fee, ' +
         'transaction_items(id, product_id, qty, unit_price, subtotal, parent_item_id, is_from_paket)',
     )
     .gte('created_at', startUtc)

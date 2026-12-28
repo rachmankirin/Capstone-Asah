@@ -1,18 +1,25 @@
 import { Minus, Plus, ShoppingCart } from 'lucide-react';
 import Select from '../../components/ui/Select';
-import { formatRupiah, validateCart } from './orders.utils';
+import { formatRupiah, ORDER_TYPE_LABELS, validateCart } from './orders.utils';
+import FeeBreakdown from './FeeBreakdown';
 import ProductThumb from './ProductThumb';
 import { useShowProductImage } from './useShowProductImage';
 import { addEntry, describeSplit, entryQty, type CatalogEntry } from './packageGroups';
-import type { CartItem, OrderProduct, PaymentMethod, SalesChannel } from './types/orders.types';
-export default function OrderCart({ cart, catalog, entries, total, note, channel, method, onNote, onChannel, onMethod, onQty, onRemoveMissing, disabled, onCheckout }: {
+import type { CartItem, OrderFees, OrderProduct, OrderType, PaymentMethod, SalesChannel } from './types/orders.types';
+export default function OrderCart({ cart, catalog, entries, fees, note, channel, method, orderType, surcharge, deliveryFee, onOrderType, onSurcharge, onDeliveryFee, onNote, onChannel, onMethod, onQty, onRemoveMissing, disabled, onCheckout }: {
   cart: CartItem[];
   catalog: OrderProduct[];
   entries: CatalogEntry[];
-  total: number | null;
+  fees: OrderFees | null;
   note: string;
   channel: SalesChannel;
   method: PaymentMethod;
+  orderType: OrderType;
+  surcharge: boolean;
+  deliveryFee: string;
+  onOrderType: (v: OrderType) => void;
+  onSurcharge: (v: boolean) => void;
+  onDeliveryFee: (v: string) => void;
   onNote: (v: string) => void;
   onChannel: (v: SalesChannel) => void;
   onMethod: (v: PaymentMethod) => void;
@@ -117,10 +124,39 @@ export default function OrderCart({ cart, catalog, entries, total, note, channel
         options={[{ value: 'offline', label: 'Offline' }, { value: 'whatsapp', label: 'WhatsApp' }, { value: 'ojol', label: 'Ojol' }]}
       />
     </div>
+    <div>
+      <p className="mb-2 text-xs text-gray-600">Jenis pesanan</p>
+      <div className="grid grid-cols-3 gap-2">
+        {(Object.keys(ORDER_TYPE_LABELS) as OrderType[]).map(type => <button
+          key={type}
+          type="button"
+          aria-pressed={orderType === type}
+          onClick={() => onOrderType(type)}
+          className={`rounded-lg border px-2 py-2.5 text-xs ${orderType === type ? 'border-brand bg-brand-soft font-semibold text-brand' : 'border-gray-200'}`}
+        >
+          {ORDER_TYPE_LABELS[type]}
+        </button>)}
+      </div>
+    </div>
+    {orderType === 'antar' && <label className="block text-xs text-gray-600">Biaya antar (Rp)<input
+      type="text"
+      inputMode="numeric"
+      value={deliveryFee}
+      onChange={e => onDeliveryFee(e.target.value.replace(/\D/g, '').slice(0, 6))}
+      placeholder="0 kalau gratis"
+      className="mt-1 w-full rounded-lg border border-gray-200 p-3 text-sm"
+    /></label>}
+    <label className="flex items-center gap-2 text-sm text-gray-700"><input
+      type="checkbox"
+      checked={surcharge}
+      onChange={e => onSurcharge(e.target.checked)}
+      className="h-5 w-5"
+    /> Surcharge luar jam 07.00–20.00 (5%)</label>
+    {fees && <FeeBreakdown fees={fees} />}
     <div className="flex justify-between">
       <span className="text-sm text-gray-500">Total</span>
       <strong className="text-xl text-brand">
-        {total === null ? '—' : formatRupiah(total)}
+        {fees === null ? '—' : formatRupiah(fees.total)}
       </strong>
     </div>
     <div>
@@ -146,7 +182,7 @@ export default function OrderCart({ cart, catalog, entries, total, note, channel
     <button
       type="button"
       onClick={onCheckout}
-      disabled={disabled || !cart.length || total === null || errors.length > 0}
+      disabled={disabled || !cart.length || fees === null || errors.length > 0}
       className="w-full rounded-lg bg-brand p-3 text-sm font-semibold text-white disabled:opacity-50"
     >Proses pesanan</button>
   </section>;

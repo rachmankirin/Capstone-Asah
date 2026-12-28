@@ -310,7 +310,11 @@ Index:
 | `payment_ref` | `text` | null | string QR / referensi provider |
 | `paid_at` | `timestamptz` | null | wajib diisi saat `payment_status = 'paid'` |
 | `status` | `transaction_status` | not null default `confirmed` | `draft` = belum dibayar, `confirmed` = sah, `cancelled` = dibatalkan |
-| `total` | `numeric(12,2)` | not null, check `>= 0` | dihitung backend dari harga database |
+| `total` | `numeric(12,2)` | not null, check `>= 0` | yang dibayar pelanggan, sudah termasuk tiga biaya di bawah; dihitung dari harga database |
+| `order_type` | `order_type` | not null default `bawa_pulang` | `bawa_pulang` / `makan_di_tempat` / `antar` (FS-17) |
+| `tax_amount` | `numeric(12,2)` | not null default 0, check `>= 0` | pajak resto 10% dari harga menu; hanya untuk `makan_di_tempat` |
+| `surcharge_amount` | `numeric(12,2)` | not null default 0, check `>= 0` | 5% dari harga menu untuk pesanan di luar 07.00–20.00 |
+| `delivery_fee` | `numeric(12,2)` | not null default 0, check `>= 0` | diisi kasir; hanya untuk `antar` |
 | `total_verified` | `boolean` | not null default false | kasir sudah mengonfirmasi total sebelum bayar |
 | `loss_amount` | `numeric(12,2)` | not null default 0, check `>= 0` | kerugian yang dicatat (lihat §7.2.2) |
 | `loss_bearer` | `loss_bearer` | null | `kasir` / `toko` (enum); siapa menanggung kerugian, wajib bila `loss_amount > 0` |
@@ -607,6 +611,7 @@ Urutan migrasi (satu file per nomor di `backend/supabase/migrations/`):
 | `0023_ds_reader_perkedel.sql` | Akses baca DS ke ledger bahan perkedel: view `v_perkedel_material_movements` + grant `ds_reader`/`ds_writer` (§9.1.1, §FS-06) |
 | `0024_opname_batch_fill.sql` | RPC `fn_fill_opname_batch` untuk menyimpan jumlah fisik opname sekaligus dalam satu transaksi (§7.4) |
 | `0025_product_images.sql` | Kolom gambar opsional di `products` dan bucket Storage `product-images` (5 MB, `image/webp`) (§5.2) |
+| `0026_transaction_fees.sql` | Jenis pesanan, pajak, surcharge, dan biaya antar di `transactions`; `fn_create_transaction`, `fn_close_store`, dan `v_daily_sales` menyesuaikan (§5.5, §7.2, §8) |
 
 Contoh bentuk tabel inti:
 
@@ -725,6 +730,8 @@ Algoritma:
 
 ### 7.2 `fn_create_transaction`
 
+**Biaya tambahan (FS-17, migrasi 0026).** Pajak dan surcharge dihitung database dari jumlah harga menu, masing-masing dibulatkan ke rupiah, dan tidak saling menumpuk. Surcharge dikirim sebagai pilihan ya/tidak, bukan ditentukan dari jam server, supaya pesanan yang dimulai 19.59 dan dibayar 20.01 tidak ditolak. Ketiga biaya ikut dicek saat permintaan dikirim ulang.
+
 ```sql
 fn_create_transaction(
   p_kasir         uuid,
@@ -733,7 +740,10 @@ fn_create_transaction(
   p_method        payment_method,
   p_items         jsonb,
   p_total_confirm numeric,           -- total yang dilihat kasir di layar
-  p_note          text default null
+  p_note          text default null,
+  p_order_type    order_type default 'bawa_pulang',
+  p_surcharge     boolean default false,
+  p_delivery_fee  numeric default 0
 ) returns jsonb   -- { transaction, items, low_stock, deduplicated }
 ```
 
@@ -1050,7 +1060,7 @@ Semua view memakai `created_at at time zone 'Asia/Jakarta'` agar tanggal/jam men
 
 | View | Kolom utama | Dipakai |
 | --- | --- | --- |
-| `v_daily_sales` | `tanggal`, `jumlah_transaksi`, `total_omzet`, `is_dummy` | FS-08, DS-07 |
+| `v_daily_sales` | `tanggal`, `jumlah_transaksi`, `total_omzet` (harga menu + surcharge, tanpa pajak dan biaya antar), `is_dummy`, `total_pajak`, `total_surcharge`, `total_biaya_antar` | FS-08, DS-07 |
 | `v_hourly_sales` | `tanggal`, `jam`, `product_id`, `qty`, `omzet`, `is_dummy` | FS-08, DS-07 |
 | `v_hourly_frying` | `tanggal`, `jam`, `product_id`, `qty_goreng`, `is_dummy` (dari `stock_movements.type = 'goreng'`) | DS-07 (jam sibuk) |
 | `v_perkedel_ratio` | `tanggal`, `qty_alokasi_potong`, `qty_sisa_tutup`, `qty_produksi_perkedel`, `is_dummy` | DS-07 |

@@ -126,7 +126,7 @@ Semua item di bawah **tidak ada di PRD, Project Plan, atau system design**. Saya
 | H17 | Hanya boleh **satu sesi opname `draft`** dalam satu waktu, mencakup semua lokasi | Kalau mau per lokasi atau paralel, unique index harus dibuang |
 | H18 | Nama produk unik hanya di antara produk aktif | Produk lama yang nonaktif tidak memblokir nama yang dipakai ulang |
 | H19 | `stock_forecasts.predicted_qty` boleh desimal | Kalau prediksi harus bulat (potong), tipe kolom jadi integer |
-| H20 | Tidak ada diskon, pajak, atau service charge di transaksi | **Keputusan Radit & Fawwaz, 19–21 Nov:** owner mengatur harga sendiri lewat menu; tidak ada diskon/pajak terpisah |
+| H20 | Tidak ada diskon, pajak, atau service charge di transaksi | **Keputusan Radit & Fawwaz, 19–21 Nov:** owner mengatur harga sendiri lewat menu; tidak ada diskon/pajak terpisah. **Diganti 26 Des** oleh permintaan mitra (§5d R4–R6) |
 | H21 | Pembelian dari supplier tidak dicatat; stok masuk diinput manual | Kalau perlu, tabel supplier + purchase baru |
 | H22 | Tidak ada tabel notifikasi/riwayat peringatan; hanya view `is_below_min` | Kalau butuh riwayat "kapan menipis, siapa menangani", tabel baru |
 | H23 | Hanya `profiles` yang boleh dibaca langsung frontend (RLS) | Turunan keputusan D2, detailnya pilihan saya |
@@ -229,6 +229,8 @@ Disampaikan pihak mitra di grup Madani App. Urutan dan pembagian ditetapkan ketu
 | R9 | Pencatatan pengeluaran | 4 | FS-19 | Fawwaz (database dan API), Raditya (halaman) |
 
 R4–R6 mengganti asumsi H20 ("tidak ada diskon, pajak, atau service charge"). Fawwaz juga menerapkan migrasi dan men-deploy setiap PR; Raditya mengecek tampilan di HP.
+
+**Asumsi FS-17 yang perlu dicek mitra:** pajak dan surcharge sama-sama dihitung dari harga menu; hasilnya dibulatkan ke rupiah; jam 20.00 tepat belum kena surcharge; pajak dan biaya antar tidak dihitung sebagai omzet; pesanan ojol tidak otomatis kena surcharge. Biaya antar diisi kasir karena batas dan tarifnya belum ada.
 
 **Belum dijawab mitra:** batas minimum dan jarak untuk biaya antar beserta tarifnya (R6), apakah surcharge berlaku juga untuk ojol (R5), dan apakah pesanan untuk tanggal lain memakai uang muka (R7).
 

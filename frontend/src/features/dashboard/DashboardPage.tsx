@@ -15,7 +15,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { ROLE_LABELS } from '../../types/users.types';
 import { errorMessage } from '../inventory/services/inventory.service';
 import type { Stock } from '../inventory/types/inventory.types';
-import { formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, wibDate } from '../orders/orders.utils';
+import { formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, transactionOmzet, wibDate } from '../orders/orders.utils';
 import type { TransactionHistoryItem } from '../orders/types/orders.types';
 
 import {
@@ -163,7 +163,7 @@ function KasirOverview({ data }: { data: DashboardData | null }) {
   const stock = data?.stock ?? null;
   const alerts = stock === null ? null : lowStock(stock);
   const confirmed = transactions === null ? null : transactions.filter((row) => row.status === 'confirmed');
-  const omzet = confirmed === null ? null : sumBy(confirmed, (row) => numberValue(row.total));
+  const omzet = confirmed === null ? null : sumBy(confirmed, transactionOmzet);
   const attention = transactions === null
     ? null
     : transactions.filter((row) => row.status === 'draft' || (row.status !== 'cancelled' && row.payment_status !== 'paid'));

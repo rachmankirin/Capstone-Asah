@@ -1,5 +1,6 @@
 import { X } from 'lucide-react';
-import { formatRupiah, getOrderStatus, ORDER_STATUS_LABELS } from './orders.utils';
+import FeeBreakdown from './FeeBreakdown';
+import { formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, ORDER_TYPE_LABELS, transactionFees } from './orders.utils';
 import type { TransactionHistoryItem } from './types/orders.types';
 export default function TransactionDetailModal({ transaction: t, names, onClose }: {
   transaction: TransactionHistoryItem;
@@ -37,6 +38,9 @@ export default function TransactionDetailModal({ transaction: t, names, onClose 
         <div>Channel: <strong>
           {t.channel}
         </strong></div>
+        <div>Jenis: <strong>
+          {ORDER_TYPE_LABELS[t.order_type ?? 'bawa_pulang']}
+        </strong></div>
       </div>
       <div className="divide-y divide-gray-100 rounded-lg border border-gray-200">
         {t.transaction_items.filter(i => !i.parent_item_id).map(i => <div
@@ -52,6 +56,7 @@ export default function TransactionDetailModal({ transaction: t, names, onClose 
           </strong>
         </div>)}
       </div>
+      <FeeBreakdown fees={transactionFees(t)} />
       <div className="flex justify-between font-bold">
         <span>Total</span>
         <span className="text-brand">

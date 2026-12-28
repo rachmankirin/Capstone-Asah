@@ -25,7 +25,7 @@ import api from '../../services/api';
 import { AssistantHistoryPanel, ForecastPanel, ReviewsPanel } from './ReportsInsightsPanels';
 
 type ApiResponse<T> = { success: true; data: T };
-type DailySales = { tanggal: string; jumlah_transaksi: number; total_omzet: number | string };
+type DailySales = { tanggal: string; jumlah_transaksi: number; total_omzet: number | string; total_pajak?: number | string; total_biaya_antar?: number | string };
 type TopItem = { product_id: string; nama: string | null; qty: number };
 type HourlySales = { jam: number; qty: number; omzet: number | string };
 type HourlyFrying = { jam: number; qty_goreng: number };
@@ -629,6 +629,11 @@ export default function ReportsPage() {
       ),
     [dailyChart],
   );
+  // Pajak dan biaya antar tidak termasuk omzet, tapi uangnya diterima kasir.
+  const extraFees = dailyRows.reduce(
+    (sum, row) => ({ tax: sum.tax + Number(row.total_pajak ?? 0), delivery: sum.delivery + Number(row.total_biaya_antar ?? 0) }),
+    { tax: 0, delivery: 0 },
+  );
   const avgOrder = totals.transactions ? totals.sales / totals.transactions : 0;
   const bestDate = useMemo(() => {
     const top = dailyChart.reduce((best, row) => (row.amount > best.amount ? row : best), dailyChart[0] ?? { date: '', amount: 0, transactions: 0 });
@@ -797,6 +802,11 @@ export default function ReportsPage() {
           unavailable={!!error}
         />
       </div>
+      {!loading && !error && extraFees.tax + extraFees.delivery > 0 && (
+        <p className="text-sm text-gray-600">
+          Di luar omzet: pajak resto <strong>{money(extraFees.tax)}</strong> dan biaya antar <strong>{money(extraFees.delivery)}</strong>.
+        </p>
+      )}
 
       <div className="relative">
         <div className="-mx-1 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
