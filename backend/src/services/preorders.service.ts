@@ -16,7 +16,7 @@ export interface PreorderInput {
 
 const FIELDS =
   'id, client_ref, label, pickup_at, channel, order_type, surcharge, delivery_fee, items, note, status, ' +
-  'transaction_id, created_at, updated_at';
+  'transaction_id, created_at, updated_at, payments:preorder_payments(id, amount, method, created_at)';
 
 function changes(actorId: string, input: PreorderInput) {
   // Batasnya awal hari ini, bukan jam sekarang, supaya pesanan yang jam
@@ -82,6 +82,22 @@ export async function processPreorder(actorId: string, id: string, method: Payme
     p_actor: actorId,
     p_method: method,
     p_total_confirm: totalConfirm,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function addPayment(
+  actorId: string,
+  id: string,
+  input: { client_ref: string; amount: number; payment_method: PaymentMethod },
+) {
+  const { data, error } = await supabaseAdmin().rpc('fn_add_preorder_payment', {
+    p_preorder_id: id,
+    p_actor: actorId,
+    p_client_ref: input.client_ref,
+    p_amount: input.amount,
+    p_method: input.payment_method,
   });
   if (error) throw error;
   return data;

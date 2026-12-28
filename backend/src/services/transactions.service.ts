@@ -146,7 +146,7 @@ export async function listByDate(
     .select(
       'id, client_ref, kasir_id, channel, payment_method, payment_status, status, total, ' +
         'loss_amount, loss_bearer, loss_settled_at, cancel_reason_code, cancel_reason, note, created_at, ' +
-        'order_type, tax_amount, surcharge_amount, delivery_fee, ' +
+        'order_type, tax_amount, surcharge_amount, delivery_fee, sales_type, prepaid_amount, ' +
         'transaction_items(id, product_id, qty, unit_price, subtotal, parent_item_id, is_from_paket)',
     )
     .gte('created_at', startUtc)

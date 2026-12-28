@@ -81,14 +81,16 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 3. Tekan **Proses pesanan**. Ringkasan pesanan di modal pembayaran menampilkan daftar menu/paket yang dipesan beserta gambar/thumbnail kecil (atau placeholder jika belum bergambar), jumlah, harga satuan, dan subtotal—termasuk di HP. Di layar HP (<640 px), gambar **disembunyikan pada katalog dan keranjang** (tidak ditampilkan dan tidak diunduh) agar lebih ringkas dan hemat kuota, tetapi **tetap tampil di ringkasan konfirmasi Proses pesanan**; gambar baru dimuat saat ringkasan pesanan dibuka. Periksa total, pilih kanal penjualan dan metode pembayaran, lalu konfirmasi.
 4. Untuk tunai, periksa uang yang diterima dan kembalian. Untuk QRIS, periksa bukti pembayaran pada perangkat merchant sebelum menandai berhasil. Untuk Transfer, periksa mutasi rekening toko, dan untuk Debit, pastikan struk mesin EDC menyatakan berhasil. Sistem tidak memverifikasi pembayaran melalui payment gateway.
 5. Jika pembayaran QR gagal, selesaikan dengan mengganti ke tunai atau membatalkan sesuai kondisi sebenarnya. Jangan membuat transaksi duplikat untuk pembayaran yang sama.
-6. Gunakan riwayat transaksi untuk melihat detail dan status. Pembatalan membutuhkan kode alasan dan alasan minimal lima karakter. Untuk pesanan ojol, isi nama platform (opsional, mis. Grab/Gojek/ShopeeFood) agar tercatat di catatan pembatalan. Kasir hanya dapat melakukan void transaksi sendiri karena salah input; Owner memiliki akses sesuai aturan. Pembatalan tidak mengembalikan stok atau uang secara otomatis. Owner dapat mencatat pelunasan kerugian kasir.
+6. Gunakan riwayat transaksi untuk melihat detail dan status. Daftarnya bisa disaring **Eceran** atau **Pesanan**, dan nota tiap transaksi dibuka dari detailnya. Pembatalan membutuhkan kode alasan dan alasan minimal lima karakter. Untuk pesanan ojol, isi nama platform (opsional, mis. Grab/Gojek/ShopeeFood) agar tercatat di catatan pembatalan. Kasir hanya dapat melakukan void transaksi sendiri karena salah input; Owner memiliki akses sesuai aturan. Pembatalan tidak mengembalikan stok atau uang secara otomatis. Owner dapat mencatat pelunasan kerugian kasir.
 
 ### Pesanan untuk tanggal lain
 
 1. Buka **Pesanan → Terjadwal**, lalu tekan **Catat pesanan**. Isi nama pesanan, tanggal dan jam ambil, menu, dan jumlahnya (sampai 999 per menu). **Stok belum berkurang.**
 2. Kalau pelanggan mengganti isi atau tanggal, tekan **Ubah**. Kalau tidak jadi, tekan **Batal** dan isi alasannya.
+   - **DP dan Lunas:** tekan **Catat bayar**, pilih DP atau Lunas, lalu cara bayarnya. Kartu pesanan menampilkan status dan sisa bayarnya. Kalau pesanan yang sudah dibayar dibatalkan, pengembalian uangnya diurus di luar aplikasi.
+   - **Nota:** tekan **Nota** untuk melihat atau mencetak nota pesanan.
 3. Mulai dua hari sebelum pengambilan, kotak kuning menampilkan jumlah bahan yang perlu disiapkan.
-4. Di hari pengambilan, tekan **Proses tunai** atau **Proses QRIS**. Di sini stok dipotong dan transaksinya tercatat, dengan harga menu hari itu.
+4. Di hari pengambilan, pilih cara bayar lalu tekan **Proses** untuk menerima sisanya. Kalau sudah lunas, tombolnya **Serahkan pesanan**. Di sini stok dipotong dan transaksinya tercatat, dengan harga menu hari itu.
 5. Kalau ditolak karena salah satu potongan ayam kurang, tekan **Ubah** lalu **Simpan pesanan**. Untuk pesanan hari ini, pembagian potongannya menyesuaikan stok etalase.
 
 ## 7. Buka dan tutup toko (Owner dan Kasir)

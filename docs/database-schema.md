@@ -94,7 +94,7 @@ create type product_unit       as enum ('potong', 'porsi', 'buah', 'gelas', 'bot
 create type stock_location     as enum ('freezer', 'etalase', 'gudang');
 create type movement_type      as enum ('masuk', 'goreng', 'jual', 'alokasi_perkedel', 'sisa_ke_perkedel', 'produksi_perkedel', 'koreksi');
 create type transaction_channel as enum ('offline', 'whatsapp', 'ojol');
-create type payment_method     as enum ('tunai', 'qr');
+create type payment_method     as enum ('tunai', 'qr');  -- + 'transfer', 'debit' (0028)
 create type payment_status     as enum ('pending', 'paid', 'failed');
 create type transaction_status as enum ('draft', 'confirmed', 'cancelled');
 create type cancel_reason_code as enum ('salah_input', 'pelanggan_batal', 'ojol_batal', 'stok_habis', 'lainnya');
@@ -305,8 +305,9 @@ Index:
 | `client_ref` | `uuid` | not null, **unique** | dibuat frontend saat keranjang dibuka; idempotency key (§7.2 langkah 1) |
 | `kasir_id` | `uuid` | not null, FK → `profiles` restrict | |
 | `channel` | `transaction_channel` | not null default `offline` | Satu nilai `ojol` untuk semua platform; nama platform di `note` (§12 nomor 5) |
-| `payment_method` | `payment_method` | not null default `tunai` | `qr` untuk FS-15 |
-| | | | `transfer` dan `debit` (FS-21) mengikuti alur `qr`: draft sampai kasir memastikan uang masuk |
+| `payment_method` | `payment_method` | not null default `tunai` | `qr` untuk FS-15; `transfer` dan `debit` (FS-21) mengikuti alur `qr`: draft sampai kasir memastikan uang masuk |
+| `sales_type` | `text` | not null default `eceran` | `eceran` atau `pesanan` (berasal dari `preorders`) (FS-22) |
+| `prepaid_amount` | `numeric(12,2)` | not null default 0 | DP atau pelunasan yang diterima sebelum pesanan diproses; hanya untuk `pesanan` |
 | `payment_status` | `payment_status` | not null default `paid` | tunai langsung `paid`; QR mulai `pending` |
 | `payment_ref` | `text` | null | string QR / referensi provider |
 | `paid_at` | `timestamptz` | null | wajib diisi saat `payment_status = 'paid'` |
@@ -368,6 +369,12 @@ Pesanan untuk tanggal lain. Disimpan terpisah dari `transactions` supaya selama 
 | `created_by`, `updated_by`, `created_at`, `updated_at` | jejak perubahan terakhir |
 
 `fn_process_preorder` mengunci baris pesanan lalu memanggil `fn_create_transaction` dengan `client_ref` = id pesanan. Role, stok, dan total dicek di sana, dan harga yang dipakai adalah harga hari itu. Batas 99 per menu untuk kasir biasa tetap dijaga Joi dan layar kasir.
+
+### 5.5.2 `preorder_payments` (FS-22, migrasi 0030)
+
+Uang yang diterima sebelum pesanan diproses: `client_ref` (unik), `preorder_id`, `amount`, `method`, `created_by`, `created_at`. Hanya bisa ditambah lewat `fn_add_preorder_payment`, tidak bisa diubah atau dihapus. Status **Belum bayar**, **DP**, dan **Lunas** tidak disimpan, tapi dihitung dari jumlah pembayaran dibanding total hari itu.
+
+Saat diproses, `fn_process_preorder` menyimpan jumlahnya ke `transactions.prepaid_amount`. Kalau sudah lunas, transaksinya langsung `confirmed` dengan metode pembayaran terakhir. DP baru masuk omzet saat pesanan diproses. Pengembalian DP untuk pesanan batal belum dicatat aplikasi.
 
 **Mengapa ada `status` terpisah dari `payment_status`:** `payment_status` menjawab "apakah uangnya sudah masuk", `status` menjawab "apakah penjualannya sah". Transaksi ojol yang dibatalkan kurir bisa sudah `paid` (COD) tapi `cancelled`. Menggabungkan keduanya membuat laporan omzet tidak bisa membedakan pendapatan nyata dari uang yang harus dikembalikan.
 
@@ -632,6 +639,7 @@ Urutan migrasi (satu file per nomor di `backend/supabase/migrations/`):
 | `0027_preorders.sql` | Tabel `preorders` dan `fn_process_preorder`; batas jumlah per menu di `fn_create_transaction` jadi 999 (§5.5.1) |
 | `0028_payment_methods.sql` | Nilai `transfer` dan `debit` di enum `payment_method` (§5.5) |
 | `0029_ojol_price.sql` | Kolom `products.harga_ojol`; `fn_create_transaction` memakainya untuk channel `ojol` (§7.2) |
+| `0030_preorder_payments.sql` | Tabel `preorder_payments`, `fn_add_preorder_payment`, kolom `sales_type` dan `prepaid_amount`, omzet eceran dan pesanan di `v_daily_sales` (§5.5, §5.5.2, §8) |
 
 Contoh bentuk tabel inti:
 
@@ -1082,7 +1090,7 @@ Semua view memakai `created_at at time zone 'Asia/Jakarta'` agar tanggal/jam men
 
 | View | Kolom utama | Dipakai |
 | --- | --- | --- |
-| `v_daily_sales` | `tanggal`, `jumlah_transaksi`, `total_omzet` (harga menu + surcharge, tanpa pajak dan biaya antar), `is_dummy`, `total_pajak`, `total_surcharge`, `total_biaya_antar` | FS-08, DS-07 |
+| `v_daily_sales` | `tanggal`, `jumlah_transaksi`, `total_omzet` (harga menu + surcharge, tanpa pajak dan biaya antar), `is_dummy`, `total_pajak`, `total_surcharge`, `total_biaya_antar`, `omzet_eceran`, `omzet_pesanan`, `jumlah_pesanan` | FS-08, DS-07 |
 | `v_hourly_sales` | `tanggal`, `jam`, `product_id`, `qty`, `omzet`, `is_dummy` | FS-08, DS-07 |
 | `v_hourly_frying` | `tanggal`, `jam`, `product_id`, `qty_goreng`, `is_dummy` (dari `stock_movements.type = 'goreng'`) | DS-07 (jam sibuk) |
 | `v_perkedel_ratio` | `tanggal`, `qty_alokasi_potong`, `qty_sisa_tutup`, `qty_produksi_perkedel`, `is_dummy` | DS-07 |

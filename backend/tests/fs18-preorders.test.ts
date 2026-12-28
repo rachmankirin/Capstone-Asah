@@ -24,7 +24,7 @@ vi.mock('../src/lib/supabase.js', () => ({
   }),
 }));
 
-const { createSchema } = await import('../src/routes/preorders.js');
+const { createSchema, paymentSchema } = await import('../src/routes/preorders.js');
 const service = await import('../src/services/preorders.service.js');
 
 const productId = 'f3192e04-3b2d-45d0-adf2-c819fb233759';
@@ -79,5 +79,17 @@ describe('FS-18 penyimpanan', () => {
   it('menolak perubahan pada pesanan yang sudah diproses', async () => {
     await expect(service.updatePreorder('kasir', 'p1', input())).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
     expect(state.calls[0].filters).toContainEqual(['status', 'menunggu']);
+  });
+});
+
+describe('FS-22 pembayaran pesanan', () => {
+  const payment = { client_ref: clientRef, amount: 50000, payment_method: 'transfer' };
+
+  it.each(['tunai', 'qr', 'transfer', 'debit'])('menerima %s', (payment_method) => {
+    expect(paymentSchema.validate({ ...payment, payment_method }).error).toBeUndefined();
+  });
+
+  it.each([['amount', 0], ['amount', 1000.5], ['payment_method', 'cek'], ['client_ref', 'x']])('menolak %s=%s', (field, value) => {
+    expect(paymentSchema.validate({ ...payment, [field]: value }).error?.details[0]?.path).toEqual([field]);
   });
 });

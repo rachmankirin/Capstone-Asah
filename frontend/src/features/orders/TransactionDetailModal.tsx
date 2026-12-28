@@ -2,10 +2,11 @@ import { X } from 'lucide-react';
 import FeeBreakdown from './FeeBreakdown';
 import { formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, ORDER_TYPE_LABELS, transactionFees, PAYMENT_LABELS } from './orders.utils';
 import type { TransactionHistoryItem } from './types/orders.types';
-export default function TransactionDetailModal({ transaction: t, names, onClose }: {
+export default function TransactionDetailModal({ transaction: t, names, onClose, onNota }: {
   transaction: TransactionHistoryItem;
   names: Map<string, string>;
   onClose: () => void;
+  onNota: () => void;
 }) {
   return <div
     className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
@@ -38,6 +39,9 @@ export default function TransactionDetailModal({ transaction: t, names, onClose 
         <div>Channel: <strong>
           {t.channel}
         </strong></div>
+        <div>Data: <strong>
+          {t.sales_type === 'pesanan' ? 'Pesanan' : 'Eceran'}
+        </strong></div>
         <div>Jenis: <strong>
           {ORDER_TYPE_LABELS[t.order_type ?? 'bawa_pulang']}
         </strong></div>
@@ -63,10 +67,15 @@ export default function TransactionDetailModal({ transaction: t, names, onClose 
           {formatRupiah(Number(t.total))}
         </span>
       </div>
+      {Number(t.prepaid_amount ?? 0) > 0 && <p className="text-sm">Dibayar sebelum hari pengambilan: {formatRupiah(Number(t.prepaid_amount))}</p>}
       {t.note && <p className="break-words text-sm">Catatan: {t.note}</p>}
       {t.cancel_reason && <p className="break-words text-sm">Alasan batal: {t.cancel_reason}</p>}
       {Number(t.loss_amount) > 0
         && <div className="rounded-lg bg-amber-50 p-3 text-sm">Kerugian: {formatRupiah(Number(t.loss_amount))}<br />Penanggung: {t.loss_bearer ?? '—'}<br />{t.loss_bearer === 'kasir' ? (t.loss_settled_at ? 'Sudah dilunasi' : 'Belum dilunasi') : ''}</div>}
+      {t.status !== 'cancelled' && <button
+        onClick={onNota}
+        className="w-full rounded-lg border border-gray-200 p-3 text-sm font-semibold"
+      >Lihat nota</button>}
       <button
         onClick={onClose}
         className="w-full rounded-lg bg-brand p-3 text-sm font-semibold text-white"

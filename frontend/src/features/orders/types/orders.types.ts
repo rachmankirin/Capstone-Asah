@@ -5,6 +5,7 @@ export type PaymentStatus = 'pending' | 'paid' | 'failed';
 export type TransactionStatus = 'draft' | 'confirmed' | 'cancelled';
 export type SalesChannel = 'offline' | 'whatsapp' | 'ojol';
 export type OrderType = 'bawa_pulang' | 'makan_di_tempat' | 'antar';
+export type SalesType = 'eceran' | 'pesanan';
 export type CancelReason = 'salah_input' | 'pelanggan_batal' | 'ojol_batal' | 'stok_habis' | 'lainnya';
 export type Money = number | string;
 export interface CartItem {
@@ -56,6 +57,8 @@ export interface Transaction {
   tax_amount?: Money;
   surcharge_amount?: Money;
   delivery_fee?: Money;
+  sales_type?: SalesType;
+  prepaid_amount?: Money;
   created_at: string;
 }
 export interface TransactionHistoryItem extends Transaction {
@@ -143,4 +146,12 @@ export interface PreorderInput {
 export interface Preorder extends Omit<PreorderInput, 'delivery_fee'> {
   id: string;
   delivery_fee: Money;
+  created_at: string;
+  payments: PreorderPayment[];
+}
+export interface PreorderPayment {
+  id: string;
+  amount: Money;
+  method: PaymentMethod;
+  created_at: string;
 }

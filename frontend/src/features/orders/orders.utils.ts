@@ -77,6 +77,10 @@ export function transactionFees(t: Transaction): OrderFees {
   const total = Number(t.total);
   return { subtotal: total - tax - surcharge - delivery, tax, surcharge, delivery, total };
 }
+// Uang yang masih harus diterima; pesanan bisa sudah dibayar sebagian (DP).
+export function amountDue(t: Transaction): number {
+  return Math.max(0, Number(t.total) - Number(t.prepaid_amount ?? 0));
+}
 // Sama dengan v_daily_sales: pajak dan biaya antar bukan omzet.
 export function transactionOmzet(t: Transaction): number {
   const fees = transactionFees(t);

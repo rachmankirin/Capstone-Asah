@@ -117,3 +117,24 @@ input:-webkit-autofill {
     gap: 8px;
   }
 }
+
+/* Cetak nota: NotaModal berada di luar #root, jadi hanya nota yang tercetak. */
+@media print {
+  body:has(.nota-print) #root {
+    display: none;
+  }
+
+  .nota-print {
+    position: static;
+    display: block;
+    padding: 0;
+    background: none;
+  }
+
+  .nota-print > section {
+    max-width: 80mm;
+    max-height: none;
+    overflow: visible;
+    padding: 0;
+  }
+}
