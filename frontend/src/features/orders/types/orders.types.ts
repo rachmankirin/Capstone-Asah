@@ -4,6 +4,7 @@ export type PaymentMethod = 'tunai' | 'qr';
 export type PaymentStatus = 'pending' | 'paid' | 'failed';
 export type TransactionStatus = 'draft' | 'confirmed' | 'cancelled';
 export type SalesChannel = 'offline' | 'whatsapp' | 'ojol';
+export type OrderType = 'bawa_pulang' | 'makan_di_tempat' | 'antar';
 export type CancelReason = 'salah_input' | 'pelanggan_batal' | 'ojol_batal' | 'stok_habis' | 'lainnya';
 export type Money = number | string;
 export interface CartItem {
@@ -17,6 +18,17 @@ export interface CreateTransactionRequest {
   payment_method: PaymentMethod;
   items: CartItem[];
   note?: string | null;
+  order_type: OrderType;
+  surcharge: boolean;
+  delivery_fee: number;
+}
+// Rincian biaya di layar kasir; angka akhirnya dihitung ulang oleh database.
+export interface OrderFees {
+  subtotal: number;
+  tax: number;
+  surcharge: number;
+  delivery: number;
+  total: number;
 }
 export interface TransactionItem extends CartItem {
   id: string;
@@ -40,6 +52,10 @@ export interface Transaction {
   cancel_reason_code: CancelReason | null;
   cancel_reason: string | null;
   note: string | null;
+  order_type?: OrderType;
+  tax_amount?: Money;
+  surcharge_amount?: Money;
+  delivery_fee?: Money;
   created_at: string;
 }
 export interface TransactionHistoryItem extends Transaction {

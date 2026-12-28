@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { X } from 'lucide-react';
 import { calculateChange, formatRupiah } from './orders.utils';
+import FeeBreakdown from './FeeBreakdown';
 import ProductThumb from './ProductThumb';
-import type { CartItem, OrderProduct, PaymentMethod, Transaction } from './types/orders.types';
-export default function PaymentModal({ method, total, transaction, busy, error, items, catalog, onClose, onCreate, onSettle }: {
+import type { CartItem, OrderFees, OrderProduct, PaymentMethod, Transaction } from './types/orders.types';
+export default function PaymentModal({ method, total, fees, transaction, busy, error, items, catalog, onClose, onCreate, onSettle }: {
   method: PaymentMethod;
   total: number;
+  fees: OrderFees | null;
   transaction: Transaction | null;
   busy: boolean;
   error: string;
@@ -83,6 +85,7 @@ export default function PaymentModal({ method, total, transaction, busy, error, 
           </ul>
         </section>
       )}
+      {fees && <FeeBreakdown fees={fees} />}
       {
         isCash
           ? <>

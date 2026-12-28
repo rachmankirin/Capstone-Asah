@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { X, AlertTriangle } from 'lucide-react';
-import { formatRupiah } from './orders.utils';
+import { formatRupiah, transactionOmzet } from './orders.utils';
 import type { ClosingItem, CloseStoreRequest, TransactionHistoryItem } from './types/orders.types';
 export default function StoreModal({ mode, closingItems, rows, date, busy, error, onClose, onSubmit, overdueDate, owner, onGoToInventory }: {
   overdueDate?: string;
@@ -63,8 +63,9 @@ export default function StoreModal({ mode, closingItems, rows, date, busy, error
               <div className="rounded-lg bg-gray-50 p-3">
                 <p className="text-xs text-gray-500">Omzet tanggal bisnis</p>
                 <p className="font-bold">
-                  {formatRupiah(paid.reduce((n, t) => n + Number(t.total), 0))}
+                  {formatRupiah(paid.reduce((n, t) => n + transactionOmzet(t), 0))}
                 </p>
+                <p className="mt-1 text-xs text-gray-500">Uang diterima {formatRupiah(paid.reduce((n, t) => n + Number(t.total), 0))}, termasuk pajak dan biaya antar</p>
               </div>
               <div className="rounded-lg bg-gray-50 p-3">
                 <p className="text-xs text-gray-500">Transaksi selesai</p>

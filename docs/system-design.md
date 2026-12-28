@@ -125,7 +125,7 @@ FS memfinalkan tipe kolom dan constraint, DS memastikan kolom untuk EDA tersedia
 | perkedel_material_movements | id, source, kind, qty, stock_movement_id, reason, is_dummy, created_by, created_at | FS | Ledger 0022 untuk alokasi, sisa, pemakaian, dan koreksi. View `perkedel_material_balance` menjumlahkan mutasi non-dummy per sumber. |
 | inventory_enhancement_refs | client_ref, actor, operation, payload, result, created_at | FS | Idempotensi koreksi stok batch, produksi, dan koreksi bahan. |
 | stock_thresholds | product_id, location, min_stock | FS | Ambang menipis per produk per lokasi; `null` = belum ditetapkan |
-| transactions | id, kasir_id, channel, payment_method, payment_status, status, total, total_verified, loss_amount, is_dummy, created_at | FS, DS, AI | status: draft, confirmed, cancelled. Transaksi cancelled tidak dihitung di laporan omzet |
+| transactions | id, kasir_id, channel, payment_method, payment_status, status, total, order_type, tax_amount, surcharge_amount, delivery_fee, total_verified, loss_amount, is_dummy, created_at | FS, DS, AI | status: draft, confirmed, cancelled. Transaksi cancelled tidak dihitung di laporan omzet |
 | transaction_items | id, transaction_id, product_id, qty, unit_price, subtotal, parent_item_id, is_from_paket | FS, DS | Item anak lewat parent_item_id: komponen otomatis dari resep paket, `unit_price = 0` |
 | paket_items | paket_product_id, component_product_id, qty | FS, DS | Resep paket berkomposisi tetap, mis. Paket Besar Dada Atas = Nasi ×1 + Dada Atas ×1 (resep lengkap di `data-dictionary.md` §2B). Komponen selalu produk spesifik; jenis paket bisa ditambah owner kapan saja |
 | closing_sessions | id, business_date, status, opened_by, opened_at, closed_by, closed_at, total_omzet, total_transaksi | FS, DS | Fitur tutup toko: setelah closed, transaksi baru ditolak sampai buka ulang. Sumber `sisa_ke_perkedel`; produksi dicatat terpisah |
@@ -324,7 +324,7 @@ Query opsional: `product_id`, `location`. Tanpa filter, `items` memuat **semua p
 `GET /internal/sales-summary?date=YYYY-MM-DD`
 
 - `date` adalah `business_date` WIB; default hari ini.
-- Sumber `v_daily_sales`; hanya `status = 'confirmed'`. `draft` dan `cancelled` tidak pernah dihitung.
+- Sumber `v_daily_sales`; hanya `status = 'confirmed'`. Pajak resto dan biaya antar tidak termasuk omzet. `draft` dan `cancelled` tidak pernah dihitung.
 - Baris `is_dummy = true` mengikuti `INCLUDE_DUMMY_DATA` di backend, sama dengan `/reports/*`: `false` (default, project produksi) tidak menghitungnya; `true` (project demo berisi seed DS, open-questions Q2) menghitungnya, sehingga `cek_omzet` bisa diuji dengan seed (H-05). Endpoint ini tidak menerima parameter `include_dummy`; parameter itu hanya ada di `/reports/*` untuk owner dan menimpa env per request (`database-schema.md` §8). Saldo stok tidak punya penanda dummy, jadi data dummy hanya diimpor ke project demo.
 - Periode yang didukung: hari ini, kemarin, atau satu tanggal tertentu. Mingguan/bulanan belum didukung; pertanyaan seperti itu tetap intent `cek_omzet` dan dijawab bahwa omzet dicek per tanggal.
 - Hari tanpa transaksi → `200` dengan `total_omzet: 0` dan `jumlah_transaksi: 0`.

@@ -16,8 +16,8 @@ import StoreModal from './StoreModal';
 import { isAxiosError } from 'axios';
 import { getOrderCatalog, getOrdersError, getStoreCurrent, getTransactions, getClosingItems, createTransaction, settlePayment, openStore, reopenStore, closeStore, voidTransaction, cancelOjolOrder, markLossSettled } from './services/orders.service';
 import { addEntry, buildCatalogEntries, removeEntry, type CatalogEntry } from './packageGroups';
-import { buildTransactionRequest, newClientRef, calculateCartTotal, formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, sortTransactions, wibDate } from './orders.utils';
-import type { ClosingItem, CloseStoreRequest, CreateTransactionRequest, Transaction, CartItem, OrderProduct, TransactionHistoryItem, StoreCurrent, OrderDisplayStatus, PaymentMethod, SalesChannel, CancelReason } from './types/orders.types';
+import { buildTransactionRequest, newClientRef, calculateCartTotal, calculateFees, isOutsideNormalHours, formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, sortTransactions, transactionFees, wibDate } from './orders.utils';
+import type { ClosingItem, CloseStoreRequest, CreateTransactionRequest, Transaction, CartItem, OrderProduct, TransactionHistoryItem, StoreCurrent, OrderDisplayStatus, PaymentMethod, SalesChannel, CancelReason, OrderFees, OrderType } from './types/orders.types';
 export default function OrdersPage() {
   const { accessToken, user } = useAuth();
   const navigate = useNavigate();
@@ -48,6 +48,10 @@ export default function OrdersPage() {
   const [note, setNote] = useState('');
   const [channel, setChannel] = useState<SalesChannel>('offline');
   const [method, setMethod] = useState<PaymentMethod>('tunai');
+  const [orderType, setOrderType] = useState<OrderType>('bawa_pulang');
+  const [deliveryFee, setDeliveryFee] = useState('');
+  // null = ikuti jam sekarang; terisi setelah kasir mengubahnya sendiri.
+  const [surchargeChoice, setSurchargeChoice] = useState<boolean | null>(null);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState<CatalogCategory>('all');
   const [sort, setSort] = useState<CatalogSort>('asc');
@@ -96,9 +100,11 @@ export default function OrdersPage() {
   const history = sortTransactions(rows).filter(t => (filter === 'all' || getOrderStatus(t) === filter)
     && (`${t.id} ${t.created_at} ${t.transaction_items.map(i => names.get(i.product_id) ?? i.product_id).join(' ')}`).toLowerCase().includes(historySearch.trim().toLowerCase()));
   const hp = Math.min(historyPage, Math.max(1, Math.ceil(history.length / historySize)));
-  let total: number | null = null;
+  // Harga ojol ditagih platform, jadi surcharge tidak dicentang otomatis.
+  const surcharge = surchargeChoice ?? (channel !== 'ojol' && isOutsideNormalHours());
+  let fees: OrderFees | null = null;
   try {
-    total = calculateCartTotal(cart, catalog);
+    fees = calculateFees(calculateCartTotal(cart, catalog), orderType, surcharge, Number(deliveryFee));
   }
   catch { /* missing product: prevent checkout */ }
   const disabled = loading || !!error || busy || !!retry || store?.sesi?.status !== 'open' || !!store?.sesi_tertunda;
@@ -142,14 +148,14 @@ export default function OrdersPage() {
   }
   function create() {
     void run(async () => {
-      const payload = retry ?? buildTransactionRequest(cart, catalog, channel, method, newClientRef(), note); setRetry(payload); let result; try {
+      const payload = retry ?? buildTransactionRequest(cart, catalog, channel, method, newClientRef(), note, orderType, surcharge, Number(deliveryFee)); setRetry(payload); let result; try {
         result = await createTransaction(payload);
       }
       catch (e) {
         if (isAxiosError(e) && e.response && [400, 401, 403, 404, 422].includes(e.response.status))
           setRetry(null);
         throw e;
-      } setRetry(null); setCart([]); setNote(''); setChannel('offline'); setMethod('tunai'); reload(); if (result.deduplicated)
+      } setRetry(null); setCart([]); setNote(''); setChannel('offline'); setMethod('tunai'); setOrderType('bawa_pulang'); setDeliveryFee(''); setSurchargeChoice(null); reload(); if (result.deduplicated)
         setNotice('Pesanan sudah pernah tercatat sebelumnya — tidak ada transaksi baru yang dibuat.'); const t = result.transaction; if (getOrderStatus(t) === 'confirmed') {
         setPayment(false);
         setSuccess(t);
@@ -265,7 +271,7 @@ export default function OrdersPage() {
         className="flex w-full items-center justify-between gap-2 rounded-lg bg-brand px-3 py-3 text-sm font-semibold text-white shadow-md"
       >
         <span className="flex items-center gap-2"><ShoppingCart size={16} /> {itemCount} item</span>
-        <span className="tabular-nums">{total === null ? '—' : formatRupiah(total)} · Lihat keranjang</span>
+        <span className="tabular-nums">{fees === null ? '—' : formatRupiah(fees.total)} · Lihat keranjang</span>
       </button>}
     </div><div className="grid items-start gap-4 @min-[950px]/orders:grid-cols-[minmax(0,2fr)_minmax(290px,1fr)]">
       <div
@@ -322,7 +328,22 @@ export default function OrdersPage() {
           cart={cart}
           entries={entries}
           catalog={catalog}
-          total={total}
+          fees={fees}
+          orderType={orderType}
+          surcharge={surcharge}
+          deliveryFee={deliveryFee}
+          onOrderType={v => {
+            if (!retry)
+              setOrderType(v);
+          }}
+          onSurcharge={v => {
+            if (!retry)
+              setSurchargeChoice(v);
+          }}
+          onDeliveryFee={v => {
+            if (!retry)
+              setDeliveryFee(v);
+          }}
           note={note}
           channel={channel}
           method={method}
@@ -446,7 +467,8 @@ export default function OrdersPage() {
             && <PaymentModal
               key={tx?.id ?? 'new'}
               method={tx?.payment_method ?? retry?.payment_method ?? method}
-              total={tx ? Number(tx.total) : retry?.total_confirm ?? total ?? 0}
+              total={tx ? Number(tx.total) : retry?.total_confirm ?? fees?.total ?? 0}
+              fees={tx ? transactionFees(tx) : retry ? null : fees}
               transaction={tx}
               items={reviewItems}
               catalog={catalog}
