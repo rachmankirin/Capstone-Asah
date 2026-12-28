@@ -1,19 +1,20 @@
-import { Plus } from 'lucide-react';
+import { Minus, Plus } from 'lucide-react';
 import Pagination from '../../components/ui/Pagination';
 import { getMenuStatus } from '../menu/types/menu.types';
 import { formatRupiah, validateCart } from './orders.utils';
 import ProductThumb from './ProductThumb';
 import { useShowProductImage } from './useShowProductImage';
+import { addEntry, describeSplit, entryCapacity, entryQty, type CatalogEntry } from './packageGroups';
 import type { CartItem, OrderProduct } from './types/orders.types';
-export default function ProductCatalog({ products, catalog, cart, page, size, onPage, onSize, onAdd, disabled, loading, failed }: {
-  products: OrderProduct[];
+export default function ProductCatalog({ entries, catalog, cart, page, size, onPage, onSize, onQty, disabled, loading, failed }: {
+  entries: CatalogEntry[];
   catalog: OrderProduct[];
   cart: CartItem[];
   page: number;
   size: number;
   onPage: (n: number) => void;
   onSize: (n: number) => void;
-  onAdd: (id: string) => void;
+  onQty: (entry: CatalogEntry, delta: 1 | -1) => void;
   disabled: boolean;
   loading: boolean;
   failed: boolean;
@@ -21,23 +22,30 @@ export default function ProductCatalog({ products, catalog, cart, page, size, on
   const showImage = useShowProductImage();
   if (loading) return <p role="status" className="py-8 text-center text-sm text-gray-600">Memuat menu...</p>;
   if (failed) return <p className="py-8 text-center text-sm text-gray-600">Menu belum dapat ditampilkan. Gunakan tombol Muat ulang untuk mencoba lagi.</p>;
-  const current = Math.min(page, Math.max(1, Math.ceil(products.length / size)));
+  const current = Math.min(page, Math.max(1, Math.ceil(entries.length / size)));
   return <>
     <div className="grid gap-3 @min-[420px]:grid-cols-2 @min-[680px]:grid-cols-3">
-      {products.slice((current - 1) * size, current * size).map(p => {
-        const existing = cart.find(i => i.product_id === p.id);
-        const next = existing
-          ? cart.map(i => i.product_id === p.id ? { ...i, qty: i.qty + 1 } : i)
-          : [...cart, { product_id: p.id, qty: 1 }];
-        const errors = validateCart(next, catalog);
+      {entries.slice((current - 1) * size, current * size).map(entry => {
+        const p = entry.variants[0].product;
+        const qty = entryQty(cart, entry);
+        const canAdd = addEntry(cart, entry, catalog) !== null;
+        // Alasan tombol mati, dihitung dari varian pertama.
+        const errors = canAdd ? [] : validateCart(
+          cart.some(i => i.product_id === p.id)
+            ? cart.map(i => i.product_id === p.id ? { ...i, qty: i.qty + 1 } : i)
+            : [...cart, { product_id: p.id, qty: 1 }],
+          catalog,
+        );
+        const split = describeSplit(cart, entry);
+        const capacity = p.kategori === 'paket' ? entryCapacity(entry) : null;
         const status = p.kategori === 'paket'
-          ? (validateCart([{ product_id: p.id, qty: 1 }], catalog).length ? 'out_of_stock' : 'available')
+          ? (addEntry([], entry, catalog) ? 'available' : 'out_of_stock')
           : getMenuStatus(p);
         const label = status === 'available'
           ? 'Tersedia'
           : status === 'low_stock' ? 'Menipis' : status === 'out_of_stock' ? 'Habis' : 'Tidak tersedia';
         return <article
-          key={p.id}
+          key={entry.id}
           className="flex min-w-0 flex-col gap-2 rounded-xl border border-gray-200 bg-white p-3"
         >
           {showImage && (
@@ -45,14 +53,14 @@ export default function ProductCatalog({ products, catalog, cart, page, size, on
               <ProductThumb
                 key={p.thumbnail_url ?? p.image_url ?? p.id}
                 src={p.thumbnail_url ?? p.image_url}
-                alt={`Gambar ${p.nama}`}
+                alt={`Gambar ${entry.nama}`}
                 className="h-full w-full"
               />
             </div>
           )}
           <div className="flex flex-wrap items-start justify-between gap-1">
             <h3 className="text-sm font-semibold">
-              {p.nama}
+              {entry.nama}
             </h3>
             <span
               className={`rounded-full px-2 py-1 text-[10px] font-semibold ${status === 'available'
@@ -68,24 +76,44 @@ export default function ProductCatalog({ products, catalog, cart, page, size, on
           <p className="text-xs text-gray-500">
             {
               p.kategori === 'paket'
-                ? (p.kapasitas === null ? 'Kapasitas mengikuti komponen' : `Bisa ${p.kapasitas} paket`)
+                ? (capacity === null ? 'Kapasitas mengikuti komponen' : `Bisa ${capacity} paket`)
                 : p.track_stock ? `Stok ${p.lokasi}: ${p.stok ?? '—'}` : 'Tanpa pencatatan stok'
             }
           </p>
-          <button
-            type="button"
-            title={errors.join('\n')}
-            disabled={disabled || errors.length > 0}
-            onClick={() => onAdd(p.id)}
-            className="mt-auto flex items-center justify-center gap-1 rounded-lg bg-brand px-3 py-2 text-sm font-semibold text-white disabled:bg-gray-200 disabled:text-gray-500"
-          ><Plus size={15} /> Tambah</button>
+          {split && <p className="text-xs font-medium text-gray-700">{split}</p>}
+          {qty > 0
+            ? <div className="mt-auto flex items-center justify-between gap-2" role="group" aria-label={`Jumlah ${entry.nama}`}>
+              <button
+                type="button"
+                aria-label={`Kurangi ${entry.nama}`}
+                disabled={disabled}
+                onClick={() => onQty(entry, -1)}
+                className="flex h-11 w-11 items-center justify-center rounded-lg border border-gray-200 disabled:opacity-40"
+              ><Minus size={16} /></button>
+              <span aria-live="polite" className="text-lg font-bold tabular-nums">{qty}</span>
+              <button
+                type="button"
+                aria-label={`Tambah ${entry.nama}`}
+                title={errors.join('\n')}
+                disabled={disabled || !canAdd}
+                onClick={() => onQty(entry, 1)}
+                className="flex h-11 w-11 items-center justify-center rounded-lg bg-brand text-white disabled:bg-gray-200 disabled:text-gray-500"
+              ><Plus size={16} /></button>
+            </div>
+            : <button
+              type="button"
+              title={errors.join('\n')}
+              disabled={disabled || !canAdd}
+              onClick={() => onQty(entry, 1)}
+              className="mt-auto flex h-11 items-center justify-center gap-1 rounded-lg bg-brand px-3 text-sm font-semibold text-white disabled:bg-gray-200 disabled:text-gray-500"
+            ><Plus size={15} /> Tambah</button>}
         </article>;
       })}
     </div>
-    {!products.length && <p className="py-8 text-center text-sm text-gray-500">Menu tidak ditemukan.</p>}
+    {!entries.length && <p className="py-8 text-center text-sm text-gray-500">Menu tidak ditemukan.</p>}
     <Pagination
       page={current}
-      total={products.length}
+      total={entries.length}
       size={size}
       onPage={onPage}
       onSize={onSize}

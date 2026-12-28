@@ -89,6 +89,7 @@ Satu alur yang wajib jalan 100% di layar HP saat demo: input stok freezer → mu
 | --- | --- | --- |
 | Menu paket bermacam-macam dan bisa ditambah owner; ada juga menu satuan (hanya nasi, hanya ayam). Stok berkurang sesuai isi paket | Keputusan Radit & Fawwaz, 19 Nov | FS, DS |
 | Paket berkomposisi tetap; varian (mis. minuman) ditentukan di resep, kasir tidak memilih | Keputusan Radit & Fawwaz, 19 Nov | FS |
+| Di layar kasir hanya ada satu Paket Besar dan satu Paket Hemat; potongan dibagi rata otomatis, mulai dari Dada Atas (Besar) dan Paha Bawah (Hemat). Di database tetap empat paket | Permintaan mitra, 27 Des (grup Madani App). Pindah ke potongan lain saat salah satu habis = asumsi desain | FS, DS |
 | Ada proses **tutup toko** setiap hari; kasir atau owner menutup. Setelah tutup, transaksi ditolak | Keputusan Radit & Fawwaz, 19 Nov | FS, DS |
 | **Kasir** yang mencatat sisa etalase saat tutup toko; owner juga boleh. Staf dapur mencatat produksi perkedel | **Asumsi desain, atas penugasan Fawwaz** — belum dikonfirmasi ke mitra | FS, DS |
 | Sisa ayam etalase saat tutup diolah menjadi perkedel; perkedel punya stok sendiri | **Asumsi desain** (perkedel sebagai komponen paket menuntut saldo) | FS, DS |

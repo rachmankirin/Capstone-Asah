@@ -3,10 +3,12 @@ import Select from '../../components/ui/Select';
 import { formatRupiah, validateCart } from './orders.utils';
 import ProductThumb from './ProductThumb';
 import { useShowProductImage } from './useShowProductImage';
+import { addEntry, describeSplit, entryQty, type CatalogEntry } from './packageGroups';
 import type { CartItem, OrderProduct, PaymentMethod, SalesChannel } from './types/orders.types';
-export default function OrderCart({ cart, catalog, total, note, channel, method, onNote, onChannel, onMethod, onQty, disabled, onCheckout }: {
+export default function OrderCart({ cart, catalog, entries, total, note, channel, method, onNote, onChannel, onMethod, onQty, onRemoveMissing, disabled, onCheckout }: {
   cart: CartItem[];
   catalog: OrderProduct[];
+  entries: CatalogEntry[];
   total: number | null;
   note: string;
   channel: SalesChannel;
@@ -14,12 +16,15 @@ export default function OrderCart({ cart, catalog, total, note, channel, method,
   onNote: (v: string) => void;
   onChannel: (v: SalesChannel) => void;
   onMethod: (v: PaymentMethod) => void;
-  onQty: (id: string, delta: number) => void;
+  onQty: (entry: CatalogEntry, delta: 1 | -1) => void;
+  onRemoveMissing: (id: string) => void;
   disabled: boolean;
   onCheckout: () => void;
 }) {
   const errors = cart.length ? validateCart(cart, catalog) : [];
   const showImage = useShowProductImage();
+  // Satu baris per menu; paket gabungan tidak dipecah jadi dua baris.
+  const rows = [...new Set(cart.map(i => entries.find(e => e.variants.some(v => v.product.id === i.product_id)) ?? i.product_id))];
   return <section className="space-y-4 rounded-xl border border-gray-200 bg-white p-4">
     <header className="flex items-center justify-between">
       <div>
@@ -33,52 +38,66 @@ export default function OrderCart({ cart, catalog, total, note, channel, method,
         <ShoppingCart className="mx-auto mb-2" />
         <p className="text-sm">Keranjang masih kosong</p>
       </div>}
-    {cart.map(i => {
-      const p = catalog.find(p => p.id === i.product_id); return <div
-        key={i.product_id}
+    {rows.map(entry => {
+      if (typeof entry === 'string') return <div
+        key={entry}
+        className="flex items-center justify-between gap-2 border-b border-gray-100 pb-3"
+      >
+        <p className="text-sm font-semibold">Menu tidak tersedia</p>
+        <button
+          type="button"
+          onClick={() => onRemoveMissing(entry)}
+          className="rounded border px-3 py-2 text-xs"
+        >Hapus</button>
+      </div>;
+      const p = entry.variants[0].product;
+      const qty = entryQty(cart, entry);
+      const split = describeSplit(cart, entry);
+      return <div
+        key={entry.id}
         className="flex flex-wrap items-center gap-2 border-b border-gray-100 pb-3"
       >
         <div className="flex min-w-[90px] flex-1 items-center gap-2">
           {showImage && (
             <ProductThumb
-              key={p?.thumbnail_url ?? p?.image_url ?? i.product_id}
-              src={p?.thumbnail_url ?? p?.image_url}
-              alt={p?.nama ?? 'Menu tidak tersedia'}
+              key={p.thumbnail_url ?? p.image_url ?? entry.id}
+              src={p.thumbnail_url ?? p.image_url}
+              alt={entry.nama}
               className="h-10 w-10 shrink-0 rounded-lg"
             />
           )}
           <div className="min-w-0">
             <p className="text-sm font-semibold">
-              {p?.nama ?? 'Menu tidak tersedia'}
+              {entry.nama}
             </p>
-            <p className="text-xs text-gray-500">{p ? formatRupiah(p.harga) : '—'} / item</p>
+            {split && <p className="text-xs font-medium text-gray-700">{split}</p>}
+            <p className="text-xs text-gray-500">{formatRupiah(entry.harga)} / item</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <button
             type="button"
-            aria-label="Kurangi jumlah"
-            onClick={() => onQty(i.product_id, -1)}
-            className="rounded border p-1"
+            aria-label={`Kurangi ${entry.nama}`}
+            onClick={() => onQty(entry, -1)}
+            className="flex h-9 w-9 items-center justify-center rounded border"
           >
             <Minus size={14} />
           </button>
-          <span className="text-sm">
-            {i.qty}
+          <span className="min-w-5 text-center text-sm tabular-nums">
+            {qty}
           </span>
           <button
             type="button"
-            aria-label="Tambah jumlah"
-            disabled={disabled
-              || validateCart(cart.map(x => x.product_id === i.product_id ? { ...x, qty: x.qty + 1 } : x), catalog).length > 0}
-            onClick={() => onQty(i.product_id, 1)}
-            className="rounded border p-1 disabled:opacity-40"
+            aria-label={`Tambah ${entry.nama}`}
+            disabled={disabled || addEntry(cart, entry, catalog) === null}
+            onClick={() => onQty(entry, 1)}
+            className="flex h-9 w-9 items-center justify-center rounded border disabled:opacity-40"
           >
             <Plus size={14} />
           </button>
         </div>
         <span className="text-sm font-bold">
-          {p ? formatRupiah(p.harga * i.qty) : '—'}
+          {formatRupiah(entry.harga * qty)}
         </span>
       </div>;
     })}
