@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { CalendarPlus } from 'lucide-react';
 import { formatRupiah, ORDER_TYPE_LABELS, PAYMENT_LABELS } from './orders.utils';
 import { describeSplit, entryQty, type CatalogEntry } from './packageGroups';
-import { daysUntil, needsPreparation, pickupLabel, preorderFees, requiredProducts } from './preorders.utils';
+import PreorderPaymentForm from './PreorderPaymentForm';
+import { daysUntil, needsPreparation, paymentStatus, pickupLabel, preorderFees, preorderPaid, requiredProducts } from './preorders.utils';
 import type { OrderProduct, PaymentMethod, Preorder } from './types/orders.types';
 
-export default function PreorderPanel({ preorders, entries, catalog, disabled, canProcess, onNew, onEdit, onCancel, onProcess }: {
+export default function PreorderPanel({ preorders, entries, catalog, disabled, canProcess, onNew, onEdit, onCancel, onProcess, onPay, onNota }: {
   preorders: Preorder[] | null;
   entries: CatalogEntry[];
   catalog: OrderProduct[];
@@ -15,8 +16,12 @@ export default function PreorderPanel({ preorders, entries, catalog, disabled, c
   onEdit: (preorder: Preorder) => void;
   onCancel: (preorder: Preorder, reason: string) => void;
   onProcess: (preorder: Preorder, method: PaymentMethod) => void;
+  onPay: (preorder: Preorder, amount: number, method: PaymentMethod) => void;
+  onNota: (preorder: Preorder) => void;
 }) {
   const [cancelling, setCancelling] = useState('');
+  // Kunci memuat jumlah pembayaran, jadi form menutup sendiri setelah tersimpan.
+  const [paying, setPaying] = useState('');
   const [reason, setReason] = useState('');
   const [method, setMethod] = useState<PaymentMethod>('tunai');
   const needs = requiredProducts((preorders ?? []).filter(needsPreparation).flatMap(p => p.items), catalog);
@@ -45,6 +50,10 @@ export default function PreorderPanel({ preorders, entries, catalog, disabled, c
         const fees = preorderFees(p, catalog);
         // Diproses lebih awal berarti stok hari ini yang terpotong.
         const ready = daysUntil(p.pickup_at) <= 0;
+        const paid = preorderPaid(p);
+        const due = fees ? Math.max(0, fees.total - paid) : 0;
+        const status = fees ? paymentStatus(paid, fees.total) : null;
+        const payKey = `${p.id}:${p.payments.length}`;
         const lines = entries.filter(e => entryQty(p.items, e) > 0);
         return <article key={p.id} className="space-y-2 rounded-xl border border-gray-200 p-3">
           <div className="flex items-start justify-between gap-3">
@@ -58,6 +67,11 @@ export default function PreorderPanel({ preorders, entries, catalog, disabled, c
               return <li key={e.id}>{entryQty(p.items, e)} {e.nama}{split && <span className="text-gray-500"> ({split})</span>}</li>;
             })}
           </ul>
+          {status && <p className="flex flex-wrap items-center gap-2 text-sm">
+            <span className={`rounded-full px-2 py-1 text-xs font-semibold ${status === 'Lunas' ? 'bg-green-50 text-green-700' : status === 'DP' ? 'bg-amber-100 text-amber-800' : 'bg-gray-100 text-gray-700'}`}>{status}</span>
+            {status === 'DP' && <span>Dibayar {formatRupiah(paid)}, sisa <strong>{formatRupiah(due)}</strong></span>}
+            {fees && paid > fees.total && <span className="text-red-700">Kelebihan bayar {formatRupiah(paid - fees.total)}</span>}
+          </p>}
           {p.note && <p className="break-words text-xs text-gray-600">Catatan: {p.note}</p>}
           {!fees && <p className="text-xs text-red-700">Ada menu yang sudah tidak dijual. Ubah pesanan dulu sebelum diproses.</p>}
           {!ready && <p className="text-xs text-gray-600">Bisa diproses di hari pengambilan. Kalau diambil lebih cepat, ubah tanggalnya dulu.</p>}
@@ -69,21 +83,23 @@ export default function PreorderPanel({ preorders, entries, catalog, disabled, c
                 if (reason.trim().length >= 5) onCancel(p, reason.trim());
               }}
             >
+              {paid > 0 && <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">Pesanan ini sudah dibayar {formatRupiah(paid)}. Sepakati dulu pengembaliannya dengan pelanggan, karena aplikasi tidak mencatat pengembalian uang.</p>}
               <label className="block text-xs text-gray-600">Alasan batal (minimal 5 huruf)<input value={reason} onChange={e => setReason(e.target.value)} maxLength={500} className="mt-1 w-full rounded-lg border border-gray-200 p-3 text-sm" /></label>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setCancelling('')} className={button}>Kembali</button>
                 <button disabled={disabled || reason.trim().length < 5} className={`${button} border-red-200 text-red-700`}>Batalkan pesanan</button>
               </div>
             </form>
+            : paying === payKey ? <PreorderPaymentForm due={due} disabled={disabled} onClose={() => setPaying('')} onSubmit={(amount, m) => onPay(p, amount, m)} />
             : <div className="grid grid-cols-2 gap-2">
               <button type="button" disabled={disabled} onClick={() => onEdit(p)} className={button}>Ubah</button>
               <button type="button" disabled={disabled} onClick={() => { setCancelling(p.id); setReason(''); }} className={button}>Batal</button>
-              {ready && <>
-                <select aria-label={`Metode bayar ${p.label}`} value={method} onChange={e => setMethod(e.target.value as PaymentMethod)} className="min-w-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm">
-                  {(Object.keys(PAYMENT_LABELS) as PaymentMethod[]).map(m => <option key={m} value={m}>{PAYMENT_LABELS[m]}</option>)}
-                </select>
-                <button type="button" disabled={disabled || !canProcess || !fees} onClick={() => onProcess(p, method)} className={`${button} border-brand font-semibold text-brand`}>Proses</button>
-              </>}
+              <button type="button" disabled={!fees} onClick={() => onNota(p)} className={button}>Nota</button>
+              {status !== 'Lunas' && <button type="button" disabled={disabled || !fees} onClick={() => setPaying(payKey)} className={button}>Catat bayar</button>}
+              {ready && status !== 'Lunas' && <select aria-label={`Metode bayar ${p.label}`} value={method} onChange={e => setMethod(e.target.value as PaymentMethod)} className="min-w-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm">
+                {(Object.keys(PAYMENT_LABELS) as PaymentMethod[]).map(m => <option key={m} value={m}>{PAYMENT_LABELS[m]}</option>)}
+              </select>}
+              {ready && <button type="button" disabled={disabled || !canProcess || !fees} onClick={() => onProcess(p, method)} className={`${button} border-brand font-semibold text-brand`}>{status === 'Lunas' ? 'Serahkan pesanan' : 'Proses'}</button>}
             </div>}
         </article>;
       })}

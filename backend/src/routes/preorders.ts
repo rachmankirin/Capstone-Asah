@@ -33,6 +33,11 @@ const processSchema = Joi.object({
   payment_method: Joi.string().valid(...PAYMENT_METHODS).required(),
   total_confirm: Joi.number().precision(2).min(0).required(),
 });
+export const paymentSchema = Joi.object({
+  client_ref: Joi.string().uuid().required(),
+  amount: Joi.number().integer().min(1).max(999_999_999).required(),
+  payment_method: Joi.string().valid(...PAYMENT_METHODS).required(),
+});
 const idSchema = Joi.object({ id: Joi.string().uuid().required() });
 
 router.use(requireAuth, requireRole('kasir', 'owner'));
@@ -61,6 +66,12 @@ router.post('/:id/process', validate({ params: idSchema, body: processSchema }),
   const { id } = req.validated!.params as { id: string };
   const body = req.validated!.body as { payment_method: PaymentMethod; total_confirm: number };
   ok(res, await preordersService.processPreorder(req.auth!.id, id, body.payment_method, body.total_confirm));
+});
+
+router.post('/:id/payments', validate({ params: idSchema, body: paymentSchema }), async (req, res) => {
+  const { id } = req.validated!.params as { id: string };
+  const body = req.validated!.body as { client_ref: string; amount: number; payment_method: PaymentMethod };
+  ok(res, await preordersService.addPayment(req.auth!.id, id, body), 201);
 });
 
 export default router;

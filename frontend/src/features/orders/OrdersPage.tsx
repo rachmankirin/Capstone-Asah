@@ -11,17 +11,19 @@ import ProductCatalog from './ProductCatalog';
 import OrderCart from './OrderCart';
 import PreorderForm from './PreorderForm';
 import PreorderPanel from './PreorderPanel';
-import { preorderFees } from './preorders.utils';
+import NotaModal from './NotaModal';
+import { preorderNota, transactionNota, type NotaData } from './nota.utils';
+import { preorderFees, preorderPaid } from './preorders.utils';
 import StoreStatus from './StoreStatus';
 import PaymentModal from './PaymentModal';
 import PaymentSuccessModal from './PaymentSuccessModal';
 import StoreModal from './StoreModal';
 import { isAxiosError } from 'axios';
-import { getOrderCatalog, getOrdersError, getStoreCurrent, getTransactions, getClosingItems, createTransaction, settlePayment, openStore, reopenStore, closeStore, voidTransaction, cancelOjolOrder, markLossSettled, getPreorders, createPreorder, updatePreorder, cancelPreorder, processPreorder } from './services/orders.service';
+import { getOrderCatalog, getOrdersError, getStoreCurrent, getTransactions, getClosingItems, createTransaction, settlePayment, openStore, reopenStore, closeStore, voidTransaction, cancelOjolOrder, markLossSettled, getPreorders, createPreorder, updatePreorder, cancelPreorder, processPreorder, addPreorderPayment } from './services/orders.service';
 import { buildCatalogEntries, countPackages, entryQty, MIN_PACKAGES, setEntryQty, type CatalogEntry } from './packageGroups';
 import { vibrateAlert } from '../../utils/vibrate';
-import { buildTransactionRequest, newClientRef, calculateCartTotal, calculateFees, isOutsideNormalHours, CHANNEL_LABELS, formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, pricedCatalog, sortTransactions, transactionFees, wibDate } from './orders.utils';
-import type { ClosingItem, CloseStoreRequest, CreateTransactionRequest, CreateTransactionResult, Transaction, CartItem, OrderProduct, TransactionHistoryItem, StoreCurrent, OrderDisplayStatus, PaymentMethod, SalesChannel, CancelReason, OrderFees, OrderType, Preorder, PreorderInput } from './types/orders.types';
+import { buildTransactionRequest, newClientRef, calculateCartTotal, calculateFees, isOutsideNormalHours, amountDue, CHANNEL_LABELS, formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, pricedCatalog, sortTransactions, transactionFees, wibDate } from './orders.utils';
+import type { ClosingItem, CloseStoreRequest, CreateTransactionRequest, CreateTransactionResult, Transaction, CartItem, OrderProduct, TransactionHistoryItem, StoreCurrent, OrderDisplayStatus, PaymentMethod, SalesChannel, CancelReason, OrderFees, OrderType, SalesType, Preorder, PreorderInput } from './types/orders.types';
 export default function OrdersPage() {
   const { accessToken, user } = useAuth();
   const navigate = useNavigate();
@@ -32,6 +34,9 @@ export default function OrdersPage() {
   } | null>(null);
   const [loss, setLoss] = useState<TransactionHistoryItem | null>(null);
   const [payment, setPayment] = useState(false);
+  const [nota, setNota] = useState<NotaData | null>(null);
+  const [salesType, setSalesType] = useState<SalesType | 'all'>('all');
+  const paymentRef = useRef<{ key: string; ref: string } | null>(null);
   const [tx, setTx] = useState<Transaction | null>(null);
   const [success, setSuccess] = useState<Transaction | null>(null);
   const [storeMode, setStoreMode] = useState<'open' | 'reopen' | 'close' | null>(null);
@@ -113,7 +118,7 @@ export default function OrdersPage() {
         ? b.harga - a.harga
         : sort === 'desc' ? b.nama.localeCompare(a.nama, 'id') : a.nama.localeCompare(b.nama, 'id'));
   const names = new Map(catalog.map(p => [p.id, p.nama]));
-  const history = sortTransactions(rows).filter(t => (filter === 'all' || getOrderStatus(t) === filter)
+  const history = sortTransactions(rows).filter(t => (salesType === 'all' || (t.sales_type ?? 'eceran') === salesType) && (filter === 'all' || getOrderStatus(t) === filter)
     && (`${t.id} ${t.created_at} ${t.transaction_items.map(i => names.get(i.product_id) ?? i.product_id).join(' ')}`).toLowerCase().includes(historySearch.trim().toLowerCase()));
   const hp = Math.min(historyPage, Math.max(1, Math.ceil(history.length / historySize)));
   // Harga ojol ditagih platform, jadi surcharge tidak dicentang otomatis.
@@ -174,10 +179,11 @@ export default function OrdersPage() {
       reload();
     });
   }
-  function finishProcess() {
-    if (!processing) return;
+  function finishProcess(target = processing) {
+    if (!target) return;
     void run(async () => {
-      const { transaction: t, low_stock } = await processPreorder(processing.preorder.id, processing.method, processingFees?.total ?? 0);
+      const total = preorderFees(target.preorder, catalog)?.total ?? 0;
+      const { transaction: t, low_stock } = await processPreorder(target.preorder.id, target.method, total);
       warnLowStock(low_stock);
       setProcessing(null);
       reload();
@@ -187,6 +193,17 @@ export default function OrdersPage() {
       } else {
         setTx(t);
       }
+    });
+  }
+  function payPreorder(preorder: Preorder, amount: number, method: PaymentMethod) {
+    // Ref yang sama dipakai saat mengulang pembayaran yang sama, supaya tidak tercatat dobel.
+    const key = `${preorder.id}:${preorder.payments.length}:${amount}:${method}`;
+    if (paymentRef.current?.key !== key) paymentRef.current = { key, ref: newClientRef() };
+    const { ref } = paymentRef.current;
+    void run(async () => {
+      await addPreorderPayment(preorder.id, ref, amount, method);
+      setNotice(`Pembayaran ${formatRupiah(amount)} untuk ${preorder.label} tersimpan.`);
+      reload();
     });
   }
   function begin() {
@@ -450,6 +467,18 @@ export default function OrdersPage() {
     </div><section
       className={`${tab === 'history' ? 'block' : 'hidden'} @min-[950px]/orders:block min-w-0 space-y-3 rounded-xl border border-gray-200 bg-white p-4`}
     >
+      <div className="grid grid-cols-3 gap-2" role="group" aria-label="Data penjualan">
+        {([['all', 'Semua'], ['eceran', 'Eceran'], ['pesanan', 'Pesanan']] as const).map(([id, label]) => <button
+          key={id}
+          type="button"
+          aria-pressed={salesType === id}
+          onClick={() => {
+            setSalesType(id);
+            setHistoryPage(1);
+          }}
+          className={`rounded-lg border px-2 py-2.5 text-sm ${salesType === id ? 'border-brand bg-brand-soft font-semibold text-brand' : 'border-gray-200'}`}
+        >{label}</button>)}
+      </div>
       <TransactionHistory
         rows={rows}
         history={history}
@@ -511,7 +540,14 @@ export default function OrdersPage() {
             reload();
           });
         }}
+        onPay={payPreorder}
+        onNota={preorder => setNota(preorderNota(preorder, catalog))}
         onProcess={(preorder, method) => {
+          // Sudah lunas: tidak ada uang yang diterima lagi, jadi langsung diproses.
+          if (preorderPaid(preorder) >= (preorderFees(preorder, catalog)?.total ?? Infinity)) {
+            finishProcess({ preorder, method });
+            return;
+          }
           setReviewItems(preorder.items);
           setTx(null);
           setActionError('');
@@ -534,7 +570,11 @@ export default function OrdersPage() {
         transaction={detail}
         names={names}
         onClose={() => setDetail(null)}
-      />} {cancel
+        onNota={() => {
+          setNota(transactionNota(detail, names));
+          setDetail(null);
+        }}
+      />} {nota && <NotaModal nota={nota} onClose={() => setNota(null)} />} {cancel
         && <VoidTransactionModal
           transaction={cancel.transaction}
           ojol={cancel.ojol}
@@ -591,7 +631,8 @@ export default function OrdersPage() {
             && <PaymentModal
               key={tx?.id ?? 'new'}
               method={tx?.payment_method ?? processing?.method ?? retry?.payment_method ?? method}
-              total={tx ? Number(tx.total) : processing ? processingFees?.total ?? 0 : retry?.total_confirm ?? fees?.total ?? 0}
+              prepaid={tx ? Number(tx.prepaid_amount ?? 0) : processing ? preorderPaid(processing.preorder) : 0}
+              total={tx ? amountDue(tx) : processing ? Math.max(0, (processingFees?.total ?? 0) - preorderPaid(processing.preorder)) : retry?.total_confirm ?? fees?.total ?? 0}
               fees={tx ? transactionFees(tx) : processing ? processingFees : retry ? null : fees}
               transaction={tx}
               items={reviewItems}
@@ -604,7 +645,7 @@ export default function OrdersPage() {
                 setProcessing(null);
                 setReviewItems([]);
               }}
-              onCreate={processing ? finishProcess : create}
+              onCreate={processing ? () => finishProcess() : create}
               onSettle={settle}
             />}{success
               && <PaymentSuccessModal

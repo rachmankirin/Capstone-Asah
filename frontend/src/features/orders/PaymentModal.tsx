@@ -9,9 +9,10 @@ const CHECK_TEXT = {
   transfer: 'Periksa dana masuk di mutasi rekening toko. Jangan hanya melihat bukti transfer dari pelanggan.',
   debit: 'Masukkan nominal di mesin EDC, lalu pastikan struknya menyatakan berhasil.',
 };
-export default function PaymentModal({ method, total, fees, transaction, busy, error, items, catalog, onClose, onCreate, onSettle }: {
+export default function PaymentModal({ method, total, prepaid, fees, transaction, busy, error, items, catalog, onClose, onCreate, onSettle }: {
   method: PaymentMethod;
   total: number;
+  prepaid: number;
   fees: OrderFees | null;
   transaction: Transaction | null;
   busy: boolean;
@@ -91,6 +92,7 @@ export default function PaymentModal({ method, total, fees, transaction, busy, e
         </section>
       )}
       {fees && <FeeBreakdown fees={fees} />}
+      {prepaid > 0 && <p className="rounded-lg bg-gray-50 p-3 text-sm">Total {formatRupiah(total + prepaid)}, sudah dibayar {formatRupiah(prepaid)}. <strong>Sisanya {formatRupiah(total)}.</strong></p>}
       {
         isCash
           ? <>

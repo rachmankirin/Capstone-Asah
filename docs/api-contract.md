@@ -31,7 +31,7 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 | PATCH | /users/:id/password | owner | Reset kata sandi karyawan | 05 |
 | DELETE | /users/:id | owner | Hapus karyawan tanpa riwayat aktivitas | 05 |
 | GET | /products?include_inactive=true | semua (flag hanya owner) | Menu, harga, ambang, komposisi paket, ketersediaan; owner dapat menyertakan produk nonaktif | 06 |
-| POST | /products | owner | Tambah menu/bahan | 06 |
+| POST | /products | owner | Tambah menu/bahan (`harga_ojol` opsional, null = sama dengan `harga`) | 06 |
 | PUT | /products/:id | owner | Ubah menu/bahan | 06 |
 | DELETE | /products/:id | owner | Hapus fisik (ditolak bila berjejak) | 06 |
 | POST | /products/:id/image | owner | Unggah/ganti gambar produk opsional (`multipart/form-data`, field `image`, JPEG/PNG/WebP maks. 4 MB) | 06 |
@@ -54,10 +54,11 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 | PATCH | /transactions/:id/loss-settled | owner | Tandai kerugian kasir lunas | 07 |
 | POST | /transactions/:id/cancel-ojol | kasir, owner | Batalkan pesanan ojol (kerugian toko); body `{ reason, platform? }` | 07 |
 | GET | /transactions?date= | kasir (hari ini), owner | Daftar transaksi + item | 07 |
-| GET | /preorders | kasir, owner | Pesanan terjadwal yang masih menunggu, urut waktu ambil | 18 |
+| GET | /preorders | kasir, owner | Pesanan terjadwal yang masih menunggu beserta `payments`, urut waktu ambil | 18 |
 | POST | /preorders | kasir, owner | Catat pesanan (idempoten `client_ref`); stok tidak berubah. Body `{ client_ref, label, pickup_at, items, channel?, order_type?, surcharge?, delivery_fee?, note? }`, `qty` 1–999 | 18 |
 | PUT | /preorders/:id | kasir, owner | Ganti isi pesanan yang masih menunggu; body sama tanpa `client_ref` | 18 |
 | POST | /preorders/:id/cancel | kasir, owner | Batalkan; body `{ reason }` | 18 |
+| POST | /preorders/:id/payments | kasir, owner | Catat DP atau pelunasan (idempoten `client_ref`); body `{ client_ref, amount, payment_method }` | 22 |
 | POST | /preorders/:id/process | kasir, owner | Jadikan transaksi dan potong stok; body `{ payment_method, total_confirm }`, respons sama dengan `POST /transactions` | 18 |
 | POST | /store/open | kasir, owner | Buka hari operasional | 06 |
 | POST | /store/close | kasir, owner | Tutup toko: sisa → perkedel, kunci penjualan | 06 |
@@ -157,7 +158,8 @@ Owner dapat menambahkan `?include_dummy=true|false` pada `/reports/*` untuk meni
   "delivery_fee": 0             // opsional: rupiah bulat, hanya untuk antar
 }
 // total_confirm = harga menu + pajak + surcharge + biaya antar.
-// Transaksi memuat order_type, tax_amount, surcharge_amount, delivery_fee.
+// Transaksi memuat order_type, tax_amount, surcharge_amount, delivery_fee,
+// sales_type (eceran | pesanan), dan prepaid_amount.
 // → { "success": true, "data": { "transaction", "items", "low_stock",
 //      "available_paket", "deduplicated": false } }
 

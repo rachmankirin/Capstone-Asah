@@ -40,3 +40,11 @@ export function requiredProducts(items: CartItem[], catalog: OrderProduct[]): { 
   }
   return [...needs].map(([nama, qty]) => ({ nama, qty })).sort((a, b) => b.qty - a.qty || a.nama.localeCompare(b.nama, 'id'));
 }
+
+export function preorderPaid(preorder: Preorder): number {
+  return preorder.payments.reduce((sum, p) => sum + Number(p.amount), 0);
+}
+
+export function paymentStatus(paid: number, total: number): 'Belum bayar' | 'DP' | 'Lunas' {
+  return paid <= 0 ? 'Belum bayar' : paid < total ? 'DP' : 'Lunas';
+}

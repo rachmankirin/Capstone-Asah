@@ -59,3 +59,6 @@ export async function cancelPreorder(id: string, reason: string) {
 export async function processPreorder(id: string, method: PaymentMethod, totalConfirm: number) {
   return (await api.post<ApiResponse<CreateTransactionResult>>(`/preorders/${id}/process`, { payment_method: method, total_confirm: totalConfirm })).data.data;
 }
+export async function addPreorderPayment(id: string, clientRef: string, amount: number, method: PaymentMethod) {
+  await api.post(`/preorders/${id}/payments`, { client_ref: clientRef, amount, payment_method: method });
+}

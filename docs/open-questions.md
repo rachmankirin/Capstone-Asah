@@ -261,6 +261,8 @@ Daftar diterima ketua, 29 Des 2026. Pembagian ditetapkan ketua.
 
 **Belum jelas:** penjelasan data pesanan di daftar aslinya terpotong ("data pesanan (pre-order) adalah ..."). Kalimat "pesanan yang tidak jadi masuk ke eceran" diartikan: barangnya kembali bisa dijual eceran. Nasib uang DP kalau pesanan batal belum ditentukan.
 
+**Asumsi FS-22 yang perlu dicek mitra:** DP masuk omzet saat pesanan diambil, bukan saat uangnya diterima; kalau harga menu berubah, sisa bayar ikut berubah.
+
 **R18 menghapus data.** Sebelum dijalankan, perlu cadangan database dan daftar data yang dihapus yang disetujui ketua.
 
 ---
