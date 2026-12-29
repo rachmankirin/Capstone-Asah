@@ -137,6 +137,8 @@ Data mengikuti setelan backend; label **Data contoh** muncul bila laporan owner 
 
 ## 10. Asisten Madani AI (Owner)
 
+> Sejak 29 Des 2026 tombol Asisten di web disembunyikan. Bagian ini berlaku kalau tombolnya ditampilkan lagi. Bot Telegram dan tab **Riwayat Asisten** di Laporan tetap ada.
+
 Tekan tombol robot bertanda **AI** di pojok kanan bawah untuk membuka panel Asisten Madani AI. Tombol tersedia untuk Owner di HP, tablet, dan desktop. Tutup panel dengan tombol **X** atau tekan area di luar panel. Tanyakan stok, omzet, prosedur operasional, atau sampaikan keluhan. Riwayat percakapan dapat dilihat dan diperbarui berdasarkan tanggal WIB di panel yang sama.
 
 Pertanyaan sehari-hari juga bisa dipakai, misalnya "jumlah ayam ada berapa", "stok yang menipis apa aja", atau "hari ini laku berapa".
@@ -202,6 +204,6 @@ Screenshot tampilan HP untuk PR disiapkan dari aplikasi aktual dengan data sensi
 
 - Di Pesanan, tunggu pesan **Memuat menu...** selesai. Jika gagal, tekan **Muat ulang**; pesan menu kosong hanya muncul setelah pemuatan berhasil tanpa hasil yang sesuai filter.
 - Angka **Stok perlu perhatian** di Dashboard menggabungkan stok habis dan stok di bawah minimum. Persediaan memisahkan dua kondisi tersebut, sehingga jumlah gabungannya yang dibandingkan.
-- Konten halaman Owner menyediakan ruang di akhir halaman agar baris terakhir dapat digulir melewati tombol Asisten AI. Saat menggulir di tengah halaman, tombol tetap melayang di pojok kanan bawah.
+- Konten halaman Owner menyediakan ruang di akhir halaman agar baris terakhir dapat digulir melewati tombol Asisten AI. Kalau tombolnya ditampilkan, tombol tetap melayang di pojok kanan bawah.
 - Geser grafik **Aktivitas per jam** ke samping, lalu sentuh jam yang ingin diperiksa. Tombol perbesar/perkecil tetap tersedia.
 - Ringkasan **Produk terlaris** di tab Penjualan hanya menampilkan produk dengan penjualan. Produk tanpa penjualan tetap dapat diperiksa pada tab Produk.

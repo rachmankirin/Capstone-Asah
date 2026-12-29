@@ -183,6 +183,8 @@ AI membangun chatbot asisten owner: model klasifikasi 4 intent (cek stok, cek om
 
 Checklist D26 (integrasi WhatsApp/Telegram) dan D7 (API proprietary) tidak diambil di Project Plan, jadi di luar rencana kecuali tim memutuskan lain. Keputusan ketua 19 Des: D26 dikerjakan lewat Telegram khusus owner (FS-16, PJ Abdur dan Fawwaz). Chatbot WhatsApp untuk pelanggan tetap di luar scope.
 
+Keputusan ketua 29 Des: tombol Asisten AI di web disembunyikan karena tidak akan dipakai mitra. Hasil AI-11 dan FS-10 tetap ada di kode dan bisa ditampilkan lagi lewat `VITE_SHOW_ASSISTANT=true`.
+
 ## Full-Stack — Fawwaz Prayitno, Raditya Meyka Harry Sandhiva
 
 FS membangun aplikasi inti (login, stok dua tahap, POS, stock opname, dashboard), menjadi pintu bagi layanan AI dan hasil DS, lalu men-deploy semuanya ke URL publik.

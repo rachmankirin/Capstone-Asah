@@ -28,6 +28,8 @@ Sesuaikan `.env` dengan alamat backend:
 VITE_API_BASE_URL=http://localhost:3000/api/v1
 ```
 
+Tombol Asisten AI disembunyikan secara bawaan. Isi `VITE_SHOW_ASSISTANT=true` untuk menampilkannya; di Vercel, perubahan ini baru berlaku setelah deploy ulang.
+
 Jalankan backend pada terminal terpisah, kemudian:
 
 ```powershell
@@ -144,6 +146,7 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 
 ### FS-10 — Chatbot asisten Owner
 
+- Tombolnya hanya tampil kalau `VITE_SHOW_ASSISTANT=true` (keputusan ketua 29 Des). Panel, API, dan bot Telegram tidak berubah.
 - Owner membuka Asisten Madani AI melalui tombol robot bulat bertanda **AI** di pojok kanan bawah pada HP, tablet, dan desktop.
 - Panel percakapan mengirim pertanyaan melalui backend, menampilkan jawaban atau pesan error, serta memuat riwayat berdasarkan tanggal WIB.
 - Jawaban Asisten menampilkan penekanan tebal, daftar bernomor/bullet, dan tautan **Lihat di Persediaan** khusus jawaban terkait stok. Tautan menutup panel saat membuka halaman Persediaan. Pemilih tanggal memuat riwayat percakapan pada panel yang sama.
