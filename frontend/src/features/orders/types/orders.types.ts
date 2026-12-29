@@ -1,6 +1,6 @@
 import type { MenuProduct, MenuPackage, StockLocation } from '../../menu/types/menu.types';
 export type OrderProduct = MenuProduct | MenuPackage;
-export type PaymentMethod = 'tunai' | 'qr';
+export type PaymentMethod = 'tunai' | 'qr' | 'transfer' | 'debit';
 export type PaymentStatus = 'pending' | 'paid' | 'failed';
 export type TransactionStatus = 'draft' | 'confirmed' | 'cancelled';
 export type SalesChannel = 'offline' | 'whatsapp' | 'ojol';

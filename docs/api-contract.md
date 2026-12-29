@@ -150,6 +150,8 @@ Owner dapat menambahkan `?include_dummy=true|false` pada `/reports/*` untuk meni
     { "product_id": "<uuid Paket Besar Dada Atas>", "qty": 2 },
     { "product_id": "<uuid Nasi>", "qty": 1 }
   ],
+  // payment_method: tunai | qr | transfer | debit. Selain tunai, dimulai sebagai draft.
+  // channel ojol memakai products.harga_ojol kalau diisi.
   "order_type": "bawa_pulang",  // opsional: bawa_pulang | makan_di_tempat (pajak 10%) | antar
   "surcharge": false,           // opsional: true = tambah 5% (di luar 07.00–20.00)
   "delivery_fee": 0             // opsional: rupiah bulat, hanya untuk antar

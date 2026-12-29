@@ -20,7 +20,7 @@ import { isAxiosError } from 'axios';
 import { getOrderCatalog, getOrdersError, getStoreCurrent, getTransactions, getClosingItems, createTransaction, settlePayment, openStore, reopenStore, closeStore, voidTransaction, cancelOjolOrder, markLossSettled, getPreorders, createPreorder, updatePreorder, cancelPreorder, processPreorder } from './services/orders.service';
 import { buildCatalogEntries, countPackages, entryQty, MIN_PACKAGES, setEntryQty, type CatalogEntry } from './packageGroups';
 import { vibrateAlert } from '../../utils/vibrate';
-import { buildTransactionRequest, newClientRef, calculateCartTotal, calculateFees, isOutsideNormalHours, formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, sortTransactions, transactionFees, wibDate } from './orders.utils';
+import { buildTransactionRequest, newClientRef, calculateCartTotal, calculateFees, isOutsideNormalHours, CHANNEL_LABELS, formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, pricedCatalog, sortTransactions, transactionFees, wibDate } from './orders.utils';
 import type { ClosingItem, CloseStoreRequest, CreateTransactionRequest, CreateTransactionResult, Transaction, CartItem, OrderProduct, TransactionHistoryItem, StoreCurrent, OrderDisplayStatus, PaymentMethod, SalesChannel, CancelReason, OrderFees, OrderType, Preorder, PreorderInput } from './types/orders.types';
 export default function OrdersPage() {
   const { accessToken, user } = useAuth();
@@ -101,7 +101,10 @@ export default function OrdersPage() {
     });
     return () => controller.abort();
   }, [accessToken, revision]);
-  const entries = buildCatalogEntries(catalog);
+  // Pesanan terjadwal selalu memakai harga biasa.
+  const baseEntries = buildCatalogEntries(catalog);
+  const orderCatalog = pricedCatalog(catalog, channel);
+  const entries = buildCatalogEntries(orderCatalog);
   const keyword = search.trim().toLocaleLowerCase('id');
   const filtered = entries.filter(e => (category === 'all' || e.variants[0].product.kategori === category)
     && [e.nama, ...e.variants.map(v => v.product.nama)].some(nama => nama.toLocaleLowerCase('id').includes(keyword))).sort((a, b) => sort === 'priceAsc'
@@ -117,7 +120,7 @@ export default function OrdersPage() {
   const surcharge = surchargeChoice ?? (channel !== 'ojol' && isOutsideNormalHours());
   let fees: OrderFees | null = null;
   try {
-    fees = calculateFees(calculateCartTotal(cart, catalog), orderType, surcharge, Number(deliveryFee));
+    fees = calculateFees(calculateCartTotal(cart, orderCatalog), orderType, surcharge, Number(deliveryFee));
   }
   catch { /* missing product: prevent checkout */ }
   const processingFees = processing && preorderFees(processing.preorder, catalog);
@@ -130,7 +133,7 @@ export default function OrdersPage() {
     // Paket pertama langsung 2 karena pesanan paket minimal 2.
     const isPackage = entry.variants[0].product.kategori === 'paket';
     const target = isPackage && current === 0 && qty === 1 && countPackages(cart, catalog) === 0 ? MIN_PACKAGES : qty;
-    const next = setEntryQty(cart, entry, target, catalog);
+    const next = setEntryQty(cart, entry, target, orderCatalog);
     const added = entryQty(next, entry);
     setCart(next);
     setQtyWarning(added < target ? `${entry.nama} hanya bisa ${added} karena stok atau batas jumlah.` : '');
@@ -198,7 +201,7 @@ export default function OrdersPage() {
   }
   function create() {
     void run(async () => {
-      const payload = retry ?? buildTransactionRequest(cart, catalog, channel, method, newClientRef(), note, orderType, surcharge, Number(deliveryFee)); setRetry(payload); let result; try {
+      const payload = retry ?? buildTransactionRequest(cart, orderCatalog, channel, method, newClientRef(), note, orderType, surcharge, Number(deliveryFee)); setRetry(payload); let result; try {
         result = await createTransaction(payload);
       }
       catch (e) {
@@ -353,6 +356,20 @@ export default function OrdersPage() {
                 ? 'Selesaikan sesi sebelumnya terlebih dahulu.'
                 : 'Toko belum buka. Penambahan menu dinonaktifkan.'}
             </p>}
+          <div>
+            <p className="mb-1 text-xs text-gray-600">Pesanan dari</p>
+            <div className="grid grid-cols-3 gap-2">
+              {(Object.keys(CHANNEL_LABELS) as SalesChannel[]).map(c => <button
+                key={c}
+                type="button"
+                aria-pressed={channel === c}
+                disabled={!!retry}
+                onClick={() => setChannel(c)}
+                className={`rounded-lg border px-2 py-2.5 text-sm ${channel === c ? 'border-brand bg-brand-soft font-semibold text-brand' : 'border-gray-200'}`}
+              >{CHANNEL_LABELS[c]}</button>)}
+            </div>
+            {channel === 'ojol' && <p className="mt-1 text-xs text-gray-600">Harga yang tampil adalah harga ojol.</p>}
+          </div>
           <OrderFilters
             search={search}
             category={category}
@@ -374,7 +391,7 @@ export default function OrdersPage() {
             loading={loading && catalog.length === 0}
             failed={!!error && catalog.length === 0}
             entries={filtered}
-            catalog={catalog}
+            catalog={orderCatalog}
             cart={cart}
             page={page}
             size={size}
@@ -392,7 +409,7 @@ export default function OrdersPage() {
         <OrderCart
           cart={cart}
           entries={entries}
-          catalog={catalog}
+          catalog={orderCatalog}
           fees={fees}
           orderType={orderType}
           surcharge={surcharge}
@@ -475,7 +492,7 @@ export default function OrdersPage() {
     >
       <PreorderPanel
         preorders={preorders}
-        entries={entries}
+        entries={baseEntries}
         catalog={catalog}
         disabled={busy || loading || !!error || !!retry}
         canProcess={!disabled}
@@ -506,7 +523,7 @@ export default function OrdersPage() {
     </section>{preorderForm
       && <PreorderForm
         preorder={preorderForm.preorder}
-        entries={entries}
+        entries={baseEntries}
         catalog={catalog}
         busy={busy}
         error={actionError}
@@ -578,7 +595,7 @@ export default function OrdersPage() {
               fees={tx ? transactionFees(tx) : processing ? processingFees : retry ? null : fees}
               transaction={tx}
               items={reviewItems}
-              catalog={catalog}
+              catalog={processing ? catalog : orderCatalog}
               busy={busy}
               error={actionError}
               onClose={() => {

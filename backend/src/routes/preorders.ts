@@ -4,6 +4,7 @@ import { requireAuth } from '../middleware/auth.js';
 import { requireRole } from '../middleware/requireRole.js';
 import { validate } from '../middleware/validate.js';
 import * as preordersService from '../services/preorders.service.js';
+import { PAYMENT_METHODS, type PaymentMethod } from '../services/transactions.service.js';
 import { ok } from '../utils/response.js';
 import { deliveryFeeField } from './transactions.js';
 
@@ -29,7 +30,7 @@ export const updateSchema = Joi.object(fields);
 export const createSchema = Joi.object({ client_ref: Joi.string().uuid().required(), ...fields });
 const cancelSchema = Joi.object({ reason: Joi.string().trim().min(5).max(500).required() });
 const processSchema = Joi.object({
-  payment_method: Joi.string().valid('tunai', 'qr').required(),
+  payment_method: Joi.string().valid(...PAYMENT_METHODS).required(),
   total_confirm: Joi.number().precision(2).min(0).required(),
 });
 const idSchema = Joi.object({ id: Joi.string().uuid().required() });
@@ -58,7 +59,7 @@ router.post('/:id/cancel', validate({ params: idSchema, body: cancelSchema }), a
 
 router.post('/:id/process', validate({ params: idSchema, body: processSchema }), async (req, res) => {
   const { id } = req.validated!.params as { id: string };
-  const body = req.validated!.body as { payment_method: 'tunai' | 'qr'; total_confirm: number };
+  const body = req.validated!.body as { payment_method: PaymentMethod; total_confirm: number };
   ok(res, await preordersService.processPreorder(req.auth!.id, id, body.payment_method, body.total_confirm));
 });
 

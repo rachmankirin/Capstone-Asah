@@ -51,6 +51,10 @@ export default function PackageModal({
     item ? String(item.harga) : '',
   );
 
+  const [hargaOjol, setHargaOjol] = useState(
+    item?.harga_ojol == null ? '' : String(item.harga_ojol),
+  );
+
   const [isActive, setIsActive] = useState(
     item?.is_active ?? true,
   );
@@ -215,6 +219,7 @@ export default function PackageModal({
 
     const cleanName = nama.trim();
     const price = Number(harga);
+    const ojolPrice = hargaOjol.trim() === '' ? null : Number(hargaOjol);
 
     if (!cleanName || cleanName.length > 80) {
       setError('Nama paket wajib diisi (maksimal 80 karakter).');
@@ -227,6 +232,11 @@ export default function PackageModal({
       price < 0 || price > 9999999999.99
     ) {
       setError('Harga paket tidak valid.');
+      return;
+    }
+
+    if (ojolPrice !== null && (!Number.isFinite(ojolPrice) || ojolPrice < 0 || ojolPrice > 9999999999.99)) {
+      setError('Harga ojol tidak valid.');
       return;
     }
 
@@ -293,6 +303,7 @@ export default function PackageModal({
       kategori: 'paket',
       unit: 'paket',
       harga: price,
+      harga_ojol: ojolPrice,
       is_active: isActive,
       track_stock: false,
       items: packageItems,
@@ -409,6 +420,23 @@ export default function PackageModal({
                 value={harga}
                 onChange={(e) => setHarga(e.target.value)}
                 placeholder="15000"
+                className={inputClass}
+              />
+            </label>
+
+            <label className="block space-y-1.5">
+              <span className="text-sm font-medium">
+                Harga Ojol (Rp)
+              </span>
+
+              <input
+                type="number"
+                min="0"
+                max="9999999999.99"
+                step="0.01"
+                value={hargaOjol}
+                onChange={(e) => setHargaOjol(e.target.value)}
+                placeholder="Kosongkan kalau sama dengan harga biasa"
                 className={inputClass}
               />
             </label>

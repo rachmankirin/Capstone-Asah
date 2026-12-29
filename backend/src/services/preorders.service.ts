@@ -1,7 +1,7 @@
 import { AppError } from '../lib/errors.js';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { wibRange, wibToday } from '../utils/wib.js';
-import type { TransactionItemInput } from './transactions.service.js';
+import type { PaymentMethod, TransactionItemInput } from './transactions.service.js';
 
 export interface PreorderInput {
   label: string;
@@ -76,7 +76,7 @@ export async function cancelPreorder(actorId: string, id: string, reason: string
   });
 }
 
-export async function processPreorder(actorId: string, id: string, method: 'tunai' | 'qr', totalConfirm: number) {
+export async function processPreorder(actorId: string, id: string, method: PaymentMethod, totalConfirm: number) {
   const { data, error } = await supabaseAdmin().rpc('fn_process_preorder', {
     p_preorder_id: id,
     p_actor: actorId,

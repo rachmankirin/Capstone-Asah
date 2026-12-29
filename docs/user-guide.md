@@ -34,7 +34,7 @@ Akun owner dan akun sendiri tidak dapat dihapus atau direset melalui manajemen p
 
 ## 4. Menu Makanan (Owner)
 
-Buka **Menu Makanan**. Gunakan pencarian, filter kategori/status dan sorting nama atau harga. Daftar menu dan paket memiliki pagination masing-masing.
+Buka **Menu Makanan**. Di form menu dan paket ada **Harga Ojol**; kosongkan kalau sama dengan harga biasa. Gunakan pencarian, filter kategori/status dan sorting nama atau harga. Daftar menu dan paket memiliki pagination masing-masing.
 
 - **Tambah Menu:** isi nama, kategori, harga, satuan sesuai pilihan yang tersedia dan minimum stok jika dilacak. Stok awal dicatat melalui Persediaan.
 - **Gambar menu (opsional):** pada form Tambah/Edit Menu, pilih satu file JPEG, PNG, atau WebP maksimal 4 MB. Sistem mengubahnya otomatis menjadi WebP dan membuat thumbnail; gambar bisa diganti atau dihapus kapan saja. Menu tanpa gambar tetap tampil dengan placeholder.
@@ -71,7 +71,7 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 ## 6. Pesanan dan pembayaran (Owner dan Kasir)
 
 1. Buka **Pesanan** dan pastikan toko sudah dibuka.
-2. Tekan **Tambah** pada menu yang dipesan. Tombolnya berubah jadi **−  jumlah  +**. Jumlahnya juga bisa **langsung diketik**, di katalog maupun di keranjang. Kalau stok tidak cukup, jumlahnya berhenti di yang tersedia. Di HP, jumlah item dan total selalu terlihat di atas layar; tekan baris itu untuk membuka keranjang. Isi catatan bila diperlukan.
+2. Pilih **Pesanan dari** (Offline, WhatsApp, atau Ojol). Untuk Ojol, harga yang tampil otomatis memakai harga ojol. Lalu tekan **Tambah** pada menu yang dipesan. Tombolnya berubah jadi **−  jumlah  +**. Jumlahnya juga bisa **langsung diketik**, di katalog maupun di keranjang. Kalau stok tidak cukup, jumlahnya berhenti di yang tersedia. Di HP, jumlah item dan total selalu terlihat di atas layar; tekan baris itu untuk membuka keranjang. Isi catatan bila diperlukan.
    - **Paket Besar** dan **Paket Hemat** cukup dipilih jumlahnya. Potongan ayamnya dibagi rata otomatis: Paket Besar mulai dari Dada Atas (3 paket = 2 Dada Atas + 1 Paha Atas), Paket Hemat mulai dari Paha Bawah (3 paket = 2 Paha Bawah + 1 Dada Bawah). Kalau satu potongan habis, sisanya memakai potongan yang lain. Pembagiannya tertulis di bawah nama paket.
    - **Pesanan paket minimal 2.** Paket pertama langsung terisi 2, dan 1 Paket Besar + 1 Paket Hemat juga boleh.
    - Dua paket digabung hanya kalau namanya sama kecuali nama potongan di belakangnya, dan harga serta isi lainnya sama. Kalau owner mengubah harga salah satunya, keduanya tampil terpisah.
@@ -79,7 +79,7 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
    - **Surcharge luar jam:** tercentang otomatis sebelum 07.00 dan setelah 20.00, menambah 5%. Kasir bisa mengubah centangnya. Untuk ojol tidak tercentang otomatis.
    - Rinciannya tampil di atas total. Di laporan, pajak dan biaya antar dipisah dari omzet.
 3. Tekan **Proses pesanan**. Ringkasan pesanan di modal pembayaran menampilkan daftar menu/paket yang dipesan beserta gambar/thumbnail kecil (atau placeholder jika belum bergambar), jumlah, harga satuan, dan subtotal—termasuk di HP. Di layar HP (<640 px), gambar **disembunyikan pada katalog dan keranjang** (tidak ditampilkan dan tidak diunduh) agar lebih ringkas dan hemat kuota, tetapi **tetap tampil di ringkasan konfirmasi Proses pesanan**; gambar baru dimuat saat ringkasan pesanan dibuka. Periksa total, pilih kanal penjualan dan metode pembayaran, lalu konfirmasi.
-4. Untuk tunai, periksa uang yang diterima dan kembalian. Untuk QRIS, periksa bukti pembayaran pada perangkat merchant sebelum menandai berhasil. Sistem tidak memverifikasi pembayaran melalui payment gateway.
+4. Untuk tunai, periksa uang yang diterima dan kembalian. Untuk QRIS, periksa bukti pembayaran pada perangkat merchant sebelum menandai berhasil. Untuk Transfer, periksa mutasi rekening toko, dan untuk Debit, pastikan struk mesin EDC menyatakan berhasil. Sistem tidak memverifikasi pembayaran melalui payment gateway.
 5. Jika pembayaran QR gagal, selesaikan dengan mengganti ke tunai atau membatalkan sesuai kondisi sebenarnya. Jangan membuat transaksi duplikat untuk pembayaran yang sama.
 6. Gunakan riwayat transaksi untuk melihat detail dan status. Pembatalan membutuhkan kode alasan dan alasan minimal lima karakter. Untuk pesanan ojol, isi nama platform (opsional, mis. Grab/Gojek/ShopeeFood) agar tercatat di catatan pembatalan. Kasir hanya dapat melakukan void transaksi sendiri karena salah input; Owner memiliki akses sesuai aturan. Pembatalan tidak mengembalikan stok atau uang secara otomatis. Owner dapat mencatat pelunasan kerugian kasir.
 

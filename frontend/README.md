@@ -105,7 +105,8 @@ Produk yang memiliki riwayat atau masih digunakan sebagai komponen paket dapat d
 - Di layar <640 px, katalog dan keranjang **tidak merender elemen `<img>`** (bukan sekadar `display:none`) sehingga gambar produk tidak diunduh di mobile; thumbnail kecil (dari `thumbnail_url`) tetap tampil di ringkasan **Proses pesanan**. Di ≥640 px, thumbnail katalog/keranjang tampil. Aturan ini berlaku untuk menu maupun paket.
 - Jenis pesanan, pajak resto 10%, surcharge 5%, dan biaya antar (FS-17). Rumusnya ada di `calculateFees` dan harus sama dengan `fn_create_transaction`.
 - Tab **Terjadwal** untuk pesanan tanggal lain (FS-18): catat, ubah, batal, dan proses di hari pengambilan lewat `/preorders`.
-- Pembayaran tunai dan QRIS dengan verifikasi manual; tidak terintegrasi dengan payment gateway.
+- Harga khusus ojol dan pembayaran Transfer serta Debit (FS-21). Harga per channel dihitung `pricedCatalog`.
+- Pembayaran tunai, QRIS, transfer, dan debit dengan verifikasi manual; tidak terintegrasi dengan payment gateway.
 - Riwayat transaksi, detail, status pembayaran, pembatalan beralasan dan pelunasan kerugian oleh Owner.
 - Buka toko, tutup toko, buka ulang dengan alasan dan recovery sesi lama.
 - Tutup toko memerlukan penyelesaian transaksi draft dan pencocokan stok fisik ayam etalase. Form tutup toko membaca `/store/closing-items` sehingga produk ayam nonaktif yang masih bersaldo etalase tetap tampil dengan label **Nonaktif**. Selisih dikoreksi oleh Owner melalui Persediaan sebelum penutupan.

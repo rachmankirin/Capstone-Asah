@@ -189,6 +189,7 @@ export default function MenuTable({
                       font-medium text-gray-800
                     ">
                       {formatRupiah(product.harga)}
+                      {product.harga_ojol !== null && <span className="block text-xs font-normal text-gray-500">Ojol {formatRupiah(product.harga_ojol)}</span>}
                     </td>
 
                     <td className="px-3 py-4">
@@ -283,6 +284,7 @@ export default function MenuTable({
 
                     <p className="font-semibold text-brand">
                       {formatRupiah(product.harga)}
+                      {product.harga_ojol !== null && <span className="block text-xs font-normal text-gray-500">Ojol {formatRupiah(product.harga_ojol)}</span>}
                     </p>
                   </div>
 
