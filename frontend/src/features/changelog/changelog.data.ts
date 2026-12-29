@@ -30,7 +30,7 @@ export const RELEASES: Release[] = [
       { title: 'Paket Besar dan Paket Hemat lebih ringkas', description: 'Cukup pilih jumlah paketnya. Potongan ayam dibagi otomatis, misalnya 3 Paket Besar jadi 2 Dada Atas dan 1 Paha Atas.', roles: SALES },
       { title: 'Pajak, surcharge, dan biaya antar', description: 'Makan di tempat ditambah pajak 10%. Pesanan di luar jam 07.00–20.00 ditambah 5%. Biaya antar bisa diisi untuk pesanan antar.', roles: SALES },
       { title: 'Pesanan untuk tanggal lain', description: 'Catat pesanan dari tab Terjadwal. Stok baru berkurang saat pesanan diproses di hari pengambilan, dan isinya masih bisa diubah sebelum itu.', roles: SALES },
-      { title: 'DP dan Lunas untuk pesanan', description: 'Catat DP atau pelunasan, lalu lihat sisa bayarnya di tab Terjadwal. Notanya bisa dicetak.', roles: SALES },
+      { title: 'DP dan Lunas untuk pesanan', description: 'Catat DP atau pelunasan, lalu lihat sisa bayarnya di tab Terjadwal. Notanya bisa dicetak. Kalau pesanan batal, pengembalian uangnya ikut tercatat.', roles: SALES },
       { title: 'Eceran dan pesanan dipisah', description: 'Daftar pesanan bisa disaring, dan omzet keduanya terpisah di Laporan.', roles: SALES },
       { title: 'Pajak dan biaya antar terpisah dari omzet', description: 'Di Laporan, keduanya ditulis di luar omzet supaya angka penjualan tetap jelas.', roles: OWNER },
     ],

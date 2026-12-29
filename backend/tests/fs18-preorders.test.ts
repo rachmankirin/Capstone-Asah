@@ -24,7 +24,7 @@ vi.mock('../src/lib/supabase.js', () => ({
   }),
 }));
 
-const { createSchema, paymentSchema } = await import('../src/routes/preorders.js');
+const { cancelSchema, createSchema, paymentSchema } = await import('../src/routes/preorders.js');
 const service = await import('../src/services/preorders.service.js');
 
 const productId = 'f3192e04-3b2d-45d0-adf2-c819fb233759';
@@ -91,5 +91,27 @@ describe('FS-22 pembayaran pesanan', () => {
 
   it.each([['amount', 0], ['amount', 1000.5], ['payment_method', 'cek'], ['client_ref', 'x']])('menolak %s=%s', (field, value) => {
     expect(paymentSchema.validate({ ...payment, [field]: value }).error?.details[0]?.path).toEqual([field]);
+  });
+});
+
+describe('FS-22 pembatalan dan pengembalian DP', () => {
+  const reason = 'Acara diundur';
+
+  it('pesanan tanpa DP cukup alasan', () => {
+    expect(cancelSchema.validate({ reason })).toMatchObject({ value: { reason, refund_amount: 0 } });
+  });
+
+  it.each(['tunai', 'transfer'])('menerima pengembalian lewat %s', (refund_method) => {
+    expect(cancelSchema.validate({ reason, refund_amount: 50000, refund_method }).error).toBeUndefined();
+  });
+
+  it.each([
+    ['refund_method', { refund_amount: 50000 }],
+    ['refund_method', { refund_amount: 50000, refund_method: 'qr' }],
+    ['refund_method', { refund_method: 'tunai' }],
+    ['refund_amount', { refund_amount: -1 }],
+    ['reason', { reason: 'ya' }],
+  ])('menolak %s yang salah', (field, over) => {
+    expect(cancelSchema.validate({ reason, ...over }).error?.details[0]?.path).toEqual([field]);
   });
 });

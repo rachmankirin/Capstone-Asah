@@ -6,7 +6,7 @@ Perubahan di folder ini butuh review 1 FS + 1 DS.
 ## Migrasi
 
 File di `migrations/` adalah **sumber kebenaran**; database Supabase diterapkan dari file ini
-(urutan 0001 → 0030, lewat Supabase MCP `apply_migration` atau `supabase db push`). Daftar lengkap file dan isinya ada di `docs/database-schema.md` §6.
+(urutan 0001 → 0031, lewat Supabase MCP `apply_migration` atau `supabase db push`). Daftar lengkap file dan isinya ada di `docs/database-schema.md` §6.
 
 - File migrasi yang sudah diterapkan **dianggap immutable**: perbaikan apa pun ditulis sebagai file baru (0026, …) — jangan mengedit file lama, supaya histori Supabase dan repo tidak berbeda.
 

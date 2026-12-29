@@ -57,7 +57,8 @@ menjadi sumber kebenaran bila ada perbedaan dengan halaman ini.
 | GET | /preorders | kasir, owner | Pesanan terjadwal yang masih menunggu beserta `payments`, urut waktu ambil | 18 |
 | POST | /preorders | kasir, owner | Catat pesanan (idempoten `client_ref`); stok tidak berubah. Body `{ client_ref, label, pickup_at, items, channel?, order_type?, surcharge?, delivery_fee?, note? }`, `qty` 1–999 | 18 |
 | PUT | /preorders/:id | kasir, owner | Ganti isi pesanan yang masih menunggu; body sama tanpa `client_ref` | 18 |
-| POST | /preorders/:id/cancel | kasir, owner | Batalkan; body `{ reason }` | 18 |
+| POST | /preorders/:id/cancel | kasir, owner | Batalkan; body `{ reason, refund_amount?, refund_method? }`. Kalau sudah ada pembayaran, `refund_amount` wajib sama dengan jumlahnya dan `refund_method` diisi `tunai` atau `transfer` | 18/22 |
+| GET | /preorders/refunds | kasir, owner | Pengembalian DP 30 hari terakhir, terbaru di atas: `label`, `refund_amount`, `refund_method`, `cancel_reason`, `refunded_at`, `staff.nama` | 22 |
 | POST | /preorders/:id/payments | kasir, owner | Catat DP atau pelunasan (idempoten `client_ref`); body `{ client_ref, amount, payment_method }` | 22 |
 | POST | /preorders/:id/process | kasir, owner | Jadikan transaksi dan potong stok; body `{ payment_method, total_confirm }`, respons sama dengan `POST /transactions` | 18 |
 | POST | /store/open | kasir, owner | Buka hari operasional | 06 |

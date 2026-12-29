@@ -366,7 +366,8 @@ Pesanan untuk tanggal lain. Disimpan terpisah dari `transactions` supaya selama 
 | `items` | `jsonb`, `[{ product_id, qty }]`; harga tidak disimpan |
 | `status` | `menunggu` → `selesai` atau `batal` (wajib `cancel_reason`) |
 | `transaction_id` | terisi saat `selesai` |
-| `created_by`, `updated_by`, `created_at`, `updated_at` | jejak perubahan terakhir |
+| `refund_amount`, `refund_method` | uang yang dikembalikan saat `batal` (migrasi 0031), lewat `tunai` atau `transfer` |
+| `created_by`, `updated_by`, `created_at`, `updated_at` | jejak perubahan terakhir; untuk pesanan batal, ini juga siapa dan kapan uangnya dikembalikan |
 
 `fn_process_preorder` mengunci baris pesanan lalu memanggil `fn_create_transaction` dengan `client_ref` = id pesanan. Role, stok, dan total dicek di sana, dan harga yang dipakai adalah harga hari itu. Batas 99 per menu untuk kasir biasa tetap dijaga Joi dan layar kasir.
 
@@ -374,7 +375,9 @@ Pesanan untuk tanggal lain. Disimpan terpisah dari `transactions` supaya selama 
 
 Uang yang diterima sebelum pesanan diproses: `client_ref` (unik), `preorder_id`, `amount`, `method`, `created_by`, `created_at`. Hanya bisa ditambah lewat `fn_add_preorder_payment`, tidak bisa diubah atau dihapus. Status **Belum bayar**, **DP**, dan **Lunas** tidak disimpan, tapi dihitung dari jumlah pembayaran dibanding total hari itu.
 
-Saat diproses, `fn_process_preorder` menyimpan jumlahnya ke `transactions.prepaid_amount`. Kalau sudah lunas, transaksinya langsung `confirmed` dengan metode pembayaran terakhir. DP baru masuk omzet saat pesanan diproses. Pengembalian DP untuk pesanan batal belum dicatat aplikasi.
+Saat diproses, `fn_process_preorder` menyimpan jumlahnya ke `transactions.prepaid_amount`. Kalau sudah lunas, transaksinya langsung `confirmed` dengan metode pembayaran terakhir. DP baru masuk omzet saat pesanan diproses.
+
+Pembatalan lewat `fn_cancel_preorder` (migrasi 0031). DP dikembalikan penuh (keputusan ketua 29 Des), jadi `p_refund_amount` harus sama dengan jumlah pembayaran. Pesanan yang sudah batal ditolak kalau dibatalkan lagi supaya uangnya tidak dikembalikan dua kali. Omzet tidak berubah karena DP memang belum dihitung.
 
 **Mengapa ada `status` terpisah dari `payment_status`:** `payment_status` menjawab "apakah uangnya sudah masuk", `status` menjawab "apakah penjualannya sah". Transaksi ojol yang dibatalkan kurir bisa sudah `paid` (COD) tapi `cancelled`. Menggabungkan keduanya membuat laporan omzet tidak bisa membedakan pendapatan nyata dari uang yang harus dikembalikan.
 
@@ -640,6 +643,7 @@ Urutan migrasi (satu file per nomor di `backend/supabase/migrations/`):
 | `0028_payment_methods.sql` | Nilai `transfer` dan `debit` di enum `payment_method` (§5.5) |
 | `0029_ojol_price.sql` | Kolom `products.harga_ojol`; `fn_create_transaction` memakainya untuk channel `ojol` (§7.2) |
 | `0030_preorder_payments.sql` | Tabel `preorder_payments`, `fn_add_preorder_payment`, kolom `sales_type` dan `prepaid_amount`, omzet eceran dan pesanan di `v_daily_sales` (§5.5, §5.5.2, §8) |
+| `0031_preorder_refund.sql` | Kolom `refund_amount` dan `refund_method` di `preorders`, `fn_cancel_preorder` (§5.5.1, §5.5.2) |
 
 Contoh bentuk tabel inti:
 

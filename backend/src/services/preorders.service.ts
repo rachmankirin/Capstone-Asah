@@ -14,6 +14,10 @@ export interface PreorderInput {
   note?: string | null;
 }
 
+// QRIS dan debit tidak bisa dibalik dari kasir, jadi uangnya kembali lewat dua cara ini.
+export const REFUND_METHODS = ['tunai', 'transfer'] as const;
+export type RefundMethod = (typeof REFUND_METHODS)[number];
+
 const FIELDS =
   'id, client_ref, label, pickup_at, channel, order_type, surcharge, delivery_fee, items, note, status, ' +
   'transaction_id, created_at, updated_at, payments:preorder_payments(id, amount, method, created_at)';
@@ -70,10 +74,32 @@ export async function updatePreorder(actorId: string, id: string, input: Preorde
   return updateWaiting('id', id, changes(actorId, input));
 }
 
-export async function cancelPreorder(actorId: string, id: string, reason: string) {
-  return updateWaiting('id', id, {
-    status: 'batal', cancel_reason: reason, updated_by: actorId, updated_at: new Date().toISOString(),
+export async function cancelPreorder(
+  actorId: string,
+  id: string,
+  input: { reason: string; refund_amount: number; refund_method?: RefundMethod },
+) {
+  const { data, error } = await supabaseAdmin().rpc('fn_cancel_preorder', {
+    p_preorder_id: id,
+    p_actor: actorId,
+    p_reason: input.reason,
+    p_refund_amount: input.refund_amount,
+    p_refund_method: input.refund_method ?? null,
   });
+  if (error) throw error;
+  return data;
+}
+
+const REFUND_DAYS = 30;
+
+export async function listRefunds() {
+  const since = new Date(Date.now() - REFUND_DAYS * 86_400_000).toISOString();
+  const { data, error } = await supabaseAdmin()
+    .from('preorders')
+    .select('id, label, refund_amount, refund_method, cancel_reason, refunded_at:updated_at, staff:profiles!preorders_updated_by_fkey(nama)')
+    .gt('refund_amount', 0).gte('updated_at', since).order('updated_at', { ascending: false });
+  if (error) throw error;
+  return data ?? [];
 }
 
 export async function processPreorder(actorId: string, id: string, method: PaymentMethod, totalConfirm: number) {
