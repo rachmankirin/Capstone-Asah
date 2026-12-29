@@ -4,17 +4,20 @@ import { formatRupiah, ORDER_TYPE_LABELS, PAYMENT_LABELS } from './orders.utils'
 import { describeSplit, entryQty, type CatalogEntry } from './packageGroups';
 import PreorderPaymentForm from './PreorderPaymentForm';
 import { daysUntil, needsPreparation, paymentStatus, pickupLabel, preorderFees, preorderPaid, requiredProducts } from './preorders.utils';
-import type { OrderProduct, PaymentMethod, Preorder } from './types/orders.types';
+import type { OrderProduct, PaymentMethod, Preorder, PreorderRefund, RefundMethod } from './types/orders.types';
 
-export default function PreorderPanel({ preorders, entries, catalog, disabled, canProcess, onNew, onEdit, onCancel, onProcess, onPay, onNota }: {
+const REFUND_METHODS: RefundMethod[] = ['tunai', 'transfer'];
+
+export default function PreorderPanel({ preorders, refunds, entries, catalog, disabled, canProcess, onNew, onEdit, onCancel, onProcess, onPay, onNota }: {
   preorders: Preorder[] | null;
+  refunds: PreorderRefund[] | null;
   entries: CatalogEntry[];
   catalog: OrderProduct[];
   disabled: boolean;
   canProcess: boolean;
   onNew: () => void;
   onEdit: (preorder: Preorder) => void;
-  onCancel: (preorder: Preorder, reason: string) => void;
+  onCancel: (preorder: Preorder, reason: string, refundMethod: RefundMethod) => void;
   onProcess: (preorder: Preorder, method: PaymentMethod) => void;
   onPay: (preorder: Preorder, amount: number, method: PaymentMethod) => void;
   onNota: (preorder: Preorder) => void;
@@ -23,6 +26,7 @@ export default function PreorderPanel({ preorders, entries, catalog, disabled, c
   // Kunci memuat jumlah pembayaran, jadi form menutup sendiri setelah tersimpan.
   const [paying, setPaying] = useState('');
   const [reason, setReason] = useState('');
+  const [refundMethod, setRefundMethod] = useState<RefundMethod>('tunai');
   const [method, setMethod] = useState<PaymentMethod>('tunai');
   const needs = requiredProducts((preorders ?? []).filter(needsPreparation).flatMap(p => p.items), catalog);
   const button = 'rounded-lg border border-gray-200 px-3 py-2.5 text-sm disabled:opacity-50';
@@ -80,10 +84,16 @@ export default function PreorderPanel({ preorders, entries, catalog, disabled, c
               className="space-y-2"
               onSubmit={e => {
                 e.preventDefault();
-                if (reason.trim().length >= 5) onCancel(p, reason.trim());
+                if (reason.trim().length >= 5) onCancel(p, reason.trim(), refundMethod);
               }}
             >
-              {paid > 0 && <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900">Pesanan ini sudah dibayar {formatRupiah(paid)}. Sepakati dulu pengembaliannya dengan pelanggan, karena aplikasi tidak mencatat pengembalian uang.</p>}
+              {paid > 0 && <div className="space-y-2 rounded-lg bg-amber-50 p-3 text-amber-900">
+                <p className="text-sm font-semibold">Kembalikan {formatRupiah(paid)} ke pelanggan</p>
+                <label className="block text-xs">Dikembalikan lewat<select value={refundMethod} onChange={e => setRefundMethod(e.target.value as RefundMethod)} className="mt-1 w-full rounded-lg border border-gray-200 bg-white p-3 text-sm text-gray-900">
+                  {REFUND_METHODS.map(m => <option key={m} value={m}>{PAYMENT_LABELS[m]}</option>)}
+                </select></label>
+                <p className="text-xs">Batalkan setelah uangnya benar-benar dikembalikan. Catatannya tidak bisa diubah.</p>
+              </div>}
               <label className="block text-xs text-gray-600">Alasan batal (minimal 5 huruf)<input value={reason} onChange={e => setReason(e.target.value)} maxLength={500} className="mt-1 w-full rounded-lg border border-gray-200 p-3 text-sm" /></label>
               <div className="flex gap-2">
                 <button type="button" onClick={() => setCancelling('')} className={button}>Kembali</button>
@@ -93,7 +103,7 @@ export default function PreorderPanel({ preorders, entries, catalog, disabled, c
             : paying === payKey ? <PreorderPaymentForm due={due} disabled={disabled} onClose={() => setPaying('')} onSubmit={(amount, m) => onPay(p, amount, m)} />
             : <div className="grid grid-cols-2 gap-2">
               <button type="button" disabled={disabled} onClick={() => onEdit(p)} className={button}>Ubah</button>
-              <button type="button" disabled={disabled} onClick={() => { setCancelling(p.id); setReason(''); }} className={button}>Batal</button>
+              <button type="button" disabled={disabled} onClick={() => { setCancelling(p.id); setReason(''); setRefundMethod('tunai'); }} className={button}>Batal</button>
               <button type="button" disabled={!fees} onClick={() => onNota(p)} className={button}>Nota</button>
               {status !== 'Lunas' && <button type="button" disabled={disabled || !fees} onClick={() => setPaying(payKey)} className={button}>Catat bayar</button>}
               {ready && status !== 'Lunas' && <select aria-label={`Metode bayar ${p.label}`} value={method} onChange={e => setMethod(e.target.value as PaymentMethod)} className="min-w-0 rounded-lg border border-gray-200 bg-white px-3 py-2.5 text-sm">
@@ -104,6 +114,19 @@ export default function PreorderPanel({ preorders, entries, catalog, disabled, c
         </article>;
       })}
     </div>
+    {refunds === null && <p className="text-xs text-red-700">Catatan pengembalian DP gagal dimuat. Tekan Muat ulang.</p>}
+    {!!refunds?.length && <details className="rounded-lg border border-gray-200 p-3 text-sm">
+      <summary className="cursor-pointer font-semibold">Pengembalian DP 30 hari terakhir ({refunds.length})</summary>
+      <ul className="mt-3 space-y-3">
+        {refunds.map(r => <li key={r.id} className="flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <p className="break-words">{r.label}</p>
+            <p className="break-words text-xs text-gray-600">{new Date(r.refunded_at).toLocaleString('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}{r.staff && ` · oleh ${r.staff.nama}`} · {r.cancel_reason}</p>
+          </div>
+          <p className="shrink-0 text-right"><strong>{formatRupiah(Number(r.refund_amount))}</strong><span className="block text-xs text-gray-600">{PAYMENT_LABELS[r.refund_method]}</span></p>
+        </li>)}
+      </ul>
+    </details>}
     {!canProcess && !!preorders?.length && <p className="text-xs text-gray-600">Pesanan bisa diproses setelah toko dibuka.</p>}
   </>;
 }

@@ -19,11 +19,11 @@ import PaymentModal from './PaymentModal';
 import PaymentSuccessModal from './PaymentSuccessModal';
 import StoreModal from './StoreModal';
 import { isAxiosError } from 'axios';
-import { getOrderCatalog, getOrdersError, getStoreCurrent, getTransactions, getClosingItems, createTransaction, settlePayment, openStore, reopenStore, closeStore, voidTransaction, cancelOjolOrder, markLossSettled, getPreorders, createPreorder, updatePreorder, cancelPreorder, processPreorder, addPreorderPayment } from './services/orders.service';
+import { getOrderCatalog, getOrdersError, getStoreCurrent, getTransactions, getClosingItems, createTransaction, settlePayment, openStore, reopenStore, closeStore, voidTransaction, cancelOjolOrder, markLossSettled, getPreorders, createPreorder, updatePreorder, cancelPreorder, processPreorder, addPreorderPayment, getPreorderRefunds } from './services/orders.service';
 import { buildCatalogEntries, countPackages, entryQty, MIN_PACKAGES, setEntryQty, type CatalogEntry } from './packageGroups';
 import { vibrateAlert } from '../../utils/vibrate';
 import { buildTransactionRequest, newClientRef, calculateCartTotal, calculateFees, isOutsideNormalHours, amountDue, CHANNEL_LABELS, formatRupiah, getOrderStatus, ORDER_STATUS_LABELS, pricedCatalog, sortTransactions, transactionFees, wibDate } from './orders.utils';
-import type { ClosingItem, CloseStoreRequest, CreateTransactionRequest, CreateTransactionResult, Transaction, CartItem, OrderProduct, TransactionHistoryItem, StoreCurrent, OrderDisplayStatus, PaymentMethod, SalesChannel, CancelReason, OrderFees, OrderType, SalesType, Preorder, PreorderInput } from './types/orders.types';
+import type { ClosingItem, CloseStoreRequest, CreateTransactionRequest, CreateTransactionResult, Transaction, CartItem, OrderProduct, TransactionHistoryItem, StoreCurrent, OrderDisplayStatus, PaymentMethod, SalesChannel, CancelReason, OrderFees, OrderType, SalesType, Preorder, PreorderInput, PreorderRefund } from './types/orders.types';
 export default function OrdersPage() {
   const { accessToken, user } = useAuth();
   const navigate = useNavigate();
@@ -74,6 +74,7 @@ export default function OrdersPage() {
   const [historySearch, setHistorySearch] = useState('');
   const [tab, setTab] = useState<'catalog' | 'cart' | 'history' | 'preorder'>('catalog');
   const [preorders, setPreorders] = useState<Preorder[] | null>([]);
+  const [refunds, setRefunds] = useState<PreorderRefund[] | null>([]);
   // clientRef dibuat sekali per form supaya simpan ulang tidak mendobel pesanan.
   const [preorderForm, setPreorderForm] = useState<{ preorder: Preorder | null; clientRef: string } | null>(null);
   const [processing, setProcessing] = useState<{ preorder: Preorder; method: PaymentMethod } | null>(null);
@@ -90,11 +91,13 @@ export default function OrdersPage() {
       getClosingItems(signal),
       // Kasir tetap bisa berjualan walau daftar ini gagal dimuat.
       getPreorders(signal).catch(() => null),
-    ]).then(([c, { s, t }, closing, scheduled]) => {
+      getPreorderRefunds(signal).catch(() => null),
+    ]).then(([c, { s, t }, closing, scheduled, refunded]) => {
       if (!signal.aborted) {
         setCatalog(c);
         setClosingItems(closing);
         setPreorders(scheduled);
+        setRefunds(refunded);
         setStore(s);
         setRows(t);
         setError('');
@@ -521,6 +524,7 @@ export default function OrdersPage() {
     >
       <PreorderPanel
         preorders={preorders}
+        refunds={refunds}
         entries={baseEntries}
         catalog={catalog}
         disabled={busy || loading || !!error || !!retry}
@@ -533,10 +537,13 @@ export default function OrdersPage() {
           setActionError('');
           setPreorderForm({ preorder, clientRef: '' });
         }}
-        onCancel={(preorder, reason) => {
+        onCancel={(preorder, reason, refundMethod) => {
           void run(async () => {
-            await cancelPreorder(preorder.id, reason);
-            setNotice('Pesanan terjadwal dibatalkan.');
+            const refund = preorderPaid(preorder);
+            await cancelPreorder(preorder.id, reason, refund, refundMethod);
+            setNotice(refund > 0
+              ? `Pesanan ${preorder.label} dibatalkan. Pengembalian ${formatRupiah(refund)} tercatat.`
+              : 'Pesanan terjadwal dibatalkan.');
             reload();
           });
         }}

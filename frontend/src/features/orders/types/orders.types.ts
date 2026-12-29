@@ -149,6 +149,16 @@ export interface Preorder extends Omit<PreorderInput, 'delivery_fee'> {
   created_at: string;
   payments: PreorderPayment[];
 }
+export type RefundMethod = Extract<PaymentMethod, 'tunai' | 'transfer'>;
+export interface PreorderRefund {
+  id: string;
+  label: string;
+  refund_amount: Money;
+  refund_method: RefundMethod;
+  cancel_reason: string;
+  refunded_at: string;
+  staff: { nama: string } | null;
+}
 export interface PreorderPayment {
   id: string;
   amount: Money;

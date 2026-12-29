@@ -257,9 +257,11 @@ Daftar diterima ketua, 29 Des 2026. Pembagian ditetapkan ketua.
 | R22 | Tampilan landscape di HP | 2 | FS-24 | Raditya |
 | R23 | Menu bahan baku (sedotan, cup, dan lainnya) | 3 | FS-26 | Fawwaz (database, API), Raditya (halaman) |
 
-**Asumsi yang perlu dicek mitra:** minimal 2 paket dihitung dari semua paket di satu pesanan (1 Besar + 1 Hemat boleh); harga ojol sama untuk semua platform; staf minuman dan es krim adalah satu peran.
+**Asumsi yang perlu dicek mitra:** minimal 2 paket dihitung dari semua paket di satu pesanan (1 Besar + 1 Hemat boleh); staf minuman dan es krim adalah satu peran.
 
-**Belum jelas:** penjelasan data pesanan di daftar aslinya terpotong ("data pesanan (pre-order) adalah ..."). Kalimat "pesanan yang tidak jadi masuk ke eceran" diartikan: barangnya kembali bisa dijual eceran. Nasib uang DP kalau pesanan batal belum ditentukan.
+**Belum jelas:** penjelasan data pesanan di daftar aslinya terpotong ("data pesanan (pre-order) adalah ...").
+
+**Keputusan ketua, 29 Des:** kalau pesanan batal, DP dikembalikan penuh (FS-22, migrasi 0031); harga ojol cukup satu untuk semua platform (FS-21 tidak berubah); "pesanan yang tidak jadi masuk ke eceran" artinya makanan dari pesanan batal dijual lagi sebagai eceran. Ini sudah berjalan tanpa perubahan kode: stok baru dipotong saat pesanan diproses, jadi stok pesanan batal tetap bisa dijual di kasir dan tercatat eceran.
 
 **Asumsi FS-22 yang perlu dicek mitra:** DP masuk omzet saat pesanan diambil, bukan saat uangnya diterima; kalau harga menu berubah, sisa bayar ikut berubah.
 

@@ -28,7 +28,12 @@ const fields = {
 
 export const updateSchema = Joi.object(fields);
 export const createSchema = Joi.object({ client_ref: Joi.string().uuid().required(), ...fields });
-const cancelSchema = Joi.object({ reason: Joi.string().trim().min(5).max(500).required() });
+export const cancelSchema = Joi.object({
+  reason: Joi.string().trim().min(5).max(500).required(),
+  refund_amount: Joi.number().integer().min(0).max(999_999_999_999).default(0),
+  refund_method: Joi.string().valid(...preordersService.REFUND_METHODS)
+    .when('refund_amount', { is: Joi.number().greater(0), then: Joi.required(), otherwise: Joi.forbidden() }),
+});
 const processSchema = Joi.object({
   payment_method: Joi.string().valid(...PAYMENT_METHODS).required(),
   total_confirm: Joi.number().precision(2).min(0).required(),
@@ -46,6 +51,10 @@ router.get('/', async (_req, res) => {
   ok(res, await preordersService.listWaiting());
 });
 
+router.get('/refunds', async (_req, res) => {
+  ok(res, await preordersService.listRefunds());
+});
+
 router.post('/', validate({ body: createSchema }), async (req, res) => {
   const { client_ref, ...input } = req.validated!.body as preordersService.PreorderInput & { client_ref: string };
   ok(res, await preordersService.createPreorder(req.auth!.id, client_ref, input), 201);
@@ -58,8 +67,8 @@ router.put('/:id', validate({ params: idSchema, body: updateSchema }), async (re
 
 router.post('/:id/cancel', validate({ params: idSchema, body: cancelSchema }), async (req, res) => {
   const { id } = req.validated!.params as { id: string };
-  const { reason } = req.validated!.body as { reason: string };
-  ok(res, await preordersService.cancelPreorder(req.auth!.id, id, reason));
+  const body = req.validated!.body as Parameters<typeof preordersService.cancelPreorder>[2];
+  ok(res, await preordersService.cancelPreorder(req.auth!.id, id, body));
 });
 
 router.post('/:id/process', validate({ params: idSchema, body: processSchema }), async (req, res) => {

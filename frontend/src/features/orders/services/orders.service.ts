@@ -1,7 +1,7 @@
 import api from '../../../services/api';
 import { getMenuData, getMenuError } from '../../menu/services/menu.service';
 import type { ApiResponse } from '../../menu/types/menu.types';
-import type { ClosingItem, OrderProduct, CreateTransactionRequest, CreateTransactionResult, Transaction, TransactionHistoryItem, PaymentRequest, VoidRequest, CancelOjolRequest, StoreCurrent, CloseStoreRequest, CloseStoreResult, PaymentMethod, Preorder, PreorderInput } from '../types/orders.types';
+import type { ClosingItem, OrderProduct, CreateTransactionRequest, CreateTransactionResult, Transaction, TransactionHistoryItem, PaymentRequest, VoidRequest, CancelOjolRequest, StoreCurrent, CloseStoreRequest, CloseStoreResult, PaymentMethod, Preorder, PreorderInput, PreorderRefund, RefundMethod } from '../types/orders.types';
 export const getOrdersError = getMenuError;
 export async function getOrderCatalog(accessToken: string, signal?: AbortSignal): Promise<OrderProduct[]> {
   const { products, packages } = await getMenuData(accessToken, signal);
@@ -53,8 +53,15 @@ export async function createPreorder(clientRef: string, input: PreorderInput) {
 export async function updatePreorder(id: string, input: PreorderInput) {
   await api.put(`/preorders/${id}`, input);
 }
-export async function cancelPreorder(id: string, reason: string) {
-  await api.post(`/preorders/${id}/cancel`, { reason });
+export async function cancelPreorder(id: string, reason: string, refundAmount: number, refundMethod: RefundMethod) {
+  await api.post(`/preorders/${id}/cancel`, {
+    reason,
+    refund_amount: refundAmount,
+    ...(refundAmount > 0 && { refund_method: refundMethod }),
+  });
+}
+export async function getPreorderRefunds(signal?: AbortSignal) {
+  return (await api.get<ApiResponse<PreorderRefund[]>>('/preorders/refunds', { signal })).data.data;
 }
 export async function processPreorder(id: string, method: PaymentMethod, totalConfirm: number) {
   return (await api.post<ApiResponse<CreateTransactionResult>>(`/preorders/${id}/process`, { payment_method: method, total_confirm: totalConfirm })).data.data;

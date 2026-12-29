@@ -87,7 +87,8 @@ Saldo bahan perkedel tersedia lintas hari. Saat mulai memakai ledger atau menemu
 
 1. Buka **Pesanan → Terjadwal**, lalu tekan **Catat pesanan**. Isi nama pesanan, tanggal dan jam ambil, menu, dan jumlahnya (sampai 999 per menu). **Stok belum berkurang.**
 2. Kalau pelanggan mengganti isi atau tanggal, tekan **Ubah**. Kalau tidak jadi, tekan **Batal** dan isi alasannya.
-   - **DP dan Lunas:** tekan **Catat bayar**, pilih DP atau Lunas, lalu cara bayarnya. Kartu pesanan menampilkan status dan sisa bayarnya. Kalau pesanan yang sudah dibayar dibatalkan, pengembalian uangnya diurus di luar aplikasi.
+   - **DP dan Lunas:** tekan **Catat bayar**, pilih DP atau Lunas, lalu cara bayarnya. Kartu pesanan menampilkan status dan sisa bayarnya.
+   - **Batal setelah bayar:** uangnya dikembalikan penuh. Layar menampilkan jumlahnya. Kembalikan dulu uangnya, pilih **Tunai** atau **Transfer**, isi alasan, lalu tekan **Batalkan pesanan**. Catatannya bisa dilihat di **Pengembalian DP 30 hari terakhir** di bawah daftar.
    - **Nota:** tekan **Nota** untuk melihat atau mencetak nota pesanan.
 3. Mulai dua hari sebelum pengambilan, kotak kuning menampilkan jumlah bahan yang perlu disiapkan.
 4. Di hari pengambilan, pilih cara bayar lalu tekan **Proses** untuk menerima sisanya. Kalau sudah lunas, tombolnya **Serahkan pesanan**. Di sini stok dipotong dan transaksinya tercatat, dengan harga menu hari itu.
