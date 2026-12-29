@@ -4,7 +4,37 @@ Satu baris per PR yang di-merge, terbaru di atas, dikelompokkan per minggu Proje
 
 Format: `- YYYY-MM-DD · [KODE] ringkasan · dokumen yang diperbarui`
 
+## Setelah pengumpulan · 21–31 Des 2026
+
+- 2026-12-29 · [FS-22] DP dan Lunas untuk pesanan, nota eceran dan pesanan, serta omzet eceran dan pesanan terpisah (revisi 29 Des) · migrasi 0030, PRD, database-schema, api-contract, open-questions, user-guide, frontend/README, backend/README, docs/testing/FS-22
+
+- 2026-12-29 · [FS-21] Pembayaran Transfer dan Debit, serta harga khusus ojol per menu dan paket (revisi 29 Des) · migrasi 0028–0029, database-schema, api-contract, user-guide, frontend/README, backend/README, docs/testing/FS-21
+
+- 2026-12-29 · [FS-07] Jumlah bisa diketik, pesanan paket minimal 2, HP bergetar saat stok menipis, dan katalog lebih ringkas di HP (revisi 29 Des) · PRD, open-questions, user-guide, frontend/README, docs/testing/FS-07
+
+- 2026-12-29 · [FS-20] Halaman Yang Baru berisi update aplikasi per peran, dengan pemberitahuan di Dashboard dan menu · PRD, user-guide, frontend/README, docs/testing/FS-20
+
+- 2026-12-29 · [FS-18] Pesanan untuk tanggal lain: stok dipotong saat diproses di hari pengambilan, isinya bisa diubah sebelum itu, dan kebutuhan bahan tampil mulai H-2 (permintaan mitra 26 Des) · migrasi 0027, PRD, database-schema, api-contract, system-design, open-questions, user-guide, frontend/README, backend/README, docs/testing/FS-18
+
+- 2026-12-29 · [FS-17] Pajak resto 10%, surcharge luar jam 5%, dan biaya antar; omzet tidak memuat pajak dan biaya antar (permintaan mitra 26 Des) · migrasi 0026, PRD, database-schema, api-contract, system-design, open-questions, user-guide, frontend/README, backend/README, docs/testing/FS-17
+
+- 2026-12-29 · [FS-07] Penghitung jumlah di katalog, total belanja menempel di atas, dan empat paket disederhanakan jadi Paket Besar dan Paket Hemat (permintaan mitra 27 Des) · PRD, open-questions, user-guide, frontend/README, docs/testing/FS-07
+
 ## Minggu 4 · 11–20 Des 2026
+
+- 2026-12-20 · [AI-12] Tambahkan tautan Google Drive artefak model AI final · README
+
+- 2026-12-20 · [docs] Tambahkan MANUAL-BOOK.pdf · docs/pdf/MANUAL-BOOK.pdf
+
+- 2026-12-20 · [docs] Sinkronkan dokumentasi dengan implementasi (kontrak, hak akses, deployment, README, pengujian) · README, docs, backend/README, backend/supabase/README, frontend/README, ai-service/README, ai-service/DEPLOYMENT
+
+- 2026-12-20 · [FS-16] Usulan otentikasi bot Telegram tanpa `TELEGRAM_OWNER_LINKS` · docs/usulan-otentikasi-bot-telegram
+
+- 2026-12-20 · [FS-06] Gambar produk opsional (WebP + thumbnail di Supabase Storage) dan tampil di ringkasan pesanan · database-schema, api-contract, system-design, user-guide, README, backend/README, frontend/README, docs/testing/FS-06
+
+- 2026-12-20 · [docs] Isi hasil pengujian dan keterbatasan di README, serta catat uji akses halaman per role · README, docs/testing/FS-05
+
+- 2026-12-20 · [docs] Tambah tautan video demo · README, user-guide
 
 - 2026-12-20 · [AI-09] Tambah aturan guardrail untuk keluhan dengan typo, konteks di luar toko, dan kalimat netral; pertanyaan prosedur QRIS sengaja ditolak sementara (keputusan ketua 19 Des). E13 dan threshold 0,39 tetap, blind test tidak diulang · README, intent-definition, ai-service/README, docs/testing/AI-09
 
