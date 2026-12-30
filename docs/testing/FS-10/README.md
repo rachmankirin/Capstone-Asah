@@ -1,5 +1,7 @@
 # FS-10 — Panel chatbot Owner
 
+**29 Des 2026:** tombolnya disembunyikan secara bawaan. Dicek sebagai Owner di 375×812 dengan server tiruan: tombol tidak tampil. Untuk menjalankan pemeriksaan di bawah, isi `VITE_SHOW_ASSISTANT=true` lebih dulu.
+
 Owner membuka Asisten Madani AI dari tombol robot bulat bertanda **AI** di pojok kanan bawah. Tombol tersedia di HP, tablet, dan desktop. Asisten tampil sebagai panel samping dan menggunakan backend untuk `POST /chat` serta `GET /chat-logs`; tidak ada akses frontend langsung ke AI service atau database.
 
 Timeout khusus chat 35 detik memberi ruang di atas budget backend 25 detik. Frontend tidak mengirim ulang pertanyaan otomatis. Jawaban mendukung penekanan tebal/miring/kode, paragraf, daftar bernomor/bullet, serta ringkasan stok yang mudah dibaca. Hanya jawaban terkait stok dari data toko yang menyediakan tautan **Lihat di Persediaan**; memilihnya menutup panel dan membuka halaman Persediaan. Confidence tersedia di tab Riwayat Asisten pada halaman Laporan, bukan di panel percakapan.

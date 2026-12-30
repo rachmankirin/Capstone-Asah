@@ -36,6 +36,9 @@ type NotificationItem = {
   link: string;
 };
 
+// Disembunyikan atas keputusan ketua (29 Des 2026). Isi 'true' untuk menampilkannya lagi.
+const SHOW_ASSISTANT = import.meta.env.VITE_SHOW_ASSISTANT === 'true';
+
 const PAGE_LABELS: Record<string, string> = {
   dashboard: 'Dashboard',
   orders: 'Pesanan',
@@ -335,7 +338,7 @@ export default function Navbar({
 
       </header>
 
-      {user?.role === 'owner' && (
+      {SHOW_ASSISTANT && user?.role === 'owner' && (
         <button
           type="button"
           onClick={() => togglePanel('assistant')}

@@ -784,7 +784,7 @@ Semua komponen kecuali Ollama cadangan harus online di layanan gratis paling lam
 
 | Service | Variabel |
 | --- | --- |
-| Frontend | VITE_API_BASE_URL |
+| Frontend | VITE_API_BASE_URL, VITE_SHOW_ASSISTANT (opsional; `true` menampilkan tombol Asisten AI) |
 | Backend | SUPABASE_URL, SUPABASE_ANON_KEY (dipakai backend untuk login/refresh; kunci publik by design), SUPABASE_SERVICE_KEY, AI_SERVICE_URL, AI_SERVICE_TOKEN, AI_REQUEST_TIMEOUT_MS, INTERNAL_SERVICE_TOKEN, CORS_ORIGIN, PORT, LOG_LEVEL, NODE_ENV, INCLUDE_DUMMY_DATA (`true` hanya di project demo), TELEGRAM_WEBHOOK_SECRET dan TELEGRAM_OWNER_LINKS (opsional, FS-16) |
 | AI service | BACKEND_URL, AI_SERVICE_TOKEN, INTERNAL_SERVICE_TOKEN, INTERNAL_REQUEST_TIMEOUT_MS, GEMINI_API_KEY, GEMINI_MODEL, GEMINI_TIMEOUT_SECONDS, OLLAMA_URL, OLLAMA_MODEL, OLLAMA_AUTH_USERNAME, OLLAMA_AUTH_PASSWORD, SLM_TIMEOUT_SECONDS, CHROMA_PATH, SOP_RETRIEVER_MODE |
 | Data science | DS_DATABASE_URL (connection string Postgres, role `ds_reader`/`ds_writer` — `SUPABASE_READONLY_KEY` tidak ada di Supabase) |

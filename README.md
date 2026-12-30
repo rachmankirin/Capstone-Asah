@@ -75,7 +75,7 @@ Status per 20 Des 2026:
 | Klasifikasi intent (4 intent) + AI service FastAPI | Wajib | AI | Selesai: model E13 dan endpoint `/predict-intent`; dua target evaluasi belum tercapai (lihat bagian model), AI service live di Render (Swagger: https://capstone-asah.onrender.com/docs) |
 | Handling error & failover (Gemini → Ollama) | Wajib | AI + FS | Selesai: failover Gemini → Ollama dengan fallback statis dan health check (AI-08), pemetaan error AI service di backend (FS-12) |
 | Data wrangling, EDA jam sibuk penggorengan, rekomendasi | Wajib | DS | Selesai; rekomendasi masih baseline dari data dummy |
-| Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: endpoint `/chat` (AI-06), guardrail (AI-09), pipeline RAG SOP (AI-07, mode R3 untuk online), dan panel owner (FS-10) sudah di `main`, dan guardrail serta RAG sudah terpasang ke `/chat` (#72); draf SOP v0 menunggu konfirmasi Mas Fawad |
+| Chatbot RAG untuk SOP toko | Tambahan | AI | Berjalan: endpoint `/chat` (AI-06), guardrail (AI-09), pipeline RAG SOP (AI-07, mode R3 untuk online), dan panel owner (FS-10) sudah di `main`, dan guardrail serta RAG sudah terpasang ke `/chat` (#72); draf SOP v0 menunggu konfirmasi Mas Fawad. Sejak 29 Des tombolnya di web disembunyikan; tampilkan lagi dengan `VITE_SHOW_ASSISTANT=true` |
 | Chatbot bertanya balik dengan tombol pilihan | Tambahan | AI | Selesai (AI-13): tombol pilihan untuk pertanyaan stok atau omzet yang kurang jelas |
 | Sentiment analysis ulasan | Tambahan | AI | Berjalan: model T09 dan endpoint `/analyze-sentiment` tersedia; tab Ulasan di `/owner/reports` menampilkan ringkasan sentimen dan ulasan yang sudah tersimpan |
 | Dasbor analisis interaktif | Tambahan | DS | Selesai: dasbor online di Streamlit dan bisa dibuka owner lewat tombol **Buka dasbor analisis** di Laporan → Prediksi |
@@ -264,7 +264,7 @@ Aplikasi demo di-deploy di Vercel sebagai **dua project dari satu repo**:
 
 **URL produksi:** frontend https://madani-pos-madanipos.vercel.app · backend https://madani-backend-madanipos.vercel.app/api/v1
 
-Environment project backend: `NODE_ENV=production`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY`, `CORS_ORIGIN` (domain frontend), `INTERNAL_SERVICE_TOKEN`, `AI_SERVICE_URL`, `AI_SERVICE_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_OWNER_LINKS`, `LOG_LEVEL`, dan `INCLUDE_DUMMY_DATA=true` untuk demo. Project frontend hanya membutuhkan `VITE_API_BASE_URL=/api/v1`; tidak ada secret di frontend. AI service live di Render (https://capstone-asah.onrender.com, Swagger di `/docs`).
+Environment project backend: `NODE_ENV=production`, `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_KEY`, `CORS_ORIGIN` (domain frontend), `INTERNAL_SERVICE_TOKEN`, `AI_SERVICE_URL`, `AI_SERVICE_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `TELEGRAM_OWNER_LINKS`, `LOG_LEVEL`, dan `INCLUDE_DUMMY_DATA=true` untuk demo. Project frontend hanya membutuhkan `VITE_API_BASE_URL=/api/v1` (opsional: `VITE_SHOW_ASSISTANT=true` untuk menampilkan tombol Asisten AI); tidak ada secret di frontend. AI service live di Render (https://capstone-asah.onrender.com, Swagger di `/docs`).
 
 Sebelum deploy backend yang memuat migrasi baru, terapkan migrasi `backend/supabase/migrations/` secara berurutan (termasuk `0025_product_images.sql` yang membuat bucket `product-images`) dan pastikan bucket tersedia.
 
